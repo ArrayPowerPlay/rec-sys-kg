@@ -1,7 +1,12 @@
 # Bộ dữ liệu Last.fm-1K
 
-Nguồn: Òscar Celma, *Music Recommendation and Discovery* (Springer, 2010). Trang gốc: http://ocelma.net/MusicRecommendationDataset/lastfm-1K.html
-Tải về: `uv run python scripts/download_dataset.py` (xem README). Phiên bản được ghim trong `data/raw/MANIFEST.json`.
+Nguồn: Òscar Celma, *Music Recommendation and Discovery* (Springer, 2010). 
+
+Trang gốc: http://ocelma.net/MusicRecommendationDataset/lastfm-1K.html
+
+Tải về: `uv run python scripts/download_dataset.py` (xem README). 
+
+Phiên bản được ghim trong `data/raw/MANIFEST.json`.
 
 **Giấy phép:** dữ liệu chỉ dùng cho **mục đích phi thương mại** (README của bộ dữ liệu). Muốn dùng thương mại hoặc công khai web thì phải đọc điều khoản API Last.fm (xem `docs/DECISION_LOG.md`, mục E).
 
@@ -14,8 +19,8 @@ Toàn bộ lịch sử nghe nhạc của **992 người dùng**, lấy từ API 
 | Số dòng (scrobble) | 19.150.868 |
 | Số người dùng | 992 |
 | Khoảng thời gian thật | 14/02/2005 → 19/06/2009 (README ghi "đến 05/05/2009" là **sai**) |
-| Số lần nghe mỗi người | trung vị ≈ 11.500; ít nhất 2, nhiều nhất 183.004 |
-| Thời gian hoạt động của một người | trung vị ≈ 923 ngày |
+| Số lần nghe mỗi người | Trung vị ≈ 11.500; ít nhất 2, nhiều nhất 183.004 |
+| Thời gian hoạt động của một người | Trung vị ≈ 923 ngày |
 | Dòng có MBID nghệ sĩ / bài hát | 96,9% / 88,7% |
 
 Sau khi giải nén, hai file nằm ở `data/raw/lastfm-dataset-1K/`:
@@ -33,12 +38,12 @@ data/raw/lastfm-dataset-1K/
 
 | # | Cột | Kiểu | Ý nghĩa | Ghi chú |
 |---|---|---|---|---|
-| 1 | `userid` | chuỗi | Mã người dùng, ví dụ `user_000639` | 992 giá trị |
-| 2 | `timestamp` | chuỗi | Thời điểm nghe, UTC, dạng `2009-04-08T01:57:47Z` | File sắp xếp mới → cũ trong từng người dùng. 2 dòng bị sai đồng hồ (năm 2010 và 2013) |
-| 3 | `musicbrainz-artist-id` | chuỗi | MBID nghệ sĩ (UUID) | **Có thể rỗng** (≈3% dòng) |
-| 4 | `artist-name` | chuỗi | Tên nghệ sĩ do người dùng/ứng dụng nghe nhạc ghi | Cùng một nghệ sĩ có nhiều cách viết |
-| 5 | `musicbrainz-track-id` | chuỗi | MBID bài hát (UUID) | **Có thể rỗng** (≈11% dòng). Một bài có thể có nhiều MBID (mỗi bản phát hành một mã) |
-| 6 | `track-name` | chuỗi | Tên bài hát | Hay lẫn ghi chú như `(Remastered 2009)`, `feat. X`, đuôi `.mp3` |
+| 1 | `userid` | Chuỗi | Mã người dùng, ví dụ `user_000639` | 992 giá trị |
+| 2 | `timestamp` | Chuỗi | Thời điểm nghe, UTC, dạng `2009-04-08T01:57:47Z` | File sắp xếp mới → cũ trong từng người dùng. 2 dòng bị sai đồng hồ (năm 2010 và 2013) |
+| 3 | `musicbrainz-artist-id` | Chuỗi | MBID nghệ sĩ (UUID) | **Có thể rỗng** (≈3% dòng) |
+| 4 | `artist-name` | Chuỗi | Tên nghệ sĩ do người dùng/ứng dụng nghe nhạc ghi | Cùng một nghệ sĩ có nhiều cách viết |
+| 5 | `musicbrainz-track-id` | Chuỗi | MBID bài hát (UUID) | **Có thể rỗng** (≈11% dòng). Một bài có thể có nhiều MBID (mỗi bản phát hành một mã) |
+| 6 | `track-name` | Chuỗi | Tên bài hát | Hay lẫn ghi chú như `(Remastered 2009)`, `feat. X`, đuôi `.mp3` |
 
 Ví dụ:
 
@@ -54,7 +59,7 @@ Có dòng tiêu đề (`#id gender age country registered`), ngăn cách bằng 
 |---|---|---|---|
 | `#id` | Mã người dùng, khớp cột 1 của file lịch sử | 992/992 | |
 | `gender` | `m` hoặc `f` | 884/992 | 502 nam, 382 nữ, 108 trống |
-| `age` | Tuổi (số nguyên) | 286/992 | từ 3 đến 103, trung vị 23. Có giá trị vô lý, thiếu nhiều |
+| `age` | Tuổi (số nguyên) | 286/992 | Từ 3 đến 103, trung vị 23. Có giá trị vô lý, thiếu nhiều |
 | `country` | Tên nước | 907/992 | 66 nước; nhiều nhất Mỹ (228), Anh (126), Ba Lan (50) |
 | `registered` | Ngày đăng ký, ví dụ `Aug 13, 2006` | 984/992 | |
 
@@ -74,9 +79,9 @@ Có dòng tiêu đề (`#id gender age country registered`), ngăn cách bằng 
 ## Từ dữ liệu thô đến dữ liệu huấn luyện
 
 ```
-19.150.868 lượt nghe  →  (giai đoạn 1) 19.118.768 lượt nghe, 1.478.281 bài, 173.200 nghệ sĩ
-                      →  (giai đoạn 2) 4.600.138 cặp (người dùng, bài)
-                      →  (giai đoạn 3) train 1.655.786 / valid 140.650 / test 104.005 cặp (catalog 64.662 bài)
+19.150.868 lượt nghe  →  (Giai đoạn 1) 19.118.768 lượt nghe, 1.478.281 bài, 173.200 nghệ sĩ
+                      →  (Giai đoạn 2) 4.600.138 cặp (người dùng, bài)
+                      →  (Giai đoạn 3) train 1.655.786 / valid 140.650 / test 104.005 cặp (catalog 64.662 bài)
 ```
 
 Chi tiết từng bước: `docs/dataset/data_processing/stage_1.md` … `stage_7.md`.

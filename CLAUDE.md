@@ -19,7 +19,7 @@ uv run python scripts/download_dataset.py --verify
 uv run python scripts/analyze_dataset.py         # EDA -> reports/eda_report.json (builds data/interim/eda.duckdb, ~minutes)
 uv run python scripts/analyze_catalog_options.py # K-core / crawl-cost comparison -> reports/catalog_options.json (needs the DuckDB from the step above)
 
-# Data pipeline, one script per stage (code in src/rec_sys_kg/stageN_*.py, docs in docs/dataset/data_processing/stage_N.md)
+# Data pipeline, one script per stage (code in scripts/0N_*.py with shared helpers in scripts/common/, docs in docs/dataset/data_processing/stage_N.md)
 uv run python scripts/01_clean_ids.py      # clean + ID unification (C1)      -> data/interim/stage1_*
 uv run python scripts/02_build_pairs.py    # (user, track, first_ts) pairs
 uv run python scripts/03_split_kcore.py    # temporal split + K-core, eval and full variants
@@ -35,7 +35,7 @@ uv run python scripts/07_export_recbole.py # .inter files + consistency checks
 
 - `data/raw/MANIFEST.json` is the dataset version pin (URL, ETag, SHA-256 of the archive and of every extracted file). Never edit by hand; `--repin` only on purpose. The rest of `data/raw` and `data/interim` is git-ignored.
 - The archive extracts to `data/raw/lastfm-dataset-1K/userid-timestamp-artid-artname-traid-traname.tsv` (6 tab-separated columns, no header, no quoting) and `userid-profile.tsv`.
-- `src/rec_sys_kg/` holds the pipeline (`config.py`, `text_norm.py`, `stage1_…stage7_*.py`); `scripts/0N_*.py` are thin wrappers. `read.py` / `read.ipynb` are scratch. Stages 1–4 were run on real data; 5–7 were only tested on a fake API/synthetic cache until the crawl is done.
+- `scripts/0N_*.py` hold the pipeline stages and `scripts/common/` the shared helpers (`config.py`, `utils.py`, `text_norm.py`); `src/rec_sys_kg/` is intentionally empty, reserved for model/training code. `read.py` / `read.ipynb` are scratch. Stages 1–4 were run on real data; 5–7 were only tested on a fake API/synthetic cache until the crawl is done.
 - Data quirks found so far: real timeline ends 2009-06-19 (the original plan's "05/05/2009" cutoff is wrong); 2 rows carry bogus years 2010/2013; DuckDB rejects `year` as an unquoted alias.
 
 ## Architecture (big picture)
