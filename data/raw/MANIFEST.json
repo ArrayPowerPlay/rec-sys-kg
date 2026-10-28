@@ -1,0 +1,38 @@
+{
+  "dataset": "lastfm-dataset-1K",
+  "description": "Last.fm 1K users: full listening histories (scrobbles) of 992 users, 2005-05/2009.",
+  "homepage": "http://ocelma.net/MusicRecommendationDataset/lastfm-1K.html",
+  "citation": "O. Celma, Music Recommendation and Discovery - The Long Tail, Long Fail, and Long Play in the Digital Music Space. Springer, 2010.",
+  "source_url": "https://mtg.upf.edu/static/datasets/last.fm/lastfm-dataset-1K.tar.gz",
+  "pinned_at_utc": "2026-10-27T08:53:25Z",
+  "http": {
+    "etag": "\"6526bec5-281938b2\"",
+    "last_modified": "Wed, 11 Oct 2023 15:27:01 GMT",
+    "content_length": 672741554
+  },
+  "archive": {
+    "path": "lastfm-dataset-1K.tar.gz",
+    "bytes": 672741554,
+    "sha256": "c8075a048b0e14737c0b38d708f9e8e56a37193f33c6592e599bfcaa982bdb70"
+  },
+  "extracted_files": [
+    {
+      "path": "lastfm-dataset-1K/README.txt",
+      "bytes": 2235,
+      "sha256": "e8c2df7a15463249b9712c76fe88f012f62b88de01a9570b8f5bef1fd22b0b73",
+      "lines": 64
+    },
+    {
+      "path": "lastfm-dataset-1K/userid-profile.tsv",
+      "bytes": 37842,
+      "sha256": "b1a739ee14c1974d54a9073a1a37955bcfc9be31f29063ad8303de5c40d58fa3",
+      "lines": 993
+    },
+    {
+      "path": "lastfm-dataset-1K/userid-timestamp-artid-artname-traid-traname.tsv",
+      "bytes": 2529193595,
+      "sha256": "529b8f83aadabdead189de06d816e213557221b92cb43c46f25840e07ef3399a",
+      "lines": 19150868
+    }
+  ]
+}

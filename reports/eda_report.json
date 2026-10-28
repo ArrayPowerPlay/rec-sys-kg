@@ -1,0 +1,261 @@
+{
+  "raw_rows": {
+    "rows": 19150868,
+    "users": 992
+  },
+  "mbid_coverage_pct_rows": {
+    "artist_mbid": 96.86,
+    "track_mbid": 88.68
+  },
+  "bad_or_out_of_range_ts_rows": {
+    "null_ts": 0,
+    "after_end": 2,
+    "before_2005": 0
+  },
+  "after_basic_cleaning": {
+    "rows": 19120877,
+    "users": 992,
+    "tracks": 1492552,
+    "artists": 173354
+  },
+  "duplicate_scrobbles_<30s": {
+    "rows_within_30s_of_same_track": 14301,
+    "total": 19120877
+  },
+  "scrobbles_per_user": {
+    "min": 2,
+    "p10": 941.9000000000001,
+    "p50": 11545.5,
+    "p90": 47076.7,
+    "max": 183004
+  },
+  "user_active_span_days": {
+    "min": 5.8,
+    "p10": 237.0,
+    "p50": 923.3,
+    "p90": 1440.8,
+    "max": 1585.8
+  },
+  "scrobbles_by_year": [
+    {
+      "yr": 2005,
+      "n_rows": 1066677,
+      "users": 241
+    },
+    {
+      "yr": 2006,
+      "n_rows": 4248111,
+      "users": 573
+    },
+    {
+      "yr": 2007,
+      "n_rows": 5350180,
+      "users": 732
+    },
+    {
+      "yr": 2008,
+      "n_rows": 5920557,
+      "users": 834
+    },
+    {
+      "yr": 2009,
+      "n_rows": 2535352,
+      "users": 921
+    }
+  ],
+  "pairs_overview": {
+    "pairs": 4608326,
+    "scrobbles": 19120877,
+    "scrobbles_per_pair": 4.15
+  },
+  "play_count_distribution_pct_of_pairs": {
+    "eq1": 47.7,
+    "eq2": 16.8,
+    "p3_4": 14.6,
+    "ge5": 20.8,
+    "ge2": 52.3
+  },
+  "scrobbles_share_in_repeats_pct": {
+    "repeat_scrobbles_pct": 75.9
+  },
+  "split_points": {
+    "t1": "2008-10-06",
+    "t2": "2009-01-29"
+  },
+  "pairs_per_part": [
+    {
+      "part": "test",
+      "pairs": 460833,
+      "users": 914
+    },
+    {
+      "part": "train",
+      "pairs": 3686660,
+      "users": 916
+    },
+    {
+      "part": "valid",
+      "pairs": 460833,
+      "users": 736
+    }
+  ],
+  "user_retention_global_split": {
+    "users": 992,
+    "train_ge20": 886,
+    "train_ge20_and_valid_and_test": 661,
+    "no_train": 76,
+    "no_test": 78
+  },
+  "train_share_plays_ge2_by_time_before_t1": [
+    {
+      "bucket": "1:<1w",
+      "pairs": 26432,
+      "pct_ge2": 15.5
+    },
+    {
+      "bucket": "2:1-4w",
+      "pairs": 87281,
+      "pct_ge2": 24.9
+    },
+    {
+      "bucket": "3:1-3m",
+      "pairs": 200716,
+      "pct_ge2": 34.0
+    },
+    {
+      "bucket": "4:>3m",
+      "pairs": 3372231,
+      "pct_ge2": 54.8
+    }
+  ],
+  "test_share_plays_ge2_by_time_before_end": [
+    {
+      "bucket": "1:<1w",
+      "pairs": 2546,
+      "pct_ge2": 15.9
+    },
+    {
+      "bucket": "2:1-4w",
+      "pairs": 12782,
+      "pct_ge2": 27.6
+    },
+    {
+      "bucket": "3:1-3m",
+      "pairs": 199727,
+      "pct_ge2": 25.4
+    },
+    {
+      "bucket": "4:>3m",
+      "pairs": 245778,
+      "pct_ge2": 33.1
+    }
+  ],
+  "kcore_grid_(user_min=20)": [
+    {
+      "play_thr": 1,
+      "track_min_users": 5,
+      "pairs": 2146939,
+      "users": 885,
+      "tracks": 141997,
+      "artists": 10984,
+      "density_pct": 1.708,
+      "eval_pairs": 748411,
+      "pct_track_in_catalog": 43.3,
+      "pct_cold_item_artist_known": 28.5,
+      "pct_cold_artist": 28.2
+    },
+    {
+      "play_thr": 1,
+      "track_min_users": 10,
+      "pairs": 1648773,
+      "users": 884,
+      "tracks": 64457,
+      "artists": 4924,
+      "density_pct": 2.894,
+      "eval_pairs": 748410,
+      "pct_track_in_catalog": 32.6,
+      "pct_cold_item_artist_known": 27.8,
+      "pct_cold_artist": 39.7
+    },
+    {
+      "play_thr": 1,
+      "track_min_users": 20,
+      "pairs": 1153617,
+      "users": 875,
+      "tracks": 27361,
+      "artists": 2317,
+      "density_pct": 4.819,
+      "eval_pairs": 748382,
+      "pct_track_in_catalog": 22.2,
+      "pct_cold_item_artist_known": 25.7,
+      "pct_cold_artist": 52.1
+    },
+    {
+      "play_thr": 2,
+      "track_min_users": 5,
+      "pairs": 1009831,
+      "users": 829,
+      "tracks": 74128,
+      "artists": 6165,
+      "density_pct": 1.643,
+      "eval_pairs": 725584,
+      "pct_track_in_catalog": 33.2,
+      "pct_cold_item_artist_known": 29.6,
+      "pct_cold_artist": 37.1
+    },
+    {
+      "play_thr": 2,
+      "track_min_users": 10,
+      "pairs": 738884,
+      "users": 810,
+      "tracks": 31968,
+      "artists": 2797,
+      "density_pct": 2.853,
+      "eval_pairs": 716896,
+      "pct_track_in_catalog": 23.2,
+      "pct_cold_item_artist_known": 27.2,
+      "pct_cold_artist": 49.6
+    },
+    {
+      "play_thr": 2,
+      "track_min_users": 20,
+      "pairs": 478813,
+      "users": 790,
+      "tracks": 12453,
+      "artists": 1309,
+      "density_pct": 4.867,
+      "eval_pairs": 704627,
+      "pct_track_in_catalog": 14.1,
+      "pct_cold_item_artist_known": 24.2,
+      "pct_cold_artist": 61.7
+    }
+  ],
+  "artist_level_alt": [
+    {
+      "min_users": 1,
+      "artists": 173354
+    },
+    {
+      "min_users": 5,
+      "artists": 26166
+    },
+    {
+      "min_users": 10,
+      "artists": 13870
+    },
+    {
+      "min_users": 20,
+      "artists": 7466
+    },
+    {
+      "min_users": 50,
+      "artists": 3140
+    }
+  ],
+  "co_listened_feasibility_(thr2,tmin10)": {
+    "catalog_tracks": 31968,
+    "pairs_any": 1612247,
+    "pairs_ge3": 149260,
+    "tracks_with_edge": 30916
+  }
+}

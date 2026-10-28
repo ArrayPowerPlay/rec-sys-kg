@@ -1,0 +1,31 @@
+# Giai đoạn 4 — Lập danh sách cần crawl
+
+- Script: `scripts/04_crawl_list.py` (code: `src/rec_sys_kg/stage4_crawl_list.py`)
+- Đầu vào: kết quả giai đoạn 1–3
+- Đầu ra: `data/interim/stage4_crawl_tracks.parquet`, `stage4_crawl_artists.parquet`; báo cáo `reports/stage4_crawl_list.json`
+- Tùy chọn: `--cold-min-users` (mặc định 3), `--include-full-cold` (mặc định tắt)
+- Thời gian chạy: vài giây. Quyết định liên quan: D6, D12, D25, D26.
+
+## Mục đích
+
+Crawl rất chậm (≈ 5–6 giờ), nên chỉ crawl **sau khi đã lọc**, và chỉ những bài thật sự cần. Danh sách là hợp của ba tập (D25):
+
+| Tập | Định nghĩa | Số bài |
+|---|---|---|
+| `T` | catalog bản eval (K-core trên train) | 64.662 |
+| `F` | catalog bản full (K-core trên toàn bộ cặp); 16.239 bài không thuộc `T` | 80.901 |
+| `C` | cold-item (D12): bài **không thuộc `T`**, nghệ sĩ thuộc `T`, và có **≥ 3 người dùng eval** nghe lần đầu sau `t1` | 14.640 |
+
+Hợp: **88.844 bài, 6.326 nghệ sĩ**. Số lời gọi API = bài × 1 (`track.getTopTags`) + nghệ sĩ × 2 (`artist.getTopTags`, `artist.getSimilar`) = **101.496 lời gọi ≈ 5,6 giờ** ở 5 lời gọi/giây. (D25 ước lượng 101 nghìn lời gọi; chênh lệch nhỏ do chuẩn hóa tên bản đầy đủ.)
+
+`--include-full-cold` thêm cold-item của bản full (bài ngoài `F`, nghệ sĩ thuộc `F`, ≥ 3 người dùng). Mặc định **tắt** để khớp con số ở D25; hiện chưa chốt có cần không.
+
+## Các bước
+
+1. Đọc `T`, `F`, `C` như trên.
+2. Gắn tên hiển thị và MBID (từ giai đoạn 1) để giai đoạn 5 không cần đọc gì khác.
+3. Gán độ ưu tiên: 0 = thuộc `T`, 1 = chỉ thuộc `F`, 2 = chỉ là cold-item. Giai đoạn 5 crawl theo thứ tự này, nên dừng giữa chừng thì phần quan trọng nhất đã xong.
+
+## Việc cần người làm
+
+Không có.

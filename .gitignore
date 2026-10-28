@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Data: raw archive/extract and intermediates are large and reproducible.
+# Only MANIFEST.json (the version pin) is tracked.
+data/raw/*
+!data/raw/MANIFEST.json
+data/interim/
+data/processed/
+data/crawl/
+.claude/settings.local.json

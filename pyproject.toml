@@ -1,0 +1,20 @@
+[project]
+name = "rec-sys-kg"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "ArrayPowerPlay", email = "160387926+ArrayPowerPlay@users.noreply.github.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=2.0.0",
+    "pandas>=3.1.0",
+]
+
+[project.scripts]
+rec-sys-kg = "rec_sys_kg:main"
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"

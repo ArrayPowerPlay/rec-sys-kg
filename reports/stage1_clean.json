@@ -1,0 +1,18 @@
+{
+  "raw_lines_read": 19150868,
+  "rows_in_time_window": 19150866,
+  "users": 992,
+  "dropped_rows_by_reason": {
+    "unknown_artist": 10583,
+    "url_in_name": 8453,
+    "placeholder_track": 13062
+  },
+  "scrobbles_kept": 19118768,
+  "distinct_raw_track_name_pairs": 1492361,
+  "tracks_final": 1478281,
+  "artists_final": 173200,
+  "tracks_mbid_based_pct": 64.5,
+  "artists_mbid_based_pct": 60.83,
+  "rows_with_name_backfilled_track_mbid_pct": 0.31,
+  "tracks_merged_from_several_raw_variants": 14817
+}

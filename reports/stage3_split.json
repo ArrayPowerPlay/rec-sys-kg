@@ -1,0 +1,49 @@
+{
+  "t1_epoch": 1223295225.6,
+  "t2_epoch": 1233211739.2,
+  "t1_date": "2008-10-06",
+  "t2_date": "2009-01-29",
+  "min_user_tracks": 20,
+  "min_track_users": 10,
+  "pairs_per_part_before_kcore": {
+    "test": 460014,
+    "valid": 460014,
+    "train": 3680110
+  },
+  "eval_kcore_iterations": 4,
+  "eval_train": {
+    "pairs": 1655786,
+    "users": 884,
+    "tracks": 64662,
+    "artists": 4972,
+    "density_pct": 2.897
+  },
+  "eval_valid": {
+    "pairs": 140650,
+    "users": 669,
+    "tracks": 47161,
+    "artists": 4313,
+    "density_pct": 0.446
+  },
+  "eval_test": {
+    "pairs": 104005,
+    "users": 698,
+    "tracks": 42742,
+    "artists": 4066,
+    "density_pct": 0.349
+  },
+  "eval_pairs_outside_catalog": {
+    "cold_item_pairs": 206349,
+    "cold_artist_pairs_dropped": 295959,
+    "pct_of_all_valid_test_pairs_of_eval_users": 67.2
+  },
+  "eval_users_with_train_valid_and_test": 616,
+  "full_kcore_iterations": 3,
+  "full": {
+    "pairs": 2165206,
+    "users": 980,
+    "tracks": 80901,
+    "artists": 6326,
+    "density_pct": 2.731
+  }
+}

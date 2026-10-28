@@ -1,0 +1,134 @@
+{
+  "options": [
+    {
+      "track_min_users": 5,
+      "user_min_tracks": 20,
+      "train_pairs": 2146939,
+      "train_users": 885,
+      "tracks": 141997,
+      "artists": 10984,
+      "valid": {
+        "pos_in_catalog": 185471,
+        "users_with_pos": 674,
+        "cold_item_pairs": 112028,
+        "cold_item_unique_tracks": 89437,
+        "cold_artist_pairs": 108869,
+        "all_new_pairs": 406368
+      },
+      "test": {
+        "pos_in_catalog": 138504,
+        "users_with_pos": 722,
+        "cold_item_pairs": 101326,
+        "cold_item_unique_tracks": 76862,
+        "cold_artist_pairs": 102213,
+        "all_new_pairs": 342043
+      },
+      "eval_users_>=1_valid_and_test_pos": 626,
+      "eval_users_>=5_valid_and_test_pos": 581,
+      "cold_unique_tracks_>=3_users": 10310,
+      "lastfm_calls_catalog_only": 305962,
+      "hours_at_5_rps_catalog_only": 17.0,
+      "hours_extra_for_cold_>=3_users": 1.1
+    },
+    {
+      "track_min_users": 10,
+      "user_min_tracks": 20,
+      "train_pairs": 1648773,
+      "train_users": 884,
+      "tracks": 64457,
+      "artists": 4924,
+      "valid": {
+        "pos_in_catalog": 140140,
+        "users_with_pos": 669,
+        "cold_item_pairs": 109978,
+        "cold_item_unique_tracks": 80201,
+        "cold_artist_pairs": 156250,
+        "all_new_pairs": 406368
+      },
+      "test": {
+        "pos_in_catalog": 103521,
+        "users_with_pos": 698,
+        "cold_item_pairs": 97902,
+        "cold_item_unique_tracks": 70071,
+        "cold_artist_pairs": 140619,
+        "all_new_pairs": 342042
+      },
+      "eval_users_>=1_valid_and_test_pos": 616,
+      "eval_users_>=5_valid_and_test_pos": 568,
+      "cold_unique_tracks_>=3_users": 14636,
+      "lastfm_calls_catalog_only": 138762,
+      "hours_at_5_rps_catalog_only": 7.7,
+      "hours_extra_for_cold_>=3_users": 1.6
+    },
+    {
+      "track_min_users": 15,
+      "user_min_tracks": 20,
+      "train_pairs": 1358756,
+      "train_users": 879,
+      "tracks": 39595,
+      "artists": 3154,
+      "valid": {
+        "pos_in_catalog": 114169,
+        "users_with_pos": 663,
+        "cold_item_pairs": 105147,
+        "cold_item_unique_tracks": 71655,
+        "cold_artist_pairs": 187052,
+        "all_new_pairs": 406368
+      },
+      "test": {
+        "pos_in_catalog": 83794,
+        "users_with_pos": 682,
+        "cold_item_pairs": 93373,
+        "cold_item_unique_tracks": 63354,
+        "cold_artist_pairs": 164871,
+        "all_new_pairs": 342038
+      },
+      "eval_users_>=1_valid_and_test_pos": 605,
+      "eval_users_>=5_valid_and_test_pos": 549,
+      "cold_unique_tracks_>=3_users": 17089,
+      "lastfm_calls_catalog_only": 85498,
+      "hours_at_5_rps_catalog_only": 4.7,
+      "hours_extra_for_cold_>=3_users": 1.9
+    },
+    {
+      "track_min_users": 20,
+      "user_min_tracks": 20,
+      "train_pairs": 1153617,
+      "train_users": 875,
+      "tracks": 27361,
+      "artists": 2317,
+      "valid": {
+        "pos_in_catalog": 96327,
+        "users_with_pos": 661,
+        "cold_item_pairs": 101711,
+        "cold_item_unique_tracks": 65536,
+        "cold_artist_pairs": 208330,
+        "all_new_pairs": 406368
+      },
+      "test": {
+        "pos_in_catalog": 69813,
+        "users_with_pos": 672,
+        "cold_item_pairs": 90529,
+        "cold_item_unique_tracks": 58769,
+        "cold_artist_pairs": 181672,
+        "all_new_pairs": 342014
+      },
+      "eval_users_>=1_valid_and_test_pos": 600,
+      "eval_users_>=5_valid_and_test_pos": 536,
+      "cold_unique_tracks_>=3_users": 18658,
+      "lastfm_calls_catalog_only": 59356,
+      "hours_at_5_rps_catalog_only": 3.3,
+      "hours_extra_for_cold_>=3_users": 2.1
+    }
+  ],
+  "crawl_list": {
+    "train_catalog_tracks": 64457,
+    "full_catalog_tracks": 80674,
+    "full_not_in_train_catalog": 16217,
+    "cold_tracks_>=3_users": 14636,
+    "crawl_tracks": 88622,
+    "crawl_artists": 6273,
+    "crawl_calls": 101168,
+    "crawl_hours_at_5_rps": 5.6
+  }
+}
