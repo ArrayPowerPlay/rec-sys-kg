@@ -1,0 +1,3 @@
+[submodule "docs/references/LightKG"]
+	path = docs/references/LightKG
+	url = https://github.com/1371149/LightKG
