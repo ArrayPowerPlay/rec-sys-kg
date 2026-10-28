@@ -9,6 +9,9 @@ wheels/
 # Virtual environments
 .venv
 
+# env
+.env
+
 # Data: raw archive/extract and intermediates are large and reproducible.
 # Only MANIFEST.json (the version pin) is tracked.
 data/raw/*
