@@ -8,7 +8,7 @@ from pathlib import Path
 
 import duckdb
 
-from .config import INTERIM, REPORTS
+from common.config import INTERIM, REPORTS
 
 
 def log(msg: str) -> None:
