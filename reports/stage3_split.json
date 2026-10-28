@@ -6,9 +6,9 @@
   "min_user_tracks": 20,
   "min_track_users": 10,
   "pairs_per_part_before_kcore": {
-    "test": 460014,
+    "train": 3680110,
     "valid": 460014,
-    "train": 3680110
+    "test": 460014
   },
   "eval_kcore_iterations": 4,
   "eval_train": {

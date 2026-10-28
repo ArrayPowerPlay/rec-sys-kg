@@ -3,9 +3,9 @@
   "rows_in_time_window": 19150866,
   "users": 992,
   "dropped_rows_by_reason": {
-    "unknown_artist": 10583,
     "url_in_name": 8453,
-    "placeholder_track": 13062
+    "placeholder_track": 13062,
+    "unknown_artist": 10583
   },
   "scrobbles_kept": 19118768,
   "distinct_raw_track_name_pairs": 1492361,
