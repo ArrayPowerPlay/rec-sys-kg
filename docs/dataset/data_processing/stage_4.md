@@ -1,10 +1,17 @@
-# Giai đoạn 4 — Lập danh sách cần crawl
+# Giai đoạn 4 - Lập danh sách cần crawl
 
-- Script: `scripts/04_crawl_list.py` (code: `src/rec_sys_kg/stage4_crawl_list.py`)
+- Script: `scripts/04_crawl_list.py`
 - Đầu vào: kết quả giai đoạn 1–3
-- Đầu ra: `data/interim/stage4_crawl_tracks.parquet`, `stage4_crawl_artists.parquet`; báo cáo `reports/stage4_crawl_list.json`
 - Tùy chọn: `--cold-min-users` (mặc định 3), `--include-full-cold` (mặc định tắt)
 - Thời gian chạy: vài giây. Quyết định liên quan: D6, D12, D25, D26.
+
+## File đầu ra
+
+| File | Nội dung | Dùng để làm gì |
+|---|---|---|
+| `data/interim/stage4_crawl_tracks.parquet` | Mỗi bài cần crawl một dòng: `track_id, track_mbid, track_name, artist_id, artist_mbid, artist_name`, các cờ `in_eval, in_full, is_cold, is_cold_full` (bài thuộc tập nào) và `priority` (thứ tự crawl) | Giai đoạn 5 đọc để gọi `track.getTopTags`. Giai đoạn 6 đọc các cờ để biết bài nào thuộc bản eval, bản full hay là cold-item |
+| `data/interim/stage4_crawl_artists.parquet` | Mỗi nghệ sĩ cần crawl một dòng: `artist_id, artist_mbid, artist_name, priority` | Giai đoạn 5 đọc để gọi `artist.getTopTags` và `artist.getSimilar` |
+| `reports/stage4_crawl_list.json` | Số bài, nghệ sĩ, lời gọi API và thời gian ước tính | Kiểm tra quy mô crawl trước khi chạy giai đoạn 5 |
 
 ## Mục đích
 
@@ -12,9 +19,9 @@ Crawl rất chậm (≈ 5–6 giờ), nên chỉ crawl **sau khi đã lọc**, v
 
 | Tập | Định nghĩa | Số bài |
 |---|---|---|
-| `T` | catalog bản eval (K-core trên train) | 64.662 |
-| `F` | catalog bản full (K-core trên toàn bộ cặp); 16.239 bài không thuộc `T` | 80.901 |
-| `C` | cold-item (D12): bài **không thuộc `T`**, nghệ sĩ thuộc `T`, và có **≥ 3 người dùng eval** nghe lần đầu sau `t1` | 14.640 |
+| `T` | Catalog bản eval (K-core trên train) | 64.662 |
+| `F` | Catalog bản full (K-core trên toàn bộ cặp); 16.239 bài không thuộc `T` | 80.901 |
+| `C` | Cold-item (D12): bài **không thuộc `T`**, nghệ sĩ thuộc `T`, và có **≥ 3 người dùng eval** nghe lần đầu sau `t1` | 14.640 |
 
 Hợp: **88.844 bài, 6.326 nghệ sĩ**. Số lời gọi API = bài × 1 (`track.getTopTags`) + nghệ sĩ × 2 (`artist.getTopTags`, `artist.getSimilar`) = **101.496 lời gọi ≈ 5,6 giờ** ở 5 lời gọi/giây. (D25 ước lượng 101 nghìn lời gọi; chênh lệch nhỏ do chuẩn hóa tên bản đầy đủ.)
 
@@ -24,7 +31,11 @@ Hợp: **88.844 bài, 6.326 nghệ sĩ**. Số lời gọi API = bài × 1 (`tra
 
 1. Đọc `T`, `F`, `C` như trên.
 2. Gắn tên hiển thị và MBID (từ giai đoạn 1) để giai đoạn 5 không cần đọc gì khác.
-3. Gán độ ưu tiên: 0 = thuộc `T`, 1 = chỉ thuộc `F`, 2 = chỉ là cold-item. Giai đoạn 5 crawl theo thứ tự này, nên dừng giữa chừng thì phần quan trọng nhất đã xong.
+3. Gán độ ưu tiên cho bài: 0 = thuộc `T`, 1 = chỉ thuộc `F`, 2 = chỉ là cold-item. Nghệ sĩ lấy độ ưu tiên nhỏ nhất (quan trọng nhất) trong các bài của mình. Giai đoạn 5 crawl theo thứ tự này, nên dừng giữa chừng thì phần quan trọng nhất đã xong.
+
+## Kiểm tra nhanh
+
+Giai đoạn 4 đòi hỏi đã có đủ kết quả giai đoạn 1–3 (script dừng và nhắc nếu thiếu file). Báo cáo `stage4_crawl_list.json` còn ghi `tracks_with_mbid_pct` (tỉ lệ bài có MBID, để biết bao nhiêu lời gọi phải tra bằng tên) và số cold-item của bản full (`cold_full_tracks`, bằng 0 khi không bật `--include-full-cold`).
 
 ## Việc cần người làm
 
