@@ -1,9 +1,15 @@
-# Giai đoạn 2 — Gộp lượt nghe thành cặp (người dùng, bài hát)
+# Giai đoạn 2 - Gộp lượt nghe thành cặp (người dùng, bài hát)
 
-- Script: `scripts/02_build_pairs.py` (code: `src/rec_sys_kg/stage2_pairs.py`)
+- Script: `scripts/02_build_pairs.py`
 - Đầu vào: `data/interim/stage1_scrobbles.parquet`
-- Đầu ra: `data/interim/stage2_pairs.parquet`; báo cáo `reports/stage2_pairs.json`
 - Thời gian chạy: vài giây. Quyết định liên quan: D2, D3.
+
+## File đầu ra
+
+| File | Nội dung | Dùng để làm gì |
+|---|---|---|
+| `data/interim/stage2_pairs.parquet` | Mỗi cặp (người dùng, bài) một dòng (cột giải thích ở mục "Các bước") | Đầu vào của giai đoạn 3, để chia train/valid/test và lọc K-core |
+| `reports/stage2_pairs.json` | Số liệu tổng hợp: số cặp, người dùng, bài, tỉ lệ lượt nghe lại bị bỏ | Kiểm tra nhanh kết quả của bước này |
 
 ## Mục đích
 
@@ -15,10 +21,10 @@ Với mỗi cặp (`user_id`, `track_id`) tạo đúng một dòng:
 
 | Cột | Ý nghĩa |
 |---|---|
-| `user_id`, `track_id`, `artist_id` | khóa và nghệ sĩ chính của bài |
-| `first_ts` | thời điểm nghe lần đầu (giây Unix). **Đây là thời gian duy nhất dùng để chia tập** |
-| `last_ts` | lần nghe cuối (chỉ để phân tích) |
-| `plays` | tổng số lần nghe (chỉ để phân tích) |
+| `user_id`, `track_id`, `artist_id` | Khóa và nghệ sĩ chính của bài |
+| `first_ts` | Thời điểm nghe lần đầu (giây Unix). **Đây là thời gian duy nhất dùng để chia tập** |
+| `last_ts` | Lần nghe cuối (chỉ để phân tích) |
+| `plays` | Tổng số lần nghe (chỉ để phân tích) |
 
 Không đặt ngưỡng `plays` (D2): **mọi cặp đã nghe ít nhất một lần đều là positive**. Lý do: ngưỡng `plays ≥ 2` bị lệch theo thời gian (cặp nghe lần đầu sát mốc cắt chưa kịp được nghe lại), và 47,6% cặp chỉ nghe một lần.
 
