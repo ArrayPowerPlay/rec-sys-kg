@@ -3,16 +3,14 @@
 
 Purpose
 -------
-Implements D7, D13, D14, D16, D18, D20, D29 from the Last.fm crawl cache of stage 5. One KG design
-(six relation types), built twice: the **eval** variant (catalog T plus cold items) and the **full**
+Implements D7, D13, D14, D16, D18, D20, D29, D30 from the Last.fm crawl cache of stage 5. One KG design
+(four relation types; no track tags, see the 2026-10-29 decision in stage_6.md), built twice: the **eval** variant (catalog T plus cold items) and the **full**
 variant (catalog F plus cold items). Triples are one-directional - LightKG adds reverse edges itself.
 
 Relations (head -> tail)
     performed_by          track  -> artist            (from stage 1, always present)
-    track_tag_common      track  -> tag               (tag shared by many tracks)
-    track_tag_specific    track  -> tag               (rarer tag)
-    artist_tag_common     artist -> tag
-    artist_tag_specific   artist -> tag
+    artist_tag_common     artist -> tag               (tag shared by many artists)
+    artist_tag_specific   artist -> tag               (rarer tag)
     similar_to            artist -> artist            (top-k, both ends in the KG)
 
 Entity tokens: ``t_<track_id>``, ``a_<artist_id>``, ``g_<tag_id>``. Users are not entities.
@@ -21,7 +19,7 @@ How tags are chosen (all thresholds are CLI options; the defaults are PROVISIONA
 fix them after looking at the degree distribution this stage reports):
  1. drop personal tags ("seen live", "my ...", "5 stars"), merge spelling variants (D29);
  2. keep tags with count >= ``--min-tag-count``, then the ``--top-tags`` strongest per entity;
- 3. per variant and per family (track / artist): drop tags linked to fewer than ``--min-tag-degree``
+ 3. per variant: drop tags linked to fewer than ``--min-tag-degree``
     or more than ``--max-degree-frac`` of the entities (D14); the rest is "common" when linked to
     at least ``--common-degree-frac`` of the entities, else "specific" (D18).
 
@@ -50,7 +48,8 @@ from common.utils import connect, log, save_report
 def load_cache(path: Path) -> dict[str, dict[int, list]]:
     """Read the crawl cache into ``{kind: {id: payload}}``; entries that were not found map to ``[]``."""
     out: dict[str, dict[int, list]] = defaultdict(dict)
-    for kind, key, payload in sqlite3.connect(path).execute("SELECT kind, key, payload FROM cache"):
+    # track tags are deliberately not read: they are not part of the KG (Last.fm has them for ~1-2% of tracks)
+    for kind, key, payload in sqlite3.connect(path).execute("SELECT kind, key, payload FROM cache WHERE kind != 'track_tags'"):
         out[kind][key] = json.loads(payload)
     return out
 
@@ -58,10 +57,9 @@ def load_cache(path: Path) -> dict[str, dict[int, list]]:
 def canonical_tag_names(cache: dict) -> dict[str, str]:
     """Map every tag key to its most frequent spelling (so "hip-hop" and "hip hop" share one node)."""
     votes: dict[str, Counter] = defaultdict(Counter)
-    for kind in ("track_tags", "artist_tags"):
-        for tags in cache.get(kind, {}).values():
-            for name, count in tags:
-                votes[tag_key(name)][name.casefold().strip()] += max(count, 1)
+    for tags in cache.get("artist_tags", {}).values():
+        for name, count in tags:
+            votes[tag_key(name)][name.casefold().strip()] += max(count, 1)
     return {k: c.most_common(1)[0][0] for k, c in votes.items() if k}
 
 
@@ -85,8 +83,7 @@ def build_variant(name: str, track_ids: set[int], link_ids: set[int], ctx: dict,
     stats: dict = {"tracks": len(track_ids), "artists": len(artist_ids), "linked_items": len(link_ids)}
 
     # ---- tags per family, then degree filter
-    fam = {"track": {t: select_tags(ctx["cache"]["track_tags"].get(t, []), args.min_tag_count, args.top_tags) for t in track_ids},
-           "artist": {a: select_tags(ctx["cache"]["artist_tags"].get(a, []), args.min_tag_count, args.top_tags) for a in artist_ids}}
+    fam = {"artist": {a: select_tags(ctx["cache"]["artist_tags"].get(a, []), args.min_tag_count, args.top_tags) for a in artist_ids}}
     edges: list[tuple[str, str, str]] = [(f"t_{t}", "performed_by", f"a_{tracks[t]['artist_id']}") for t in sorted(track_ids)]
     degree_rows, used_tags = [], set()
     for family, per_entity in fam.items():
@@ -175,8 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.cache.exists() or not (INTERIM / "stage4_crawl_tracks.parquet").exists():
         sys.exit("Need the crawl cache (stage 5) and the crawl list (stage 4).")
     cache = load_cache(args.cache)
-    if not cache.get("track_tags"):
-        sys.exit("The crawl cache has no track tags yet: run scripts/05_crawl_lastfm.py first.")
+    if not cache.get("artist_tags"):
+        sys.exit("The crawl cache has no artist tags yet: run scripts/05_crawl_lastfm.py first.")
     REPORTS.mkdir(exist_ok=True)
 
     con = connect("stage6.duckdb")
@@ -186,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     tracks = {r["track_id"]: r for r in crawl}
     names = canonical_tag_names(cache)
     ctx = {
-        "cache": {k: cache.get(k, {}) for k in ("track_tags", "artist_tags", "artist_similar")},
+        "cache": {k: cache.get(k, {}) for k in ("artist_tags", "artist_similar")},
         "tracks": tracks, "artists": artists, "tag_names": names,
         "tag_id": {k: i for i, k in enumerate(sorted(names))},
         "artist_by_mbid": {a["artist_mbid"]: i for i, a in artists.items() if a["artist_mbid"]},
@@ -199,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     ctx["artist_by_name"] = {k: v[1] for k, v in best.items()}
     cov = {k: len(v) for k, v in cache.items()}
     log(f"cache entries: {cov}; crawl list: {len(crawl):,} tracks")
-    if len(cache.get("track_tags", {})) < 0.9 * len(crawl):
+    if len(cache.get("artist_tags", {})) < 0.9 * len({r["artist_id"] for r in crawl}):
         log("WARNING: the crawl is not complete; the KG will have fewer tag edges than the final one.")
 
     result = {"cache_entries": cov, "options": {k: v for k, v in vars(args).items() if k != "cache"}}

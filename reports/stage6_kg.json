@@ -1,8 +1,7 @@
 {
   "cache_entries": {
     "artist_tags": 6326,
-    "artist_similar": 6326,
-    "track_tags": 88844
+    "artist_similar": 6326
   },
   "options": {
     "top_tags": 5,
@@ -17,15 +16,6 @@
     "tracks": 79302,
     "artists": 4972,
     "linked_items": 64662,
-    "track_tags": {
-      "entities": 79302,
-      "entities_with_tag_edge": 13,
-      "candidate_tags": 40,
-      "kept_common": 0,
-      "kept_specific": 10,
-      "dropped_high_degree": 0,
-      "dropped_low_degree": 30
-    },
     "artist_tags": {
       "entities": 4972,
       "entities_with_tag_edge": 4751,
@@ -42,27 +32,17 @@
     },
     "triples_per_relation": {
       "performed_by": 79302,
-      "track_tag_specific": 34,
       "artist_tag_specific": 4513,
       "artist_tag_common": 10424,
       "similar_to": 22448
     },
-    "entities_total": 84804,
-    "tags_used": 530
+    "entities_total": 84799,
+    "tags_used": 525
   },
   "lastfm1k_full": {
     "tracks": 88844,
     "artists": 6326,
     "linked_items": 80901,
-    "track_tags": {
-      "entities": 88844,
-      "entities_with_tag_edge": 14,
-      "candidate_tags": 41,
-      "kept_common": 0,
-      "kept_specific": 11,
-      "dropped_high_degree": 0,
-      "dropped_low_degree": 30
-    },
     "artist_tags": {
       "entities": 6326,
       "entities_with_tag_edge": 6045,
@@ -79,12 +59,11 @@
     },
     "triples_per_relation": {
       "performed_by": 88844,
-      "track_tag_specific": 38,
       "artist_tag_specific": 6093,
       "artist_tag_common": 13107,
       "similar_to": 28564
     },
-    "entities_total": 95781,
-    "tags_used": 611
+    "entities_total": 95776,
+    "tags_used": 606
   }
 }

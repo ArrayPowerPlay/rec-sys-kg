@@ -16,26 +16,26 @@ Tài liệu này mô tả đồ thị tri thức **sau khi giai đoạn 6 dựng
 
 **Người dùng không phải nút KG.** Việc ai nghe bài nào nằm trong file `.inter`; LightKG nối `.inter` với KG qua `.link` (`t_1523 → t_1523`).
 
-## 6 loại quan hệ
+## 4 loại quan hệ
 
 Tất cả đi từ đầu (head) tới đuôi (tail), chỉ **một chiều** trong `.kg`. LightKG tự thêm chiều ngược.
 
 | Quan hệ | Từ → tới | Nghĩa | Nguồn | Ghi chú |
 |---|---|---|---|---|
 | `performed_by` | bài → nghệ sĩ | Bài do nghệ sĩ này trình bày | Giai đoạn 1 | Mỗi bài đúng một cạnh |
-| `track_tag_common` | bài → tag | Bài mang tag **phổ biến** | `track.getTopTags` | Tag có tỉ lệ bậc ≥ `--common-degree-frac` |
-| `track_tag_specific` | bài → tag | Bài mang tag **hiếm, đặc trưng** | `track.getTopTags` | Tỉ lệ bậc < `--common-degree-frac` |
-| `artist_tag_common` | nghệ sĩ → tag | Nghệ sĩ mang tag phổ biến | `artist.getTopTags` | Như trên |
-| `artist_tag_specific` | nghệ sĩ → tag | Nghệ sĩ mang tag hiếm | `artist.getTopTags` | Như trên |
+| `artist_tag_common` | nghệ sĩ → tag | Nghệ sĩ mang tag **phổ biến** | `artist.getTopTags` | Tag có tỉ lệ bậc ≥ `--common-degree-frac` |
+| `artist_tag_specific` | nghệ sĩ → tag | Nghệ sĩ mang tag **hiếm, đặc trưng** | `artist.getTopTags` | Tỉ lệ bậc < `--common-degree-frac` |
 | `similar_to` | nghệ sĩ → nghệ sĩ | Hai nghệ sĩ giống nhau | `artist.getSimilar` | Top-k mỗi nghệ sĩ, cả hai đầu phải có trong KG |
+
+Bài hát **không có cạnh tag riêng**: Last.fm chỉ có tag cho khoảng 1–2% bài, nên bài nhận thông tin tag qua nghệ sĩ của nó (xem `stage_6.md`, quyết định ngày 2026-10-29).
 
 Vì sao tách `common` và `specific` thành hai quan hệ: LightKG chỉ học **một hệ số cho mỗi loại quan hệ** và bỏ qua trọng số từng cạnh, nên cách duy nhất để mô hình coi tag phổ biến và tag hiếm khác nhau là cho chúng hai tên quan hệ khác nhau (D18).
 
 ## Quy tắc chọn cạnh (tóm tắt)
 
-- **Tag**: bỏ tag cá nhân (`seen live`, `my …`, `5 stars`); chỉ giữ tag có `count` ≥ 10; mỗi bài/nghệ sĩ giữ tối đa 5 tag mạnh nhất; bỏ tag chỉ gắn 1 nút và tag gắn quá 10% số nút cùng họ (tránh "nút trung tâm" gây nhiễu cho mô hình kiểu LightGCN, D14).
+- **Tag**: bỏ tag cá nhân (`seen live`, `my …`, `5 stars`); chỉ giữ tag có `count` ≥ 10; mỗi nghệ sĩ giữ tối đa 5 tag mạnh nhất; bỏ tag chỉ gắn 1 nghệ sĩ và tag gắn quá 10% số nghệ sĩ (tránh "nút trung tâm" gây nhiễu cho mô hình kiểu LightGCN, D14).
 - **`similar_to`**: chỉ giữ cặp có `match` ≥ 0,2 và cả hai nghệ sĩ có trong KG; mỗi nghệ sĩ giữ tối đa 5 láng giềng; nghệ sĩ được quá nhiều nghệ sĩ khác "giống" (hơn 10% tổng số nghệ sĩ) bị bỏ hết cạnh trỏ vào.
-- Bài không có tag (hoặc Last.fm không biết) vẫn nằm trong KG nhờ cạnh `performed_by`.
+- Mọi bài nằm trong KG nhờ cạnh `performed_by`; thông tin tag và độ tương tự của bài đến từ nghệ sĩ.
 
 ## Hai bản KG
 
@@ -50,7 +50,7 @@ Vì sao tách `common` và `specific` thành hai quan hệ: LightKG chỉ học 
 
 ```
 t_1523   performed_by          a_87    bài 1523 do nghệ sĩ 87 trình bày
-t_1523   track_tag_common      g_42    bài 1523 mang tag 42 (tag phổ biến)
+a_87     artist_tag_common     g_42    nghệ sĩ 87 mang tag 42 (tag phổ biến)
 a_87     artist_tag_specific   g_913   nghệ sĩ 87 mang tag 913 (tag hiếm hơn)
 a_87     similar_to            a_204   nghệ sĩ 87 giống nghệ sĩ 204
 ```
@@ -59,7 +59,7 @@ Các con số chỉ để minh họa. Muốn biết mã ứng với tên gì, tr
 
 ## Những thứ cố ý KHÔNG có
 
-`co_listened` (D7), `in_album` và `in_scene` (D20), `artist_type` (D13), `duration` (D8), và nút người dùng. Nếu thêm sau, crawl đã có cache nên chi phí thấp (D20).
+`track_tag_*` (D30), `co_listened` (D7), `in_album` và `in_scene` (D20), `artist_type` (D13), `duration` (D8), và nút người dùng. Nếu thêm sau, crawl đã có cache nên chi phí thấp (D20).
 
 ## Tạo lại hình
 
