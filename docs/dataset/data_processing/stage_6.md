@@ -120,6 +120,40 @@ Cách chốt: sau khi crawl xong, mở `reports/stage6_tag_degrees_lastfm1k.csv`
 | `--common-degree-frac` | 0,01 | Tự đặt, chờ xem phân phối |
 | `--similar-top-k` / `--similar-min-match` | 5 / 0,2 | Kế hoạch gốc |
 
+### Số liệu đo sau lần crawl đầu (2026-10-29)
+
+Đo với các giá trị mặc định tạm, bản eval (`lastfm1k`: 79.302 bài, 4.972 nghệ sĩ). Đây là số liệu để chốt ngưỡng, **chưa phải ngưỡng đã chốt**.
+
+**1. Tag của bài hát gần như trống (vấn đề chặn).** Trong 88.836 bài đã crawl, chỉ **15 bài** có tag, nên `track_tag_*` chỉ có 34 cạnh (13 bài có cạnh). Hai nguyên nhân:
+
+- *Lỗi crawl* (đã sửa trong `05_crawl_lastfm.py`, xem `stage_5.md`): tra theo MBID lạ trả HTTP 400 kèm `{}`, bản cũ ghi `ok` + `[]` mà không tra lại bằng tên. Ví dụ Radiohead – Creep và Depeche Mode – Enjoy The Silence bị ghi rỗng, tra bằng tên thì mỗi bài có 10 tag.
+- *Dữ liệu thật sự thưa*: tra bằng tên cho 300 bài ngẫu nhiên trong danh sách crawl chỉ **5 bài (1,7%)** có tag; 200 bài thử qua chính script đã sửa cho kết quả tương tự (2 bài, 1,0%). Với `--min-tag-count 10`, trung bình mỗi bài chỉ còn khoảng 0,08 tag. Chỉ bài rất nổi tiếng mới có tag.
+
+Ước tính: sửa lỗi chỉ nâng độ phủ tag bài lên khoảng 1–2% (khoảng 1.000–1.500 bài).
+
+**Quyết định (chủ dự án, 2026-10-29): BỎ `track_tag_common` / `track_tag_specific` khỏi KG và KHÔNG crawl lại tag bài.** Lý do: dù sửa lỗi MBID, Last.fm chỉ có tag cho khoảng 1–2% bài, trong khi crawl lại tốn khoảng 11 giờ (mỗi bài ~2 lời gọi). KG còn 4 quan hệ: `performed_by`, `artist_tag_common`, `artist_tag_specific`, `similar_to` (sửa D20). Bài, kể cả cold-item, nhận thông tin tag và độ tương tự qua nghệ sĩ của nó. Việc còn lại (chưa làm): xóa phần dựng `track_tag_*` trong `scripts/06_build_kg.py` và cập nhật DECISION_LOG (D20), bảng "Sáu loại quan hệ" và các tham số ở trên cho khớp. Cache `track_tags` hiện có giữ nguyên, không dùng. Bản sửa lỗi MBID trong `05_crawl_lastfm.py` vẫn giữ lại để lần sau không bị lại.
+
+**2. Tag nghệ sĩ là nguồn tag duy nhất dùng được.** 6.101/6.324 nghệ sĩ có tag; 96,5% có tag với `count ≥ 10`. Bậc tag (số nghệ sĩ mang tag, sau bước 2): phân vị 50% = 2, 75% = 9, 90% = 37, 95% = 110, 99% = 351. Các tag có tỉ lệ bậc cao nhất: `rock` 26,9%, `indie` 23,6%, `electronic` 21,1%, `alternative` 19,6%, `female vocalists` 15,4%, `pop` 14,9%, `indie rock` 11,5% (cả bảy bị loại bởi `--max-degree-frac 0,10`); tiếp theo `singer-songwriter` 9,7%, `dance` 7,3%, `80s` 7,1%, `british` 7,0%, `classic rock` 6,6%.
+
+Thử nhiều bộ ngưỡng (bản eval; "phủ" là tỉ lệ nghệ sĩ có ít nhất một cạnh tag):
+
+| `min-tag-count` / `top-tags` / `min-tag-degree` / `max-degree-frac` / `common-degree-frac` | Số tag | Số cạnh (trong đó common) | Phủ |
+|---|---|---|---|
+| 10 / 5 / 2 / 0,10 / 0,01 (mặc định) | 525 | 14.937 (10.424) | 95,6% |
+| 10 / 5 / 2 / 0,05 / 0,01 | 513 | 11.148 (6.635) | 88,6% |
+| 10 / 5 / 3 / 0,10 / 0,01 | 423 | 14.733 (10.424) | 95,4% |
+| 10 / 5 / 5 / 0,10 / 0,02 | 318 | 14.373 (8.723) | 95,4% |
+| 20 / 5 / 3 / 0,10 / 0,02 | 376 | 12.522 (6.795) | 94,3% |
+| 20 / 5 / 3 / 0,05 / 0,02 | 367 | 9.858 (4.131) | 87,9% |
+| 30 / 5 / 3 / 0,05 / 0,02 | 318 | 9.351 (3.730) | 89,1% |
+| 10 / 8 / 3 / 0,05 / 0,02 (và 10 / 10: giống hệt) | 425 | 11.273 (5.024) | 88,9% |
+
+Nhận xét dẫn tới đề xuất (chưa chốt): giữ `min-tag-count 10` (tăng lên 20 mất ~2.400 cạnh); giữ `top-tags 5` (tăng lên 8 hoặc 10 gần như không đổi vì nghệ sĩ ít khi có quá 5 tag đạt `count ≥ 10`); tăng `min-tag-degree` lên 3 (bỏ ~100 tag chỉ gắn 2 nghệ sĩ, độ phủ gần như không đổi); giữ `max-degree-frac 0,10` (hạ xuống 0,05 mất 7 điểm phủ và các thể loại có ích như `folk`, `hip hop`, `jazz`); tăng `common-degree-frac` lên 0,02 (với 0,01 tag `common` chiếm 70% cạnh, với 0,02 còn khoảng 60%).
+
+**3. `similar_to`.** Với mặc định: 22.448 cạnh, 4.833/4.972 nghệ sĩ (97%) có cạnh, ngưỡng chặn nút trung tâm 10% chặn **0 cạnh**, tức chưa bảo vệ gì. `top-k` 5 và `match ≥ 0,2` gần như không còn tác dụng lọc. Việc cần làm: xem phân phối số cạnh đi vào từng nghệ sĩ, rồi cân nhắc hạ ngưỡng chặn xuống khoảng 2–3%. Chưa đo.
+
+**4. Kết quả dựng KG với mặc định** (`reports/stage6_kg.json`): bản eval 116.721 bộ ba (`performed_by` 79.302, `track_tag_specific` 34, `artist_tag_specific` 4.513, `artist_tag_common` 10.424, `similar_to` 22.448); bản full 136.646 bộ ba (`performed_by` 88.844, `track_tag_specific` 38, `artist_tag_specific` 6.093, `artist_tag_common` 13.107, `similar_to` 28.564).
+
 ## `similar_to` (nghệ sĩ → nghệ sĩ)
 
 Nguồn: `artist.getSimilar` ở giai đoạn 5. Với mỗi nghệ sĩ A trong KG, Last.fm trả về tối đa 50 nghệ sĩ giống A kèm điểm `match` từ 0 đến 1 (1 là rất giống). Script biến danh sách này thành cạnh `a_A similar_to a_B` qua các bước sau, theo thứ tự:
@@ -150,4 +184,4 @@ Cạnh chỉ ghi **một chiều** (A → B): nếu cần cả chiều ngược 
 
 ## Việc cần người làm
 
-Sau khi giai đoạn 5 xong: xem phân phối bậc và chốt các ngưỡng ở trên (hoặc nhắn nhờ chốt cùng). Nếu chưa muốn chốt, chạy với mặc định để có bản đầu.
+Sau khi giai đoạn 5 xong (và crawl lại tag bài, xem mục "Số liệu đo sau lần crawl đầu"): xem phân phối bậc và chốt các ngưỡng ở trên (hoặc nhắn nhờ chốt cùng). Nếu chưa muốn chốt, chạy với mặc định để có bản đầu.

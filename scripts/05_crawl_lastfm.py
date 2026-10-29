@@ -16,7 +16,7 @@ for every track: ``track.getTopTags``. Nothing else is crawled (no MusicBrainz, 
 
 Cache table ``cache(kind, key, status, payload, fetched_at)``: ``kind`` is ``artist_tags`` /
 ``artist_similar`` / ``track_tags``, ``key`` is the artist_id / track_id of stage 1, ``status`` is
-``ok`` or ``not_found``, ``payload`` is JSON (tags: ``[[name, count], ...]``; similar:
+``ok`` (non-empty answer), ``empty`` (item known, nothing to report) or ``not_found``, ``payload`` is JSON (tags: ``[[name, count], ...]``; similar:
 ``[[name, mbid, match], ...]``).
 """
 
@@ -95,7 +95,12 @@ class LastfmClient:
                 try:
                     body = json.loads(exc.read().decode("utf-8", "replace"))
                 except ValueError:
-                    body = {"error": 16, "message": f"HTTP {exc.code}"}
+                    body = {}
+                if not isinstance(body, dict) or "error" not in body:
+                    # Last.fm answers an unknown MBID with HTTP 400 and an empty ``{}`` body. Treating that
+                    # as a valid answer cached "no tags" for ~99.98% of tracks, so map it to an error code:
+                    # 429/5xx are temporary (retry), any other 4xx means "no such item".
+                    body = {"error": 16 if exc.code == 429 or exc.code >= 500 else 6, "message": f"HTTP {exc.code}"}
             except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as exc:
                 body = {"error": 16, "message": repr(exc)}
             code = body.get("error")
@@ -125,8 +130,13 @@ def parse_similar(body: dict) -> list:
             for a in _as_list(body.get("similarartists", {}).get("artist"))]
 
 
-def fetch(client: LastfmClient, kind: str, row: dict, similar_limit: int) -> tuple[str, str]:
-    """Fetch one item and return ``(status, payload_json)``; MBID first, then name fallback."""
+def fetch(client: LastfmClient, kind: str, row: dict, similar_limit: int) -> tuple[str, str, int]:
+    """Fetch one item and return ``(status, payload_json, api_calls)``; MBID first, then name fallback.
+
+    ``status`` is ``ok`` (non-empty answer), ``empty`` (Last.fm knows the item but has no tags/neighbours
+    for it) or ``not_found``. An empty answer from the MBID lookup does not stop the search: the name
+    lookup is tried too, because the MBID of a recording is often not the one Last.fm attached tags to.
+    """
     if kind.startswith("artist"):
         method = "artist.getTopTags" if kind == "artist_tags" else "artist.getSimilar"
         attempts = ([{"mbid": row["artist_mbid"]}] if row["artist_mbid"] else []) + [
@@ -136,12 +146,30 @@ def fetch(client: LastfmClient, kind: str, row: dict, similar_limit: int) -> tup
         attempts = ([{"mbid": row["track_mbid"]}] if row["track_mbid"] else []) + [
             {"artist": row["artist_name"], "track": row["track_name"], "autocorrect": 1}]
     extra = {"limit": similar_limit} if kind == "artist_similar" else {}
+    calls, known = 0, False
     for params in attempts:
+        calls += 1
         body = client.get(method, **params, **extra)
         if body is not None:
             parsed = parse_similar(body) if kind == "artist_similar" else parse_tags(body)
-            return "ok", json.dumps(parsed, ensure_ascii=False)
-    return "not_found", "[]"
+            if parsed:
+                return "ok", json.dumps(parsed, ensure_ascii=False), calls
+            known = True
+    return ("empty" if known else "not_found"), "[]", calls
+
+
+def log_stats(stats: dict) -> None:
+    """Log, for every kind crawled so far in this run: items done, API calls, and how many have data.
+
+    ``with data`` is the number (and share) of items whose answer was non-empty, ``empty`` those Last.fm
+    knows but has nothing for, ``not_found`` those it does not know at all. ``calls/item`` above 1 means
+    the name fallback was used.
+    """
+    for kind, st in stats.items():
+        if st["items"]:
+            n = st["items"]
+            log(f"    {kind}: {n:,} items, {st['calls']:,} API calls ({st['calls'] / n:.2f}/item); "
+                f"with data {st['ok']:,} ({st['ok'] / n:.1%}), empty {st['empty']:,}, not_found {st['not_found']:,}")
 
 
 def open_cache(path: Path = CRAWL_CACHE) -> sqlite3.Connection:
@@ -183,6 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--kinds", nargs="+", choices=KINDS, default=list(KINDS))
     ap.add_argument("--limit", type=int, default=0, help="stop after this many calls (0 = all); for testing")
     ap.add_argument("--similar-limit", type=int, default=50, help="candidates requested from artist.getSimilar")
+    ap.add_argument("--refetch-empty", action="store_true",
+                    help="delete old cache rows with status 'ok' and an empty payload (written by the MBID bug "
+                         "fixed in this version) so they are crawled again; safe to repeat after an interruption")
     ap.add_argument("--dry-run", action="store_true", help="only show what is left to crawl; needs no API key")
     ap.add_argument("--cache", type=Path, default=CRAWL_CACHE, help="SQLite cache file")
     ap.add_argument("--base-url", default=API_URL, help=argparse.SUPPRESS)
@@ -191,6 +222,11 @@ def main(argv: list[str] | None = None) -> int:
         if not (INTERIM / f"{f}.parquet").exists():
             sys.exit("Run stage 4 first (scripts/04_crawl_list.py).")
     db = open_cache(args.cache)
+    if args.refetch_empty:
+        marks = ",".join("?" * len(args.kinds))
+        purged = db.execute(f"DELETE FROM cache WHERE status = 'ok' AND payload = '[]' AND kind IN ({marks})", args.kinds).rowcount
+        db.commit()
+        log(f"--refetch-empty: removed {purged:,} old empty rows from the cache ({', '.join(args.kinds)})")
     todo = pending_tasks(db, tuple(args.kinds))
     by_kind = {k: sum(1 for t in todo if t[0] == k) for k in KINDS}
     log(f"left to crawl: {by_kind} = {len(todo):,} calls ~ {len(todo) / args.rps / 3600:.1f} h at {args.rps}/s")
@@ -204,6 +240,8 @@ def main(argv: list[str] | None = None) -> int:
         todo = todo[: args.limit]
     client = LastfmClient(key, args.rps, args.base_url, os.environ.get("LASTFM_USER_AGENT", "rec-sys-kg/0.1"))
     done = failed = 0
+    # per-kind progress: items finished, API calls spent, and how the items ended up
+    stats = {k: {"items": 0, "calls": 0, "ok": 0, "empty": 0, "not_found": 0} for k in KINDS}
     t0 = time.time()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         try:
@@ -212,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
                 futs = [pool.submit(fetch, client, k, r, args.similar_limit) for k, r in chunk]
                 for (kind, row), fut in zip(chunk, futs):
                     try:
-                        status, payload = fut.result()
+                        status, payload, calls = fut.result()
                     except FatalApiError as exc:
                         db.commit()
                         sys.exit(f"Stopped: {exc}")
@@ -223,9 +261,14 @@ def main(argv: list[str] | None = None) -> int:
                     ident = row["artist_id"] if kind.startswith("artist") else row["track_id"]
                     db.execute("INSERT OR REPLACE INTO cache VALUES (?,?,?,?,?)", (kind, ident, status, payload, int(time.time())))
                     done += 1
+                    st = stats[kind]
+                    st["items"] += 1
+                    st["calls"] += calls
+                    st[status] += 1
                 db.commit()
                 rate = done / max(1e-9, time.time() - t0)
                 log(f"  {done + failed:,}/{len(todo):,} done ({rate:.1f}/s), {failed} failed; ~{(len(todo) - done - failed) / max(rate, 1e-9) / 3600:.1f} h left")
+                log_stats(stats)
         except KeyboardInterrupt:
             pool.shutdown(wait=False, cancel_futures=True)
             log("interrupted; progress saved, run again to continue")

@@ -1,0 +1,1168 @@
+family,tag,degree,degree_frac,verdict
+artist,rock,1536,0.24281,dropped_high_degree
+artist,indie,1419,0.22431,dropped_high_degree
+artist,electronic,1392,0.22004,dropped_high_degree
+artist,alternative,1108,0.17515,dropped_high_degree
+artist,female vocalists,941,0.14875,dropped_high_degree
+artist,pop,921,0.14559,dropped_high_degree
+artist,indie rock,668,0.1056,dropped_high_degree
+artist,singer-songwriter,587,0.09279,common
+artist,dance,452,0.07145,common
+artist,80s,420,0.06639,common
+artist,folk,406,0.06418,common
+artist,british,405,0.06402,common
+artist,classic rock,369,0.05833,common
+artist,hip-hop,354,0.05596,common
+artist,indie pop,354,0.05596,common
+artist,experimental,351,0.05549,common
+artist,soul,343,0.05422,common
+artist,chillout,330,0.05217,common
+artist,alternative rock,325,0.05138,common
+artist,jazz,323,0.05106,common
+artist,ambient,291,0.046,common
+artist,punk,272,0.043,common
+artist,electronica,248,0.0392,common
+artist,new wave,240,0.03794,common
+artist,house,236,0.03731,common
+artist,rap,231,0.03652,common
+artist,metal,229,0.0362,common
+artist,60s,227,0.03588,common
+artist,downtempo,217,0.0343,common
+artist,funk,212,0.03351,common
+artist,hard rock,196,0.03098,common
+artist,oldies,184,0.02909,common
+artist,instrumental,181,0.02861,common
+artist,electro,177,0.02798,common
+artist,trip-hop,176,0.02782,common
+artist,soundtrack,173,0.02735,common
+artist,post-punk,171,0.02703,common
+artist,swedish,170,0.02687,common
+artist,90s,167,0.0264,common
+artist,techno,166,0.02624,common
+artist,acoustic,160,0.02529,common
+artist,psychedelic,159,0.02513,common
+artist,rnb,153,0.02419,common
+artist,70s,150,0.02371,common
+artist,lounge,148,0.0234,common
+artist,blues,146,0.02308,common
+artist,punk rock,144,0.02276,common
+artist,canadian,143,0.02261,common
+artist,french,142,0.02245,common
+artist,trance,135,0.02134,common
+artist,synthpop,133,0.02102,common
+artist,post-rock,127,0.02008,common
+artist,britpop,114,0.01802,common
+artist,industrial,114,0.01802,common
+artist,idm,112,0.0177,common
+artist,emo,110,0.01739,common
+artist,progressive rock,107,0.01691,common
+artist,disco,103,0.01628,common
+artist,hardcore,102,0.01612,common
+artist,country,100,0.01581,common
+artist,reggae,99,0.01565,common
+artist,german,94,0.01486,common
+artist,heavy metal,92,0.01454,common
+artist,shoegaze,86,0.01359,common
+artist,minimal,84,0.01328,common
+artist,classical,81,0.0128,common
+artist,australian,79,0.01249,common
+artist,alt-country,78,0.01233,common
+artist,death metal,76,0.01201,common
+artist,post-hardcore,75,0.01186,common
+artist,latin,73,0.01154,common
+artist,garage rock,70,0.01107,common
+artist,rhythm and blues,69,0.01091,common
+artist,acid jazz,69,0.01091,common
+artist,piano,67,0.01059,common
+artist,ska,66,0.01043,common
+artist,lo-fi,64,0.01012,common
+artist,twee,63,0.00996,specific
+artist,pop punk,62,0.0098,specific
+artist,psychedelic rock,61,0.00964,specific
+artist,japanese,61,0.00964,specific
+artist,finnish,60,0.00948,specific
+artist,progressive metal,59,0.00933,specific
+artist,dream pop,57,0.00901,specific
+artist,nu jazz,57,0.00901,specific
+artist,underground hip-hop,55,0.00869,specific
+artist,world,54,0.00854,specific
+artist,americana,52,0.00822,specific
+artist,scottish,52,0.00822,specific
+artist,norwegian,52,0.00822,specific
+artist,drum and bass,49,0.00775,specific
+artist,blues rock,49,0.00775,specific
+artist,male vocalists,48,0.00759,specific
+artist,avant-garde,47,0.00743,specific
+artist,dub,47,0.00743,specific
+artist,thrash metal,47,0.00743,specific
+artist,pop rock,47,0.00743,specific
+artist,eurodance,46,0.00727,specific
+artist,guitar,46,0.00727,specific
+artist,melodic death metal,45,0.00711,specific
+artist,grunge,45,0.00711,specific
+artist,gothic,45,0.00711,specific
+artist,brazilian,42,0.00664,specific
+artist,metalcore,42,0.00664,specific
+artist,ebm,42,0.00664,specific
+artist,black metal,42,0.00664,specific
+artist,irish,41,0.00648,specific
+artist,power metal,40,0.00632,specific
+artist,nu metal,40,0.00632,specific
+artist,noise rock,40,0.00632,specific
+artist,screamo,39,0.00617,specific
+artist,soft rock,39,0.00617,specific
+artist,motown,39,0.00617,specific
+artist,swing,39,0.00617,specific
+artist,gothic metal,36,0.00569,specific
+artist,electroclash,36,0.00569,specific
+artist,chanson francaise,35,0.00553,specific
+artist,rock and roll,35,0.00553,specific
+artist,doom metal,35,0.00553,specific
+artist,hardcore punk,35,0.00553,specific
+artist,folk rock,34,0.00537,specific
+artist,progressive trance,34,0.00537,specific
+artist,darkwave,34,0.00537,specific
+artist,power pop,34,0.00537,specific
+artist,electropop,34,0.00537,specific
+artist,bossa nova,34,0.00537,specific
+artist,club,34,0.00537,specific
+artist,american,34,0.00537,specific
+artist,minimal techno,34,0.00537,specific
+artist,ninja tune,33,0.00522,specific
+artist,industrial metal,33,0.00522,specific
+artist,rockabilly,32,0.00506,specific
+artist,spanish,32,0.00506,specific
+artist,noise,32,0.00506,specific
+artist,glam rock,32,0.00506,specific
+artist,new rave,31,0.0049,specific
+artist,comedy,31,0.0049,specific
+artist,new age,31,0.0049,specific
+artist,easy listening,30,0.00474,specific
+artist,musical,30,0.00474,specific
+artist,stoner rock,28,0.00443,specific
+artist,gothic rock,28,0.00443,specific
+artist,dirty south,27,0.00427,specific
+artist,dnb,27,0.00427,specific
+artist,roots reggae,27,0.00427,specific
+artist,polish,27,0.00427,specific
+artist,breakbeat,26,0.00411,specific
+artist,glitch,26,0.00411,specific
+artist,symphonic metal,26,0.00411,specific
+artist,50s,26,0.00411,specific
+artist,vocal jazz,25,0.00395,specific
+artist,vocal trance,25,0.00395,specific
+artist,rock n roll,25,0.00395,specific
+artist,danish,25,0.00395,specific
+artist,industrial rock,25,0.00395,specific
+artist,drum n bass,25,0.00395,specific
+artist,hair metal,24,0.00379,specific
+artist,indietronica,24,0.00379,specific
+artist,contemporary classical,23,0.00364,specific
+artist,folk metal,23,0.00364,specific
+artist,math rock,23,0.00364,specific
+artist,mpb,22,0.00348,specific
+artist,ethereal,22,0.00348,specific
+artist,freak folk,22,0.00348,specific
+artist,dubstep,22,0.00348,specific
+artist,rocksteady,22,0.00348,specific
+artist,fusion,22,0.00348,specific
+artist,chanson,21,0.00332,specific
+artist,composers,21,0.00332,specific
+artist,southern rock,20,0.00316,specific
+artist,bebop,20,0.00316,specific
+artist,alternative metal,20,0.00316,specific
+artist,gangsta rap,20,0.00316,specific
+artist,female fronted metal,19,0.003,specific
+artist,composer,19,0.003,specific
+artist,italian,19,0.003,specific
+artist,brasil,18,0.00285,specific
+artist,old school,18,0.00285,specific
+artist,bluegrass,18,0.00285,specific
+artist,dancehall,18,0.00285,specific
+artist,grime,18,0.00285,specific
+artist,big beat,18,0.00285,specific
+artist,sludge,18,0.00285,specific
+artist,jungle,18,0.00285,specific
+artist,celtic,18,0.00285,specific
+artist,post-grunge,18,0.00285,specific
+artist,rapcore,17,0.00269,specific
+artist,opera,17,0.00269,specific
+artist,romantic,17,0.00269,specific
+artist,political,17,0.00269,specific
+artist,speed metal,17,0.00269,specific
+artist,j-pop,17,0.00269,specific
+artist,surf,17,0.00269,specific
+artist,saxophone,17,0.00269,specific
+artist,jamaica,17,0.00269,specific
+artist,classic country,16,0.00253,specific
+artist,garage,16,0.00253,specific
+artist,progressive,15,0.00237,specific
+artist,dark ambient,15,0.00237,specific
+artist,deep house,15,0.00237,specific
+artist,j-rock,15,0.00237,specific
+artist,ska punk,15,0.00237,specific
+artist,drone,15,0.00237,specific
+artist,smooth jazz,15,0.00237,specific
+artist,progressive house,15,0.00237,specific
+artist,new zealand,15,0.00237,specific
+artist,jazz piano,15,0.00237,specific
+artist,icelandic,15,0.00237,specific
+artist,emocore,15,0.00237,specific
+artist,breaks,14,0.00221,specific
+artist,new york,14,0.00221,specific
+artist,doo wop,14,0.00221,specific
+artist,french pop,14,0.00221,specific
+artist,viking metal,14,0.00221,specific
+artist,futurepop,14,0.00221,specific
+artist,all,14,0.00221,specific
+artist,delta blues,14,0.00221,specific
+artist,proto-punk,14,0.00221,specific
+artist,slowcore,14,0.00221,specific
+artist,new romantic,14,0.00221,specific
+artist,psytrance,14,0.00221,specific
+artist,jazz vocal,13,0.00206,specific
+artist,new weird america,13,0.00206,specific
+artist,african,13,0.00206,specific
+artist,surf rock,13,0.00206,specific
+artist,space rock,13,0.00206,specific
+artist,world music,13,0.00206,specific
+artist,indie folk,13,0.00206,specific
+artist,turntablism,12,0.0019,specific
+artist,trumpet,12,0.0019,specific
+artist,classic blues,12,0.0019,specific
+artist,hard bop,12,0.0019,specific
+artist,deutsch,12,0.0019,specific
+artist,east coast rap,12,0.0019,specific
+artist,across the universe,12,0.0019,specific
+artist,dutch,12,0.0019,specific
+artist,neo-soul,11,0.00174,specific
+artist,christian,11,0.00174,specific
+artist,crossover,11,0.00174,specific
+artist,northern soul,11,0.00174,specific
+artist,grindcore,11,0.00174,specific
+artist,jazz fusion,11,0.00174,specific
+artist,dark electro,11,0.00174,specific
+artist,gypsy,11,0.00174,specific
+artist,mellow,11,0.00174,specific
+artist,brutal death metal,11,0.00174,specific
+artist,russian,11,0.00174,specific
+artist,psychobilly,10,0.00158,specific
+artist,anime,10,0.00158,specific
+artist,ed banger,10,0.00158,specific
+artist,piano rock,10,0.00158,specific
+artist,usa,10,0.00158,specific
+artist,latin pop,10,0.00158,specific
+artist,minimalism,10,0.00158,specific
+artist,no wave,10,0.00158,specific
+artist,spoken word,10,0.00158,specific
+artist,boybands,10,0.00158,specific
+artist,melodic black metal,10,0.00158,specific
+artist,stoner metal,10,0.00158,specific
+artist,chicago,10,0.00158,specific
+artist,acoustic rock,9,0.00142,specific
+artist,southern rap,9,0.00142,specific
+artist,belgian,9,0.00142,specific
+artist,mathcore,9,0.00142,specific
+artist,duets,9,0.00142,specific
+artist,stoner,9,0.00142,specific
+artist,madchester,9,0.00142,specific
+artist,elephant 6,9,0.00142,specific
+artist,groove metal,9,0.00142,specific
+artist,united states,9,0.00142,specific
+artist,big band,9,0.00142,specific
+artist,technical death metal,9,0.00142,specific
+artist,guitar virtuoso,9,0.00142,specific
+artist,goa,9,0.00142,specific
+artist,progressive death metal,9,0.00142,specific
+artist,jam,8,0.00126,specific
+artist,nouvelle scene francaise,8,0.00126,specific
+artist,alternative rap,8,0.00126,specific
+artist,melodic hardcore,8,0.00126,specific
+artist,electro house,8,0.00126,specific
+artist,girl groups,8,0.00126,specific
+artist,contemporary jazz,8,0.00126,specific
+artist,acid house,8,0.00126,specific
+artist,post-metal,8,0.00126,specific
+artist,manchester,8,0.00126,specific
+artist,warp,8,0.00126,specific
+artist,cabaret,8,0.00126,specific
+artist,crunk,8,0.00126,specific
+artist,polish rock,8,0.00126,specific
+artist,jazz guitar,8,0.00126,specific
+artist,free jazz,8,0.00126,specific
+artist,balkan,8,0.00126,specific
+artist,argentina,8,0.00126,specific
+artist,noise pop,7,0.00111,specific
+artist,british invasion,7,0.00111,specific
+artist,neoclassical,7,0.00111,specific
+artist,dance punk,7,0.00111,specific
+artist,cuban,7,0.00111,specific
+artist,christmas,7,0.00111,specific
+artist,gospel,7,0.00111,specific
+artist,atmospheric,7,0.00111,specific
+artist,samba,7,0.00111,specific
+artist,cafe del mar,7,0.00111,specific
+artist,symphonic black metal,7,0.00111,specific
+artist,art rock,7,0.00111,specific
+artist,italo disco,7,0.00111,specific
+artist,wu-tang,7,0.00111,specific
+artist,funky house,7,0.00111,specific
+artist,anti-folk,7,0.00111,specific
+artist,chamber pop,7,0.00111,specific
+artist,funny,7,0.00111,specific
+artist,covers,7,0.00111,specific
+artist,psychill,7,0.00111,specific
+artist,turkish,7,0.00111,specific
+artist,indian,7,0.00111,specific
+artist,melodic metal,7,0.00111,specific
+artist,kompakt,7,0.00111,specific
+artist,tropicalia,6,0.00095,specific
+artist,american idol,6,0.00095,specific
+artist,horror punk,6,0.00095,specific
+artist,french electro,6,0.00095,specific
+artist,stones throw,6,0.00095,specific
+artist,stax,6,0.00095,specific
+artist,norwegian black metal,6,0.00095,specific
+artist,liquid funk,6,0.00095,specific
+artist,pagan metal,6,0.00095,specific
+artist,british punk,6,0.00095,specific
+artist,riot grrrl,6,0.00095,specific
+artist,desert rock,6,0.00095,specific
+artist,rave,6,0.00095,specific
+artist,christian rock,6,0.00095,specific
+artist,krautrock,6,0.00095,specific
+artist,two-tone,6,0.00095,specific
+artist,west coast,6,0.00095,specific
+artist,finnish metal,6,0.00095,specific
+artist,tech house,6,0.00095,specific
+artist,chicago blues,6,0.00095,specific
+artist,jamaican,6,0.00095,specific
+artist,4ad,6,0.00095,specific
+artist,sarah records,6,0.00095,specific
+artist,rock en espanol,6,0.00095,specific
+artist,baroque,6,0.00095,specific
+artist,twee pop,6,0.00095,specific
+artist,baroque pop,6,0.00095,specific
+artist,skinhead reggae,6,0.00095,specific
+artist,deathrock,6,0.00095,specific
+artist,c86,6,0.00095,specific
+artist,oi,6,0.00095,specific
+artist,street punk,6,0.00095,specific
+artist,mod,6,0.00095,specific
+artist,stand-up,6,0.00095,specific
+artist,stand-up comedy,6,0.00095,specific
+artist,roots,6,0.00095,specific
+artist,mexican,5,0.00079,specific
+artist,ye-ye,5,0.00079,specific
+artist,europop,5,0.00079,specific
+artist,flamenco,5,0.00079,specific
+artist,detroit techno,5,0.00079,specific
+artist,duet,5,0.00079,specific
+artist,liverpool,5,0.00079,specific
+artist,pub rock,5,0.00079,specific
+artist,mike patton,5,0.00079,specific
+artist,anarcho-punk,5,0.00079,specific
+artist,microhouse,5,0.00079,specific
+artist,neo-psychedelia,5,0.00079,specific
+artist,jazz-funk,5,0.00079,specific
+artist,techstep,5,0.00079,specific
+artist,anticon,5,0.00079,specific
+artist,neurofunk,5,0.00079,specific
+artist,africa,5,0.00079,specific
+artist,disney,5,0.00079,specific
+artist,british folk,5,0.00079,specific
+artist,instrumental hip-hop,5,0.00079,specific
+artist,new orleans,5,0.00079,specific
+artist,latin jazz,5,0.00079,specific
+artist,jazz hop,5,0.00079,specific
+artist,new jack swing,5,0.00079,specific
+artist,video game music,5,0.00079,specific
+artist,french house,5,0.00079,specific
+artist,melancholic,5,0.00079,specific
+artist,psychedelic trance,5,0.00079,specific
+artist,garage punk,5,0.00079,specific
+artist,old school death metal,5,0.00079,specific
+artist,nwobhm,5,0.00079,specific
+artist,rock argentino,5,0.00079,specific
+artist,kitsune,4,0.00063,specific
+artist,uplifting trance,4,0.00063,specific
+artist,8-bit,4,0.00063,specific
+artist,ragga,4,0.00063,specific
+artist,canterbury,4,0.00063,specific
+artist,parody,4,0.00063,specific
+artist,bass,4,0.00063,specific
+artist,goth,4,0.00063,specific
+artist,home collection,4,0.00063,specific
+artist,deutschrock,4,0.00063,specific
+artist,mf doom,4,0.00063,specific
+artist,aggrotech,4,0.00063,specific
+artist,romanian,4,0.00063,specific
+artist,noisecore,4,0.00063,specific
+artist,east coast,4,0.00063,specific
+artist,country rock,4,0.00063,specific
+artist,philly soul,4,0.00063,specific
+artist,breakcore,4,0.00063,specific
+artist,dark metal,4,0.00063,specific
+artist,moulin rouge,4,0.00063,specific
+artist,avant-garde jazz,4,0.00063,specific
+artist,turkish rock,4,0.00063,specific
+artist,afrobeat,4,0.00063,specific
+artist,mamma mia,4,0.00063,specific
+artist,drums,4,0.00063,specific
+artist,musicals,4,0.00063,specific
+artist,visual kei,4,0.00063,specific
+artist,avant-garde metal,4,0.00063,specific
+artist,chill,4,0.00063,specific
+artist,adult contemporary,4,0.00063,specific
+artist,modern country,4,0.00063,specific
+artist,scrubs,4,0.00063,specific
+artist,uk,4,0.00063,specific
+artist,southern soul,4,0.00063,specific
+artist,poetry,4,0.00063,specific
+artist,deathcore,4,0.00063,specific
+artist,outlaw country,4,0.00063,specific
+artist,chicago house,4,0.00063,specific
+artist,broadway,4,0.00063,specific
+artist,austrian,4,0.00063,specific
+artist,ethnic,4,0.00063,specific
+artist,spanish pop,4,0.00063,specific
+artist,p-funk,4,0.00063,specific
+artist,medieval,4,0.00063,specific
+artist,detroit,4,0.00063,specific
+artist,sheffield,4,0.00063,specific
+artist,berlin,3,0.00047,specific
+artist,eurovision,3,0.00047,specific
+artist,psychedelic folk,3,0.00047,specific
+artist,bubblegum,3,0.00047,specific
+artist,k-pop,3,0.00047,specific
+artist,korean,3,0.00047,specific
+artist,queen,3,0.00047,specific
+artist,orchestral,3,0.00047,specific
+artist,folk punk,3,0.00047,specific
+artist,brazil,3,0.00047,specific
+artist,jazz rock,3,0.00047,specific
+artist,math metal,3,0.00047,specific
+artist,technical metal,3,0.00047,specific
+artist,horrorcore,3,0.00047,specific
+artist,disco punk,3,0.00047,specific
+artist,balearic,3,0.00047,specific
+artist,underground rap,3,0.00047,specific
+artist,rock francais,3,0.00047,specific
+artist,arabic,3,0.00047,specific
+artist,american hip-hop,3,0.00047,specific
+artist,harsh ebm,3,0.00047,specific
+artist,crust,3,0.00047,specific
+artist,electro-industrial,3,0.00047,specific
+artist,buena vista social club,3,0.00047,specific
+artist,sadcore,3,0.00047,specific
+artist,acid,3,0.00047,specific
+artist,welsh,3,0.00047,specific
+artist,southern metal,3,0.00047,specific
+artist,france,3,0.00047,specific
+artist,paisley underground,3,0.00047,specific
+artist,saddle creek,3,0.00047,specific
+artist,synth-rock,3,0.00047,specific
+artist,space disco,3,0.00047,specific
+artist,genius,3,0.00047,specific
+artist,nintendocore,3,0.00047,specific
+artist,mali,3,0.00047,specific
+artist,glam,3,0.00047,specific
+artist,funk metal,3,0.00047,specific
+artist,instrumental rock,3,0.00047,specific
+artist,vocal house,3,0.00047,specific
+artist,bollywood,3,0.00047,specific
+artist,hindi,3,0.00047,specific
+artist,urban,3,0.00047,specific
+artist,melodic trance,3,0.00047,specific
+artist,ndw,3,0.00047,specific
+artist,folktronica,3,0.00047,specific
+artist,drone doom,3,0.00047,specific
+artist,midwest emo,3,0.00047,specific
+artist,club house,3,0.00047,specific
+artist,united kingdom,3,0.00047,specific
+artist,tango,3,0.00047,specific
+artist,swiss,3,0.00047,specific
+artist,jam band,3,0.00047,specific
+artist,batcave,3,0.00047,specific
+artist,belgium,3,0.00047,specific
+artist,cool jazz,3,0.00047,specific
+artist,sludge metal,3,0.00047,specific
+artist,impressionist,3,0.00047,specific
+artist,happy hardcore,3,0.00047,specific
+artist,40s,3,0.00047,specific
+artist,uk garage,3,0.00047,specific
+artist,2step,3,0.00047,specific
+artist,glam metal,3,0.00047,specific
+artist,country blues,3,0.00047,specific
+artist,art pop,3,0.00047,specific
+artist,west coast rap,3,0.00047,specific
+artist,grease,3,0.00047,specific
+artist,female vocalist,3,0.00047,specific
+artist,neofolk,3,0.00047,specific
+artist,freestyle,2,0.00032,specific
+artist,austin,2,0.00032,specific
+artist,institubes,2,0.00032,specific
+artist,ukrainian,2,0.00032,specific
+artist,hard trance,2,0.00032,specific
+artist,chaotic hardcore,2,0.00032,specific
+artist,cello,2,0.00032,specific
+artist,crack rock steady,2,0.00032,specific
+artist,bpitch control,2,0.00032,specific
+artist,mexico,2,0.00032,specific
+artist,merseybeat,2,0.00032,specific
+artist,def jux,2,0.00032,specific
+artist,baltimore,2,0.00032,specific
+artist,exotica,2,0.00032,specific
+artist,mambo,2,0.00032,specific
+artist,dreamy,2,0.00032,specific
+artist,portuguese,2,0.00032,specific
+artist,portugal,2,0.00032,specific
+artist,gothic doom metal,2,0.00032,specific
+artist,gypsy punk,2,0.00032,specific
+artist,score,2,0.00032,specific
+artist,crust punk,2,0.00032,specific
+artist,aor,2,0.00032,specific
+artist,electropunk,2,0.00032,specific
+artist,third-wave ska,2,0.00032,specific
+artist,kickasstic,2,0.00032,specific
+artist,straight edge,2,0.00032,specific
+artist,sufi,2,0.00032,specific
+artist,athens,2,0.00032,specific
+artist,dfa,2,0.00032,specific
+artist,vocal,2,0.00032,specific
+artist,experimental rock,2,0.00032,specific
+artist,nick cave,2,0.00032,specific
+artist,sub pop,2,0.00032,specific
+artist,electro-rock,2,0.00032,specific
+artist,minimalist,2,0.00032,specific
+artist,darkstep,2,0.00032,specific
+artist,grey's anatomy,2,0.00032,specific
+artist,bhangra,2,0.00032,specific
+artist,world fusion,2,0.00032,specific
+artist,hardcore rap,2,0.00032,specific
+artist,celtic rock,2,0.00032,specific
+artist,sexy,2,0.00032,specific
+artist,pirate metal,2,0.00032,specific
+artist,atlanta,2,0.00032,specific
+artist,finland,2,0.00032,specific
+artist,choral,2,0.00032,specific
+artist,dance rock,2,0.00032,specific
+artist,grebo,2,0.00032,specific
+artist,boyband,2,0.00032,specific
+artist,pink floyd,2,0.00032,specific
+artist,czech,2,0.00032,specific
+artist,portland,2,0.00032,specific
+artist,epic metal,2,0.00032,specific
+artist,old school hip hop,2,0.00032,specific
+artist,tru thoughts,2,0.00032,specific
+artist,punk cabaret,2,0.00032,specific
+artist,neue deutsche welle,2,0.00032,specific
+artist,violin,2,0.00032,specific
+artist,country pop,2,0.00032,specific
+artist,electro-dub,2,0.00032,specific
+artist,japan,2,0.00032,specific
+artist,2 tone,2,0.00032,specific
+artist,funky,2,0.00032,specific
+artist,german hiphop,2,0.00032,specific
+artist,psychedelic pop,2,0.00032,specific
+artist,trojan,2,0.00032,specific
+artist,progressive metalcore,2,0.00032,specific
+artist,geek rock,2,0.00032,specific
+artist,swedish black metal,2,0.00032,specific
+artist,blackened death metal,2,0.00032,specific
+artist,crooners,2,0.00032,specific
+artist,hard techno,2,0.00032,specific
+artist,glitch-hop,2,0.00032,specific
+artist,shibuya-kei,2,0.00032,specific
+artist,lidarr,2,0.00032,specific
+artist,dipset,2,0.00032,specific
+artist,seattle,2,0.00032,specific
+artist,00s,2,0.00032,specific
+artist,juno,2,0.00032,specific
+artist,san francisco,2,0.00032,specific
+artist,mashup,2,0.00032,specific
+artist,film music,2,0.00032,specific
+artist,salsa,2,0.00032,specific
+artist,humor,2,0.00032,specific
+artist,jewish,2,0.00032,specific
+artist,greek,2,0.00032,specific
+artist,arts and crafts,2,0.00032,specific
+artist,dirty dancing,2,0.00032,specific
+artist,tex-mex,2,0.00032,specific
+artist,hungarian,2,0.00032,specific
+artist,real screamo,2,0.00032,specific
+artist,new york punk,2,0.00032,specific
+artist,retro,2,0.00032,specific
+artist,u2,2,0.00032,specific
+artist,sunshine pop,2,0.00032,specific
+artist,banjo,2,0.00032,specific
+artist,canterbury scene,2,0.00032,specific
+artist,atmospheric black metal,2,0.00032,specific
+artist,kiwi,2,0.00032,specific
+artist,hyperdub,2,0.00032,specific
+artist,wonky,2,0.00032,specific
+artist,sitar,2,0.00032,specific
+artist,jazz metal,2,0.00032,specific
+artist,chicago soul,2,0.00032,specific
+artist,james bond,2,0.00032,specific
+artist,funk rock,2,0.00032,specific
+artist,nyhc,2,0.00032,specific
+artist,supergroup,2,0.00032,specific
+artist,apocalyptic folk,2,0.00032,specific
+artist,groove,2,0.00032,specific
+artist,love metal,2,0.00032,specific
+artist,turkish pop,2,0.00032,specific
+artist,singer-songwriters,1,0.00016,dropped_low_degree
+artist,queercore,1,0.00016,dropped_low_degree
+artist,horror metal,1,0.00016,dropped_low_degree
+artist,alternative soul,1,0.00016,dropped_low_degree
+artist,crooner,1,0.00016,dropped_low_degree
+artist,party metal,1,0.00016,dropped_low_degree
+artist,party,1,0.00016,dropped_low_degree
+artist,spaghetti western,1,0.00016,dropped_low_degree
+artist,extreme power metal,1,0.00016,dropped_low_degree
+artist,sex pistols,1,0.00016,dropped_low_degree
+artist,true metal,1,0.00016,dropped_low_degree
+artist,cover,1,0.00016,dropped_low_degree
+artist,charlotte gainsbourg and calexico,1,0.00016,dropped_low_degree
+artist,funky lounge,1,0.00016,dropped_low_degree
+artist,god of metal,1,0.00016,dropped_low_degree
+artist,harmonica,1,0.00016,dropped_low_degree
+artist,sami,1,0.00016,dropped_low_degree
+artist,skate punk,1,0.00016,dropped_low_degree
+artist,tommy roe,1,0.00016,dropped_low_degree
+artist,hamburger schule,1,0.00016,dropped_low_degree
+artist,chile,1,0.00016,dropped_low_degree
+artist,nick lachey,1,0.00016,dropped_low_degree
+artist,argentinian,1,0.00016,dropped_low_degree
+artist,piano jazz,1,0.00016,dropped_low_degree
+artist,everything,1,0.00016,dropped_low_degree
+artist,k,1,0.00016,dropped_low_degree
+artist,c,1,0.00016,dropped_low_degree
+artist,shantu,1,0.00016,dropped_low_degree
+artist,harlem,1,0.00016,dropped_low_degree
+artist,ronan keating,1,0.00016,dropped_low_degree
+artist,sophisti-pop,1,0.00016,dropped_low_degree
+artist,goth rock,1,0.00016,dropped_low_degree
+artist,star trek,1,0.00016,dropped_low_degree
+artist,tejano,1,0.00016,dropped_low_degree
+artist,george jones,1,0.00016,dropped_low_degree
+artist,ost,1,0.00016,dropped_low_degree
+artist,south african,1,0.00016,dropped_low_degree
+artist,peru,1,0.00016,dropped_low_degree
+artist,hed kandi,1,0.00016,dropped_low_degree
+artist,tropicali punk,1,0.00016,dropped_low_degree
+artist,vancouver,1,0.00016,dropped_low_degree
+artist,nelly furtado,1,0.00016,dropped_low_degree
+artist,timbaland,1,0.00016,dropped_low_degree
+artist,old school hardcore,1,0.00016,dropped_low_degree
+artist,old school rave,1,0.00016,dropped_low_degree
+artist,reik,1,0.00016,dropped_low_degree
+artist,rai,1,0.00016,dropped_low_degree
+artist,algerian,1,0.00016,dropped_low_degree
+artist,dmx,1,0.00016,dropped_low_degree
+artist,funky breaks,1,0.00016,dropped_low_degree
+artist,ambient techno,1,0.00016,dropped_low_degree
+artist,keith urban,1,0.00016,dropped_low_degree
+artist,freddie mercury,1,0.00016,dropped_low_degree
+artist,20s,1,0.00016,dropped_low_degree
+artist,music hall,1,0.00016,dropped_low_degree
+artist,string quartet,1,0.00016,dropped_low_degree
+artist,beatles,1,0.00016,dropped_low_degree
+artist,indie electronic,1,0.00016,dropped_low_degree
+artist,diva,1,0.00016,dropped_low_degree
+artist,yass,1,0.00016,dropped_low_degree
+artist,golden age hip hop,1,0.00016,dropped_low_degree
+artist,dub techno,1,0.00016,dropped_low_degree
+artist,g-unit,1,0.00016,dropped_low_degree
+artist,stephin merritt,1,0.00016,dropped_low_degree
+artist,remix,1,0.00016,dropped_low_degree
+artist,latin rock,1,0.00016,dropped_low_degree
+artist,dub reggae,1,0.00016,dropped_low_degree
+artist,kill bill,1,0.00016,dropped_low_degree
+artist,contemporary r&b,1,0.00016,dropped_low_degree
+artist,euro house,1,0.00016,dropped_low_degree
+artist,bongo,1,0.00016,dropped_low_degree
+artist,nashville,1,0.00016,dropped_low_degree
+artist,pop espanol,1,0.00016,dropped_low_degree
+artist,germany,1,0.00016,dropped_low_degree
+artist,nuggets,1,0.00016,dropped_low_degree
+artist,glam rap,1,0.00016,dropped_low_degree
+artist,memphis rap,1,0.00016,dropped_low_degree
+artist,lounge metal,1,0.00016,dropped_low_degree
+artist,bay area,1,0.00016,dropped_low_degree
+artist,latin lounge,1,0.00016,dropped_low_degree
+artist,paulina rubio,1,0.00016,dropped_low_degree
+artist,playful,1,0.00016,dropped_low_degree
+artist,qawwali,1,0.00016,dropped_low_degree
+artist,pakistani,1,0.00016,dropped_low_degree
+artist,atmospheric drum and bass,1,0.00016,dropped_low_degree
+artist,totec radio,1,0.00016,dropped_low_degree
+artist,brass,1,0.00016,dropped_low_degree
+artist,a capella,1,0.00016,dropped_low_degree
+artist,molko,1,0.00016,dropped_low_degree
+artist,jennifer rush,1,0.00016,dropped_low_degree
+artist,sex,1,0.00016,dropped_low_degree
+artist,congo,1,0.00016,dropped_low_degree
+artist,rock'n'roll,1,0.00016,dropped_low_degree
+artist,dirty disco,1,0.00016,dropped_low_degree
+artist,australia,1,0.00016,dropped_low_degree
+artist,colombia,1,0.00016,dropped_low_degree
+artist,college rock,1,0.00016,dropped_low_degree
+artist,smooth soul,1,0.00016,dropped_low_degree
+artist,enka,1,0.00016,dropped_low_degree
+artist,tabla,1,0.00016,dropped_low_degree
+artist,asian underground,1,0.00016,dropped_low_degree
+artist,d-beat,1,0.00016,dropped_low_degree
+artist,lovers rock,1,0.00016,dropped_low_degree
+artist,smooth reggae,1,0.00016,dropped_low_degree
+artist,melodic punk,1,0.00016,dropped_low_degree
+artist,estonian,1,0.00016,dropped_low_degree
+artist,jazzy,1,0.00016,dropped_low_degree
+artist,male vocalist,1,0.00016,dropped_low_degree
+artist,chiptune,1,0.00016,dropped_low_degree
+artist,new alternative country and western folk rock swing,1,0.00016,dropped_low_degree
+artist,symphonic rock,1,0.00016,dropped_low_degree
+artist,brighton,1,0.00016,dropped_low_degree
+artist,holiday,1,0.00016,dropped_low_degree
+artist,suomi,1,0.00016,dropped_low_degree
+artist,jangle pop,1,0.00016,dropped_low_degree
+artist,old school punk,1,0.00016,dropped_low_degree
+artist,balkan punk,1,0.00016,dropped_low_degree
+artist,nerdcore,1,0.00016,dropped_low_degree
+artist,post-punk laptop rap,1,0.00016,dropped_low_degree
+artist,technical melodic death metal,1,0.00016,dropped_low_degree
+artist,india,1,0.00016,dropped_low_degree
+artist,jessica simpson,1,0.00016,dropped_low_degree
+artist,ragtime,1,0.00016,dropped_low_degree
+artist,digital hardcore,1,0.00016,dropped_low_degree
+artist,westlife,1,0.00016,dropped_low_degree
+artist,death doom metal,1,0.00016,dropped_low_degree
+artist,hillbilly,1,0.00016,dropped_low_degree
+artist,american rap,1,0.00016,dropped_low_degree
+artist,vibraphone,1,0.00016,dropped_low_degree
+artist,japanese hip-hop,1,0.00016,dropped_low_degree
+artist,fantasy metal,1,0.00016,dropped_low_degree
+artist,fidget house,1,0.00016,dropped_low_degree
+artist,dirty electro,1,0.00016,dropped_low_degree
+artist,wall of sound,1,0.00016,dropped_low_degree
+artist,ellias,1,0.00016,dropped_low_degree
+artist,folk pop,1,0.00016,dropped_low_degree
+artist,electric blues,1,0.00016,dropped_low_degree
+artist,clarinet,1,0.00016,dropped_low_degree
+artist,modern jazz,1,0.00016,dropped_low_degree
+artist,camila,1,0.00016,dropped_low_degree
+artist,sxsw 2006,1,0.00016,dropped_low_degree
+artist,jump blues,1,0.00016,dropped_low_degree
+artist,rock opera,1,0.00016,dropped_low_degree
+artist,gretchen wilson,1,0.00016,dropped_low_degree
+artist,beer,1,0.00016,dropped_low_degree
+artist,death n roll,1,0.00016,dropped_low_degree
+artist,swedish death metal,1,0.00016,dropped_low_degree
+artist,depressive rock,1,0.00016,dropped_low_degree
+artist,bagpipe,1,0.00016,dropped_low_degree
+artist,need to rate,1,0.00016,dropped_low_degree
+artist,native tongues,1,0.00016,dropped_low_degree
+artist,ireland,1,0.00016,dropped_low_degree
+artist,turbofunk,1,0.00016,dropped_low_degree
+artist,walk the line,1,0.00016,dropped_low_degree
+artist,orchestra,1,0.00016,dropped_low_degree
+artist,gipsy,1,0.00016,dropped_low_degree
+artist,recommended to babs05,1,0.00016,dropped_low_degree
+artist,recommended to fmera,1,0.00016,dropped_low_degree
+artist,fme,1,0.00016,dropped_low_degree
+artist,bulgarian,1,0.00016,dropped_low_degree
+artist,david archuleta,1,0.00016,dropped_low_degree
+artist,tenor,1,0.00016,dropped_low_degree
+artist,legend,1,0.00016,dropped_low_degree
+artist,maze,1,0.00016,dropped_low_degree
+artist,gypsy jazz,1,0.00016,dropped_low_degree
+artist,thrashcore,1,0.00016,dropped_low_degree
+artist,traditional ska,1,0.00016,dropped_low_degree
+artist,minimal electro,1,0.00016,dropped_low_degree
+artist,beach music,1,0.00016,dropped_low_degree
+artist,jim o'rourke,1,0.00016,dropped_low_degree
+artist,fucking apostrophe,1,0.00016,dropped_low_degree
+artist,80s pop,1,0.00016,dropped_low_degree
+artist,psycho surf,1,0.00016,dropped_low_degree
+artist,great britain,1,0.00016,dropped_low_degree
+artist,garth brooks,1,0.00016,dropped_low_degree
+artist,happy,1,0.00016,dropped_low_degree
+artist,ethiopian,1,0.00016,dropped_low_degree
+artist,ethno jazz,1,0.00016,dropped_low_degree
+artist,gregorian,1,0.00016,dropped_low_degree
+artist,choir,1,0.00016,dropped_low_degree
+artist,italy,1,0.00016,dropped_low_degree
+artist,september,1,0.00016,dropped_low_degree
+artist,g-punk,1,0.00016,dropped_low_degree
+artist,valerie,1,0.00016,dropped_low_degree
+artist,death punk,1,0.00016,dropped_low_degree
+artist,mark lanegan,1,0.00016,dropped_low_degree
+artist,eminem,1,0.00016,dropped_low_degree
+artist,abstract hip-hop,1,0.00016,dropped_low_degree
+artist,classic,1,0.00016,dropped_low_degree
+artist,dax riggs,1,0.00016,dropped_low_degree
+artist,waylon jennings,1,0.00016,dropped_low_degree
+artist,nu skool breaks,1,0.00016,dropped_low_degree
+artist,blue note,1,0.00016,dropped_low_degree
+artist,industrial techno,1,0.00016,dropped_low_degree
+artist,taio cruz,1,0.00016,dropped_low_degree
+artist,nostalgia,1,0.00016,dropped_low_degree
+artist,blacker than the blackest black times infinity,1,0.00016,dropped_low_degree
+artist,pay attention,1,0.00016,dropped_low_degree
+artist,recommended,1,0.00016,dropped_low_degree
+artist,hellbilly,1,0.00016,dropped_low_degree
+artist,skull disco,1,0.00016,dropped_low_degree
+artist,french hip-hop,1,0.00016,dropped_low_degree
+artist,true blood,1,0.00016,dropped_low_degree
+artist,south africa,1,0.00016,dropped_low_degree
+artist,reggae-pop,1,0.00016,dropped_low_degree
+artist,battle metal,1,0.00016,dropped_low_degree
+artist,sweeney todd,1,0.00016,dropped_low_degree
+artist,terror ebm,1,0.00016,dropped_low_degree
+artist,kill bill soundtrack,1,0.00016,dropped_low_degree
+artist,atmospheric doom metal,1,0.00016,dropped_low_degree
+artist,old school thrash metal,1,0.00016,dropped_low_degree
+artist,media player hate us all,1,0.00016,dropped_low_degree
+artist,relaxa no crack,1,0.00016,dropped_low_degree
+artist,songwriter,1,0.00016,dropped_low_degree
+artist,flaming lips,1,0.00016,dropped_low_degree
+artist,rascal flatts,1,0.00016,dropped_low_degree
+artist,hyde,1,0.00016,dropped_low_degree
+artist,guitar-based digi-bongo acapella-rap-funk-comedy folk duo,1,0.00016,dropped_low_degree
+artist,electro synth rock,1,0.00016,dropped_low_degree
+artist,english,1,0.00016,dropped_low_degree
+artist,20 years ahead of their time,1,0.00016,dropped_low_degree
+artist,blues guitar,1,0.00016,dropped_low_degree
+artist,hilary duff,1,0.00016,dropped_low_degree
+artist,space age pop,1,0.00016,dropped_low_degree
+artist,tiki,1,0.00016,dropped_low_degree
+artist,jefferson starship,1,0.00016,dropped_low_degree
+artist,nigeria,1,0.00016,dropped_low_degree
+artist,true scottish pirate metal,1,0.00016,dropped_low_degree
+artist,ballad,1,0.00016,dropped_low_degree
+artist,russian classical,1,0.00016,dropped_low_degree
+artist,español,1,0.00016,dropped_low_degree
+artist,baile funk,1,0.00016,dropped_low_degree
+artist,spice girls,1,0.00016,dropped_low_degree
+artist,august,1,0.00016,dropped_low_degree
+artist,april stevens,1,0.00016,dropped_low_degree
+artist,chris brown,1,0.00016,dropped_low_degree
+artist,sid metal,1,0.00016,dropped_low_degree
+artist,indonesian,1,0.00016,dropped_low_degree
+artist,actress,1,0.00016,dropped_low_degree
+artist,electro indie,1,0.00016,dropped_low_degree
+artist,anjunabeats,1,0.00016,dropped_low_degree
+artist,tech-trance,1,0.00016,dropped_low_degree
+artist,silent hill,1,0.00016,dropped_low_degree
+artist,celtic punk,1,0.00016,dropped_low_degree
+artist,dj,1,0.00016,dropped_low_degree
+artist,hard house,1,0.00016,dropped_low_degree
+artist,kenny rogers,1,0.00016,dropped_low_degree
+artist,movida,1,0.00016,dropped_low_degree
+artist,naked,1,0.00016,dropped_low_degree
+artist,nekked,1,0.00016,dropped_low_degree
+artist,hard dance,1,0.00016,dropped_low_degree
+artist,free download,1,0.00016,dropped_low_degree
+artist,england,1,0.00016,dropped_low_degree
+artist,deutschrap,1,0.00016,dropped_low_degree
+artist,marc anthony,1,0.00016,dropped_low_degree
+artist,renaissance,1,0.00016,dropped_low_degree
+artist,andrea bocelli,1,0.00016,dropped_low_degree
+artist,true black metal,1,0.00016,dropped_low_degree
+artist,beach punk,1,0.00016,dropped_low_degree
+artist,space-funk,1,0.00016,dropped_low_degree
+artist,skacore,1,0.00016,dropped_low_degree
+artist,finnish folk,1,0.00016,dropped_low_degree
+artist,nordic folk,1,0.00016,dropped_low_degree
+artist,rafi,1,0.00016,dropped_low_degree
+artist,martial industrial,1,0.00016,dropped_low_degree
+artist,twilight,1,0.00016,dropped_low_degree
+artist,dazzling,1,0.00016,dropped_low_degree
+artist,victoriandustrial,1,0.00016,dropped_low_degree
+artist,born in st louis,1,0.00016,dropped_low_degree
+artist,the,1,0.00016,dropped_low_degree
+artist,of,1,0.00016,dropped_low_degree
+artist,johnny cash,1,0.00016,dropped_low_degree
+artist,boogie rock,1,0.00016,dropped_low_degree
+artist,true norwegian black metal,1,0.00016,dropped_low_degree
+artist,rent,1,0.00016,dropped_low_degree
+artist,marvin sease,1,0.00016,dropped_low_degree
+artist,movie soundtrack,1,0.00016,dropped_low_degree
+artist,beats,1,0.00016,dropped_low_degree
+artist,jive,1,0.00016,dropped_low_degree
+artist,atmospheric rock,1,0.00016,dropped_low_degree
+artist,ayumi hamasaki,1,0.00016,dropped_low_degree
+artist,god of rock,1,0.00016,dropped_low_degree
+artist,russian rock,1,0.00016,dropped_low_degree
+artist,baby-love,1,0.00016,dropped_low_degree
+artist,dregen,1,0.00016,dropped_low_degree
+artist,south park,1,0.00016,dropped_low_degree
+artist,damian marley,1,0.00016,dropped_low_degree
+artist,pop rock/trance/pop rap/rnb/swing/europop/progressive house,1,0.00016,dropped_low_degree
+artist,ballads,1,0.00016,dropped_low_degree
+artist,xtc,1,0.00016,dropped_low_degree
+artist,cyber metal,1,0.00016,dropped_low_degree
+artist,wartime,1,0.00016,dropped_low_degree
+artist,rasta,1,0.00016,dropped_low_degree
+artist,traditional doom metal,1,0.00016,dropped_low_degree
+artist,johnny tillotson,1,0.00016,dropped_low_degree
+artist,emo violence,1,0.00016,dropped_low_degree
+artist,synth,1,0.00016,dropped_low_degree
+artist,moog,1,0.00016,dropped_low_degree
+artist,kenya,1,0.00016,dropped_low_degree
+artist,female vocal,1,0.00016,dropped_low_degree
+artist,metal opera,1,0.00016,dropped_low_degree
+artist,slow rock,1,0.00016,dropped_low_degree
+artist,cello rock,1,0.00016,dropped_low_degree
+artist,smooth lounge,1,0.00016,dropped_low_degree
+artist,lounge electronic,1,0.00016,dropped_low_degree
+artist,smoothly sexy sounding,1,0.00016,dropped_low_degree
+artist,my-love,1,0.00016,dropped_low_degree
+artist,alternative rock/house/brit pop/ballad/contemporary r&b,1,0.00016,dropped_low_degree
+artist,reggaeton,1,0.00016,dropped_low_degree
+artist,bono,1,0.00016,dropped_low_degree
+artist,disco house,1,0.00016,dropped_low_degree
+artist,cape verde,1,0.00016,dropped_low_degree
+artist,bone thugs-n-harmony,1,0.00016,dropped_low_degree
+artist,zeuhl,1,0.00016,dropped_low_degree
+artist,tenor sax,1,0.00016,dropped_low_degree
+artist,nu rave,1,0.00016,dropped_low_degree
+artist,60's,1,0.00016,dropped_low_degree
+artist,the beatles,1,0.00016,dropped_low_degree
+artist,celtic metal,1,0.00016,dropped_low_degree
+artist,speech,1,0.00016,dropped_low_degree
+artist,blah,1,0.00016,dropped_low_degree
+artist,drama,1,0.00016,dropped_low_degree
+artist,uk hip-hop,1,0.00016,dropped_low_degree
+artist,retro swing,1,0.00016,dropped_low_degree
+artist,family act,1,0.00016,dropped_low_degree
+artist,mod revival,1,0.00016,dropped_low_degree
+artist,crydamoure,1,0.00016,dropped_low_degree
+artist,nice,1,0.00016,dropped_low_degree
+artist,psychedelic soul,1,0.00016,dropped_low_degree
+artist,trancecore,1,0.00016,dropped_low_degree
+artist,irish folk,1,0.00016,dropped_low_degree
+artist,traditional,1,0.00016,dropped_low_degree
+artist,country acid house,1,0.00016,dropped_low_degree
+artist,old school ebm,1,0.00016,dropped_low_degree
+artist,crossover prog,1,0.00016,dropped_low_degree
+artist,dariacore,1,0.00016,dropped_low_degree
+artist,future bass,1,0.00016,dropped_low_degree
+artist,epic black metal,1,0.00016,dropped_low_degree
+artist,queer as folk,1,0.00016,dropped_low_degree
+artist,dark jazz,1,0.00016,dropped_low_degree
+artist,60s garage,1,0.00016,dropped_low_degree
+artist,montreal,1,0.00016,dropped_low_degree
+artist,goregrind,1,0.00016,dropped_low_degree
+artist,country metal,1,0.00016,dropped_low_degree
+artist,g-funk,1,0.00016,dropped_low_degree
+artist,eddie vedder,1,0.00016,dropped_low_degree
+artist,pearl jam,1,0.00016,dropped_low_degree
+artist,childrens,1,0.00016,dropped_low_degree
+artist,soft jazz,1,0.00016,dropped_low_degree
+artist,some bullshit i got for free that i feel too guilty to delete for the sake of the artist,1,0.00016,dropped_low_degree
+artist,reggae metal,1,0.00016,dropped_low_degree
+artist,german thrash metal,1,0.00016,dropped_low_degree
+artist,placebo,1,0.00016,dropped_low_degree
+artist,pagan rock,1,0.00016,dropped_low_degree
+artist,pagan,1,0.00016,dropped_low_degree
+artist,11,1,0.00016,dropped_low_degree
+artist,weezer,1,0.00016,dropped_low_degree
+artist,avant rock,1,0.00016,dropped_low_degree
+artist,legendary,1,0.00016,dropped_low_degree
+artist,hairy chest,1,0.00016,dropped_low_degree
+artist,bitpop,1,0.00016,dropped_low_degree
+artist,blipblop,1,0.00016,dropped_low_degree
+artist,gainesville,1,0.00016,dropped_low_degree
+artist,night music,1,0.00016,dropped_low_degree
+artist,oriental metal,1,0.00016,dropped_low_degree
+artist,norsk,1,0.00016,dropped_low_degree
+artist,symphonic,1,0.00016,dropped_low_degree
+artist,epic,1,0.00016,dropped_low_degree
+artist,synth electro,1,0.00016,dropped_low_degree
+artist,wrongly tagged as twee,1,0.00016,dropped_low_degree
+artist,fingerstyle,1,0.00016,dropped_low_degree
+artist,red garland,1,0.00016,dropped_low_degree
+artist,dischord,1,0.00016,dropped_low_degree
+artist,gabber,1,0.00016,dropped_low_degree
+artist,hardcore techno,1,0.00016,dropped_low_degree
+artist,hamburg,1,0.00016,dropped_low_degree
+artist,morr music,1,0.00016,dropped_low_degree
+artist,euro trance,1,0.00016,dropped_low_degree
+artist,techno trance,1,0.00016,dropped_low_degree
+artist,dark cabaret,1,0.00016,dropped_low_degree
+artist,outsider,1,0.00016,dropped_low_degree
+artist,stoner doom,1,0.00016,dropped_low_degree
+artist,texas,1,0.00016,dropped_low_degree
+artist,latino,1,0.00016,dropped_low_degree
+artist,serge gainsbourg,1,0.00016,dropped_low_degree
+artist,rap metal,1,0.00016,dropped_low_degree
+artist,lucki,1,0.00016,dropped_low_degree
+artist,trap,1,0.00016,dropped_low_degree
+artist,in love,1,0.00016,dropped_low_degree
+artist,songwriting group,1,0.00016,dropped_low_degree
+artist,rihanna,1,0.00016,dropped_low_degree
+artist,russian pop,1,0.00016,dropped_low_degree
+artist,pederastcore,1,0.00016,dropped_low_degree
+artist,anal-driven fecalomatateus,1,0.00016,dropped_low_degree
+artist,broken beat,1,0.00016,dropped_low_degree
+artist,melancholy,1,0.00016,dropped_low_degree
+artist,rickroll,1,0.00016,dropped_low_degree
+artist,omarion,1,0.00016,dropped_low_degree
+artist,nu disco,1,0.00016,dropped_low_degree
+artist,contemporary christian,1,0.00016,dropped_low_degree
+artist,musical theatre,1,0.00016,dropped_low_degree
+artist,electrobilly,1,0.00016,dropped_low_degree
+artist,canada,1,0.00016,dropped_low_degree
+artist,50 cent,1,0.00016,dropped_low_degree
+artist,fado,1,0.00016,dropped_low_degree
+artist,post-bop,1,0.00016,dropped_low_degree
+artist,harmonica blues,1,0.00016,dropped_low_degree
+artist,madlib,1,0.00016,dropped_low_degree
+artist,pan flute,1,0.00016,dropped_low_degree
+artist,california,1,0.00016,dropped_low_degree
+artist,faith hill,1,0.00016,dropped_low_degree
+artist,austria,1,0.00016,dropped_low_degree
+artist,lonestar,1,0.00016,dropped_low_degree
+artist,macedonian,1,0.00016,dropped_low_degree
+artist,scandinavian,1,0.00016,dropped_low_degree
+artist,moshcore,1,0.00016,dropped_low_degree
+artist,60s girls,1,0.00016,dropped_low_degree
+artist,contemporary piano,1,0.00016,dropped_low_degree
+artist,ambient piano,1,0.00016,dropped_low_degree
+artist,indian classical,1,0.00016,dropped_low_degree
+artist,77 punk,1,0.00016,dropped_low_degree
+artist,modern classical,1,0.00016,dropped_low_degree
+artist,flying nun,1,0.00016,dropped_low_degree
+artist,punjabi,1,0.00016,dropped_low_degree
+artist,romance,1,0.00016,dropped_low_degree
+artist,tribute band,1,0.00016,dropped_low_degree
+artist,rhymesayers,1,0.00016,dropped_low_degree
+artist,asian fusion,1,0.00016,dropped_low_degree
+artist,twist,1,0.00016,dropped_low_degree
+artist,old school rap,1,0.00016,dropped_low_degree
+artist,southern gothic,1,0.00016,dropped_low_degree
+artist,skins,1,0.00016,dropped_low_degree
+artist,final fantasy,1,0.00016,dropped_low_degree
+artist,tango nuevo,1,0.00016,dropped_low_degree
+artist,melodica,1,0.00016,dropped_low_degree
+artist,doom jazz,1,0.00016,dropped_low_degree
+artist,funeral jazz,1,0.00016,dropped_low_degree
+artist,robbie williams,1,0.00016,dropped_low_degree
+artist,30s,1,0.00016,dropped_low_degree
+artist,punk covers,1,0.00016,dropped_low_degree
+artist,art punk,1,0.00016,dropped_low_degree
+artist,industrial jungle pussy punk,1,0.00016,dropped_low_degree
+artist,love actually,1,0.00016,dropped_low_degree
+artist,wizard rock,1,0.00016,dropped_low_degree
+artist,harry potter,1,0.00016,dropped_low_degree
+artist,soca,1,0.00016,dropped_low_degree
+artist,britney spears,1,0.00016,dropped_low_degree
+artist,a campire and a tent and a flashlight and some matches and a tree and that river and my glasses and a spaceship and a really really big bear but the bear is really really far away,1,0.00016,dropped_low_degree
+artist,90s dance,1,0.00016,dropped_low_degree
+artist,pop opera,1,0.00016,dropped_low_degree
+artist,il divo,1,0.00016,dropped_low_degree
+artist,soulful house,1,0.00016,dropped_low_degree
+artist,chinese,1,0.00016,dropped_low_degree
+artist,damon albarn,1,0.00016,dropped_low_degree
+artist,dark folk,1,0.00016,dropped_low_degree
+artist,crossover thrash,1,0.00016,dropped_low_degree
+artist,houston,1,0.00016,dropped_low_degree
+artist,french rock,1,0.00016,dropped_low_degree
+artist,virginia,1,0.00016,dropped_low_degree
+artist,doom,1,0.00016,dropped_low_degree
+artist,bach family,1,0.00016,dropped_low_degree
+artist,cambodian,1,0.00016,dropped_low_degree
+artist,one hit wonder,1,0.00016,dropped_low_degree
+artist,italian pop,1,0.00016,dropped_low_degree
+artist,collaborations,1,0.00016,dropped_low_degree
+artist,elvis metal,1,0.00016,dropped_low_degree
+artist,post folk dans lere du nimporte quoi,1,0.00016,dropped_low_degree
+artist,smoggity,1,0.00016,dropped_low_degree
+artist,prince,1,0.00016,dropped_low_degree
+artist,rock latino,1,0.00016,dropped_low_degree
+artist,punk blues,1,0.00016,dropped_low_degree
+artist,ukulele,1,0.00016,dropped_low_degree
+artist,hawaiian,1,0.00016,dropped_low_degree
+artist,azerbaijan,1,0.00016,dropped_low_degree
+artist,irish punk,1,0.00016,dropped_low_degree
+artist,alternative hip-hop,1,0.00016,dropped_low_degree
+artist,scat,1,0.00016,dropped_low_degree
+artist,hasidic reggae,1,0.00016,dropped_low_degree
+artist,mariah carey,1,0.00016,dropped_low_degree
+artist,singer song,1,0.00016,dropped_low_degree
+artist,dagda,1,0.00016,dropped_low_degree
+artist,german reggae,1,0.00016,dropped_low_degree
+artist,calypso,1,0.00016,dropped_low_degree
+artist,ambient black metal,1,0.00016,dropped_low_degree
+artist,melodic,1,0.00016,dropped_low_degree
+artist,middle of the road,1,0.00016,dropped_low_degree
+artist,sweden,1,0.00016,dropped_low_degree
+artist,born in stockholm,1,0.00016,dropped_low_degree
+artist,sverige,1,0.00016,dropped_low_degree
+artist,humour,1,0.00016,dropped_low_degree
+artist,francophone,1,0.00016,dropped_low_degree
+artist,spanish rock,1,0.00016,dropped_low_degree
+artist,scandinavian girls,1,0.00016,dropped_low_degree
+artist,harp,1,0.00016,dropped_low_degree
+artist,serge gainsbourg cover,1,0.00016,dropped_low_degree
+artist,mix,1,0.00016,dropped_low_degree
+artist,jesse mccartney,1,0.00016,dropped_low_degree
+artist,cartoon,1,0.00016,dropped_low_degree
+artist,tv,1,0.00016,dropped_low_degree
+artist,leman sam,1,0.00016,dropped_low_degree
+artist,turkish folk,1,0.00016,dropped_low_degree
+artist,jojo,1,0.00016,dropped_low_degree
+artist,bob marley,1,0.00016,dropped_low_degree
+artist,vanessa hudgens,1,0.00016,dropped_low_degree
+artist,mandy moore,1,0.00016,dropped_low_degree
+artist,symphonic power metal,1,0.00016,dropped_low_degree
+artist,ginuwine,1,0.00016,dropped_low_degree
+artist,cyberpunk,1,0.00016,dropped_low_degree
+artist,tarkan,1,0.00016,dropped_low_degree
+artist,funeral doom metal,1,0.00016,dropped_low_degree
+artist,funeral doom,1,0.00016,dropped_low_degree
+artist,big bang,1,0.00016,dropped_low_degree
+artist,russian folk music,1,0.00016,dropped_low_degree
+track,rock,6,7e-05,specific
+track,alternative,5,6e-05,specific
+track,electronic,5,6e-05,specific
+track,alternative rock,4,5e-05,specific
+track,chillout,4,5e-05,specific
+track,indie,3,3e-05,specific
+track,hip-hop,3,3e-05,specific
+track,pop,2,2e-05,specific
+track,trip-hop,2,2e-05,specific
+track,ambient,2,2e-05,specific
+track,rap,2,2e-05,specific
+track,stoner rock,1,1e-05,dropped_low_degree
+track,hard rock,1,1e-05,dropped_low_degree
+track,classic rock,1,1e-05,dropped_low_degree
+track,70s,1,1e-05,dropped_low_degree
+track,the who,1,1e-05,dropped_low_degree
+track,british,1,1e-05,dropped_low_degree
+track,timbaland,1,1e-05,dropped_low_degree
+track,rnb,1,1e-05,dropped_low_degree
+track,justin timberlake,1,1e-05,dropped_low_degree
+track,pop rock,1,1e-05,dropped_low_degree
+track,maroon 5,1,1e-05,dropped_low_degree
+track,electronica,1,1e-05,dropped_low_degree
+track,downtempo,1,1e-05,dropped_low_degree
+track,piano,1,1e-05,dropped_low_degree
+track,instrumental,1,1e-05,dropped_low_degree
+track,britpop,1,1e-05,dropped_low_degree
+track,coldplay,1,1e-05,dropped_low_degree
+track,kanye west,1,1e-05,dropped_low_degree
+track,soul,1,1e-05,dropped_low_degree
+track,underground hip-hop,1,1e-05,dropped_low_degree
+track,jazz,1,1e-05,dropped_low_degree
+track,oldies,1,1e-05,dropped_low_degree
+track,frank sinatra,1,1e-05,dropped_low_degree
+track,swing,1,1e-05,dropped_low_degree
+track,easy listening,1,1e-05,dropped_low_degree
+track,riot grrrl,1,1e-05,dropped_low_degree
+track,female vocalists,1,1e-05,dropped_low_degree
+track,dance,1,1e-05,dropped_low_degree
+track,indie rock,1,1e-05,dropped_low_degree
+track,idm,1,1e-05,dropped_low_degree
