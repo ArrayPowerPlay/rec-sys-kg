@@ -17,7 +17,7 @@ Quyết định liên quan: D14, D16, D18, D20, D29, D30, D31 (DECISION_LOG).
 | 3. `--top-tags` | Mỗi nghệ sĩ chỉ giữ tối đa chừng này tag, lấy các tag có điểm cao nhất. Ví dụ nghệ sĩ còn 7 tag sau bước trên thì chỉ giữ 5 tag điểm cao nhất | **5** | Hệ số phẳng (2,5–2,7) với mọi N; từ 5 lên 6 chỉ thêm 2,6% cạnh và từ 6 trở đi độ phủ không đổi; xuống 3 mất 25% cạnh | 4.4 |
 | 4. `--min-tag-degree` | Một tag phải gắn với ít nhất chừng này nghệ sĩ mới được giữ. Tag chỉ gắn một nghệ sĩ thì không tạo đường mới giữa hai nghệ sĩ nào nên bỏ | **2** | Tag bậc 1 không tạo đường mới giữa hai nghệ sĩ nào (bỏ 402 tag, 2,6% cạnh); tag bậc 2–4 có hệ số cao nhất (4,5–4,8); nâng lên 3 hoặc hơn chỉ làm hệ số cộng dồn giảm (2,54 → 2,48 → 2,37) | 4.5 |
 | 5. `--common-degree-frac` | Chia các tag còn lại thành hai nhóm: tag gắn với **dưới** chừng này phần nghệ sĩ là *hiếm* (`artist_tag_specific`), từ đó trở lên là *phổ biến vừa* (`artist_tag_common`). Không bỏ thêm tag nào. Cần chia vì mô hình chỉ học một mức quan trọng cho mỗi loại quan hệ | **0,01** | Ranh giới giữa vùng hệ số 3,6 (dưới 1%) và 2,2 (1–5%) | 4.6 |
-| 6. `--broad-degree-frac` (**mới**) | Chia tiếp nhóm phổ biến: tag gắn với từ chừng này phần nghệ sĩ trở lên (đến hết ngưỡng `--max-degree-frac`) là *rộng* (`artist_tag_broad`, ví dụ `british`, `folk`). Tách riêng để mô hình tự giảm tầm quan trọng của chúng. Không bỏ thêm tag nào | **0,05** | Ranh giới giữa vùng hệ số 2,2 (1–5%) và 1,75 (5–10%); ba lớp có số cạnh cân bằng (4,5 / 6,6 / 3,8 nghìn) | 4.6 |
+| 6. `--broad-degree-frac` (**mới**) | Chia tiếp nhóm phổ biến: tag gắn với từ chừng này phần nghệ sĩ trở lên (đến hết ngưỡng `--max-degree-frac`) là *rộng* (`artist_tag_broad`, ví dụ `british`, `folk`). Tách riêng để mô hình tự giảm tầm quan trọng của chúng. Không bỏ thêm tag nào | **0,05** | Ranh giới giữa vùng hệ số 2,2 (1–5%) và 1,75 (5–10%); mỗi lớp có ít nhất 3,8 nghìn cạnh (4,5 / 6,6 / 3,8 nghìn); `broad` là phán đoán, chờ thí nghiệm mô hình | 4.6 |
 | 7. `--similar-top-k` | Mỗi nghệ sĩ chỉ được nối với chừng này nghệ sĩ giống nó nhất (chỉ tính nghệ sĩ có trong dữ liệu của ta). Ví dụ 5: nghệ sĩ A nối với 5 nghệ sĩ giống A nhất | **5** | Từ k = 3 phủ ~98% nghệ sĩ nên tăng k chỉ làm KG dày thêm và hệ số giảm dần (3,70 ở k = 5, 3,46 ở k = 10); giữ KG gọn (D19). Dữ liệu không phân biệt được k = 3 và 5; chọn 5 là phán đoán | 5.3 |
 | 8. `--similar-min-match` | Last.fm chấm độ giống nhau của hai nghệ sĩ từ 0 đến 1 (1 là giống nhất). Cặp có điểm thấp hơn ngưỡng coi là giống quá yếu và bỏ | **0,2** | Khoảng `match` < 0,2 có hệ số thấp nhất (~2,4, so với 2,6 trở lên); cộng dồn thì hệ số không đổi (3,70) và chỉ bỏ 3,9% cạnh | 5.4 |
 | 9. `--similar-max-in-frac` (**mới**, tách khỏi `--max-degree-frac`) | Nếu một nghệ sĩ được hơn chừng này phần tổng số nghệ sĩ chọn là "giống" thì bỏ hết các cạnh trỏ vào nghệ sĩ đó, để không có nghệ sĩ nào bị nối với quá nhiều nơi. Hiện chưa có ai vượt (nhiều nhất chỉ 1%). `0` để tắt | **0,02** | Bậc vào lớn nhất chỉ 1%; chặn ở 1% chỉ bỏ một nghệ sĩ ít người nghe nên không hợp lý. 0,02 là lưới an toàn, hiện không bỏ cạnh nào | 5.5 |
@@ -88,6 +88,14 @@ Cách đo gồm 4 bước, chỉ dùng dữ liệu **train** (không đụng val
 **Mọi hệ số trong file đã đo bằng cùng một cách (b)** (scripts `experiments/tag_count_signal.py`, `top_tags_signal.py`, `threshold_sweep.py`; thí nghiệm E1–E3). Các số của lần phân tích cũ 2026-11-02 (cách tính không còn ghi lại, thấp hơn: ≈ 1,1–3,0 với tag) đã được thay hết; không dùng lại. Hệ số của `similar_to` (≈ 2,3–4,1) **cao hơn** hệ số của tag (≈ 1,4–4,5 tuỳ nhóm) ở cùng mức xếp hạng nên chỉ so sánh trong cùng một bảng.
 
 **Giới hạn:** đây là thước đo "gu có giống nhau không", **không phải** điểm cuối cùng của mô hình (xem mục 8).
+
+**Vì sao dùng hệ số tín hiệu thay cho hệ số của LightKG.** Nói chính xác, nó **không thay thế**: lúc huấn luyện LightKG vẫn tự học một cặp hệ số (mỗi chiều một hệ số, gọi là *hệ số quan hệ*) cho mỗi loại quan hệ. Ta chỉ dùng hệ số tín hiệu để quyết định **cách chia quan hệ**, vì LightKG bỏ qua trọng số từng cạnh nên cách duy nhất để hai nhóm cạnh có mức quan trọng khác nhau là cho chúng hai tên quan hệ khác nhau (D18). Lập luận gồm ba bước:
+
+1. Khi lan truyền, một nghệ sĩ nhận embedding của láng giềng nhân với hệ số quan hệ. Cạnh có ích khi hai đầu có cùng người nghe, vì khi đó embedding của láng giềng giúp đoán được người nghe mình.
+2. Hệ số tín hiệu đo đúng điều đó trên train: hai nghệ sĩ có cạnh được nghe chung nhiều gấp bao nhiêu lần cặp ngẫu nhiên cùng độ nổi tiếng. Cạnh có hệ số tín hiệu cao thì láng giềng đoán tốt hơn, nên đáng nhận hệ số quan hệ lớn hơn.
+3. Mỗi loại quan hệ chỉ có một hệ số quan hệ. Nếu một loại trộn cạnh có hệ số tín hiệu 3,6 với cạnh 1,7 thì một con số phải phục vụ cả hai và sẽ sai cho một nhóm. Chia thành loại riêng khi hệ số tín hiệu khác nhau rõ cho phép mô hình đặt hai hệ số quan hệ khác nhau.
+
+**Giả định chưa kiểm chứng:** (a) hệ số tín hiệu càng cao thì hệ số quan hệ tối ưu càng lớn (chưa có thí nghiệm mô hình xác nhận); (b) thước đo xét từng cặp nghệ sĩ, còn mô hình chịu chuẩn hoá theo bậc, số láng giềng, các quan hệ chồng lên nhau, và được chấm bằng Recall/NDCG chứ không phải mức nghe chung. Vì vậy hệ số tín hiệu chỉ đủ để loại phương án rõ ràng tệ và để chia lớp ở chỗ chênh lệch lớn; khi hai phương án có hệ số tín hiệu gần nhau thì nó **không phân biệt được** và chỉ chạy mô hình mới phân định (mục 8).
 
 ## 4. Tag nghệ sĩ
 
@@ -325,8 +333,44 @@ Số tag và số cạnh của bản full (đo ở lần phân tích cũ, cùng 
 | 0,02 | 0,07 | 6.186 / 3,38 | 7.524 / 1,97 | 1.201 / 1,73 |
 
 **Vì sao các ranh giới này:**
-- Hệ số giảm liên tục theo bậc nên ranh giới nào cũng có phần tùy ý; chọn 1% và 5% vì chia thành ba vùng rõ rệt (3,6 / 2,2 / 1,75) và **số cạnh cân bằng** (4,5 nghìn / 6,6 nghìn / 3,8 nghìn), nên hệ số của mỗi lớp được học từ đủ cạnh. Cặp 0,005 / 0,03 cũng tách tốt nhưng lệch hơn (2,6 / 6,2 / 6,1 nghìn cạnh với lớp `specific` nhỏ).
-- Hai lớp bất kỳ buộc một lớp `common` trộn tag có hệ số 2,2 với tag 1,75 (ví dụ ranh giới 0,01: lớp `common` 10.426 cạnh, 70% tổng số, hệ số 2,07). Tách `broad` ra để mô hình tự hạ hệ số của nó gần 0 nếu vô ích, thay vì ta mất hẳn 3.790 cạnh như khi hạ cap xuống 0,05. Chi phí: thêm đúng một loại quan hệ.
+
+Hệ số tín hiệu theo bậc (bảng 2 mục 4.3) giảm đều, mỗi lần qua một mốc chỉ giảm cỡ 1,2 lần, **không có điểm gãy tự nhiên**:
+
+| Mốc | Hệ số hai bên mốc (bảng 2, mục 4.3) | Tỉ lệ |
+|---|---|---|
+| 0,5% | 3,82 → 3,04 | ×1,26 |
+| 1% | 3,04 → 2,53 | ×1,20 |
+| 2% | 2,53 → 2,07 | ×1,22 |
+| 5% | 2,07 → 1,73 | ×1,20 |
+| 10% (cap) | 1,73 → 1,39 | ×1,24 |
+
+Nên mọi ranh giới đều là phán đoán, và ta chọn theo hai tiêu chí. Mỗi tiêu chí có vai trò khác nhau:
+
+1. **Hệ số phân biệt giữa các lớp** (tiêu chí chính; lý do ở mục 3): các lớp phải có hệ số tín hiệu khác nhau đủ rõ để việc tách có ý nghĩa. Thước đo thô dùng ở đây: độ lệch chuẩn của hệ số tín hiệu giữa các lớp, có trọng số theo số cạnh (số tự tính từ bảng ranh giới trên, chưa kiểm định thống kê); càng lớn thì các lớp càng khác nhau.
+2. **Số cạnh mỗi lớp là ngưỡng sàn, không phải mục tiêu cân bằng.** Lớp quá nhỏ ít ảnh hưởng đến lan truyền nên tách ra cũng vô ích, và số đo của nó nhiễu hơn (lớp 1.201 cạnh có độ lệch chuẩn ±0,09, lớp 3.790 cạnh chỉ ±0,05). Một hệ số quan hệ chỉ cần vài nghìn cạnh là học được; chia đều ba lớp không làm mô hình tốt hơn. Vì vậy chỉ loại phương án có lớp quá nhỏ (ranh giới `broad` 7%: 3 tag, 1.201 cạnh).
+
+| `common` / `broad` | Hệ số tín hiệu 3 lớp | Cạnh nhỏ nhất | Độ lệch chuẩn giữa các lớp |
+|---|---|---|---|
+| 0,01 / không có (2 lớp) | 3,61 / 2,07 | 4.485 | 0,71 |
+| 0,02 / không có (2 lớp) | 3,38 / 1,96 | 6.186 | 0,70 |
+| **0,01 / 0,05 (chốt)** | **3,61 / 2,18 / 1,75** | **3.790** | **0,75** |
+| 0,005 / 0,03 | 4,07 / 2,56 / 1,92 | 2.608 | 0,75 |
+| 0,01 / 0,03 | 3,61 / 2,29 / 1,92 | 4.298 | 0,72 |
+| 0,02 / 0,05 | 3,38 / 2,09 / 1,75 | 3.790 | 0,72 |
+| 0,01 / 0,07 | 3,61 / 2,10 / 1,73 | 1.201 | 0,72 |
+| 0,02 / 0,07 | 3,38 / 1,97 / 1,73 | 1.201 | 0,71 |
+
+- **Tách `specific` ra (ranh giới quanh 1%) là quyết định có căn cứ chắc.** Hai lớp với ranh giới 0,5%, 1% hoặc 2% đã đạt 0,70–0,71, còn mức 0,46 khi ranh giới ở 5% cho thấy lớp `common` trộn tag mạnh với tag yếu thì mất phần lớn lợi ích. Hệ số 3,61 so với 2,18 khác nhau gấp 1,66 lần, lớn hơn sai số (±0,05 đến ±0,09) rất nhiều.
+- **Thêm lớp `broad` chỉ nâng độ phân biệt từ 0,71 lên 0,75 (khoảng 5%).** Chênh giữa `common` và `broad` chỉ 2,18 so với 1,75 (gấp 1,25 lần), và 1,75 vẫn hơn ngẫu nhiên rõ rệt nên không có lý do để mô hình đưa hệ số quan hệ của nó về gần 0. Thêm lớp này chỉ tốn một loại quan hệ, nên giữ, nhưng đây là **phán đoán cần kiểm bằng mô hình** (bật so với tắt `broad`, mục 8), không phải kết luận từ số đo. Phương án dự phòng 0,02 / tắt `broad` ở dưới có độ phân biệt 0,70.
+
+**Vì sao 1% / 5% mà không phải 0,5% / 3%:** về số liệu, **hai bộ ngang nhau**: cùng độ phân biệt 0,75, lớp nhỏ nhất của 0,5% / 3% vẫn 2.608 cạnh (đủ), và khoảng cách giữa `common` và `broad` còn rộng hơn một chút (2,56 so với 1,92, gấp 1,33 lần; bộ chốt gấp 1,25 lần). Bản trước của mục này loại bộ đó vì "lệch hơn" về số cạnh, nhưng theo tiêu chí 2 ở trên thì đó không phải lý do. Những gì còn lại để giữ 1% / 5%:
+- Đã chốt ở D31 và code, các tài liệu khác đã theo ba lớp 1% / 5%; đổi chỉ nên làm khi có lý do.
+- Phép kiểm ổn định giữa hai bản (dòng dưới) mới làm cho 1% / 5%; chưa làm cho 0,5% / 3%.
+- 3% rơi vào giữa khoảng bậc 2–5% mà bảng 2 mục 4.3 cho là một mức (2,07), còn 5% là mốc của bảng đó; đây là lý do yếu vì 0,5% cũng là mốc.
+
+Vậy nên 0,5% / 3% là một **ứng viên hợp lệ**, chưa bị loại bằng số liệu; nên đưa vào phiên mô hình cùng núm bật/tắt `broad` nếu có thời gian.
+
+- **Dùng hai lớp thì mất gì:** một lớp `common` trộn tag có hệ số 2,2 với tag 1,75 (ví dụ ranh giới 0,01: lớp `common` 10.426 cạnh, 70% tổng số, hệ số 2,07). Tách `broad` ra thì không phải bỏ hẳn 3.790 cạnh như khi hạ cap xuống 0,05. Chi phí: thêm đúng một loại quan hệ.
 - Ổn định giữa hai bản (số cũ, cùng `min-tag-count` 10): cả 525 tag của eval có trong full, chỉ 2–3 tag đổi lớp; full có thêm 81 tag riêng.
 
 **Phương án dự phòng nếu không muốn thêm quan hệ:** chạy với `--broad-degree-frac 0` (tắt lớp `broad`) và `--common-degree-frac 0,02` (vẫn 4 quan hệ): `specific` 6.186 cạnh (3,38), `common` 8.725 cạnh (1,96). Kém hơn một chút vì lớp `common` trộn tag mạnh và yếu.
