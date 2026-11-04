@@ -1,0 +1,258 @@
+{
+ "args": {
+  "stage": "classes",
+  "sample": 3000,
+  "repeats": 5,
+  "min_count": 10,
+  "top": 5,
+  "min_deg": 2,
+  "max_frac": 0.1,
+  "sim_k": 50,
+  "sim_min_match": 0.0
+ },
+ "classes": [
+  {
+   "common": null,
+   "broad": null,
+   "class": "all",
+   "tags": 516,
+   "edges": 14911,
+   "factor": 2.5434169147460937,
+   "std": 0.0578962082483583
+  },
+  {
+   "common": 0.005,
+   "broad": null,
+   "class": "common",
+   "tags": 124,
+   "edges": 12303,
+   "factor": 2.19522435105527,
+   "std": 0.03826030077978425
+  },
+  {
+   "common": 0.005,
+   "broad": null,
+   "class": "specific",
+   "tags": 392,
+   "edges": 2608,
+   "factor": 4.072981153502404,
+   "std": 0.06728987835109365
+  },
+  {
+   "common": 0.01,
+   "broad": null,
+   "class": "common",
+   "tags": 70,
+   "edges": 10426,
+   "factor": 2.069876577197552,
+   "std": 0.05437287562441632
+  },
+  {
+   "common": 0.01,
+   "broad": null,
+   "class": "specific",
+   "tags": 446,
+   "edges": 4485,
+   "factor": 3.609082064474136,
+   "std": 0.09244202432480081
+  },
+  {
+   "common": 0.02,
+   "broad": null,
+   "class": "common",
+   "tags": 45,
+   "edges": 8725,
+   "factor": 1.9596367118926405,
+   "std": 0.04948531224185369
+  },
+  {
+   "common": 0.02,
+   "broad": null,
+   "class": "specific",
+   "tags": 471,
+   "edges": 6186,
+   "factor": 3.3787654580081665,
+   "std": 0.09729310852757561
+  },
+  {
+   "common": 0.05,
+   "broad": null,
+   "class": "common",
+   "tags": 12,
+   "edges": 3790,
+   "factor": 1.7539430763527484,
+   "std": 0.04519114265631996
+  },
+  {
+   "common": 0.05,
+   "broad": null,
+   "class": "specific",
+   "tags": 504,
+   "edges": 11121,
+   "factor": 2.811758016442565,
+   "std": 0.07173221686132006
+  },
+  {
+   "common": 0.01,
+   "broad": 0.05,
+   "class": "broad",
+   "tags": 12,
+   "edges": 3790,
+   "factor": 1.7539430763527484,
+   "std": 0.04519114265631996
+  },
+  {
+   "common": 0.01,
+   "broad": 0.05,
+   "class": "common",
+   "tags": 58,
+   "edges": 6636,
+   "factor": 2.1765309027628446,
+   "std": 0.06844992002169141
+  },
+  {
+   "common": 0.01,
+   "broad": 0.05,
+   "class": "specific",
+   "tags": 446,
+   "edges": 4485,
+   "factor": 3.609082064474136,
+   "std": 0.09244202432480081
+  },
+  {
+   "common": 0.02,
+   "broad": 0.05,
+   "class": "broad",
+   "tags": 12,
+   "edges": 3790,
+   "factor": 1.7539430763527484,
+   "std": 0.04519114265631996
+  },
+  {
+   "common": 0.02,
+   "broad": 0.05,
+   "class": "common",
+   "tags": 33,
+   "edges": 4935,
+   "factor": 2.0883974763783493,
+   "std": 0.06008010857704154
+  },
+  {
+   "common": 0.02,
+   "broad": 0.05,
+   "class": "specific",
+   "tags": 471,
+   "edges": 6186,
+   "factor": 3.3787654580081665,
+   "std": 0.09729310852757561
+  },
+  {
+   "common": 0.01,
+   "broad": 0.03,
+   "class": "broad",
+   "tags": 24,
+   "edges": 6128,
+   "factor": 1.9223842429255664,
+   "std": 0.0478356425196816
+  },
+  {
+   "common": 0.01,
+   "broad": 0.03,
+   "class": "common",
+   "tags": 46,
+   "edges": 4298,
+   "factor": 2.28547169008851,
+   "std": 0.04720435791978314
+  },
+  {
+   "common": 0.01,
+   "broad": 0.03,
+   "class": "specific",
+   "tags": 446,
+   "edges": 4485,
+   "factor": 3.609082064474136,
+   "std": 0.09244202432480081
+  },
+  {
+   "common": 0.01,
+   "broad": 0.07,
+   "class": "broad",
+   "tags": 3,
+   "edges": 1201,
+   "factor": 1.7315514476597353,
+   "std": 0.08826694157211921
+  },
+  {
+   "common": 0.01,
+   "broad": 0.07,
+   "class": "common",
+   "tags": 67,
+   "edges": 9225,
+   "factor": 2.1030263371607982,
+   "std": 0.08132863620325277
+  },
+  {
+   "common": 0.01,
+   "broad": 0.07,
+   "class": "specific",
+   "tags": 446,
+   "edges": 4485,
+   "factor": 3.609082064474136,
+   "std": 0.09244202432480081
+  },
+  {
+   "common": 0.005,
+   "broad": 0.03,
+   "class": "broad",
+   "tags": 24,
+   "edges": 6128,
+   "factor": 1.9223842429255664,
+   "std": 0.0478356425196816
+  },
+  {
+   "common": 0.005,
+   "broad": 0.03,
+   "class": "common",
+   "tags": 100,
+   "edges": 6175,
+   "factor": 2.5637579124226724,
+   "std": 0.08838758166733292
+  },
+  {
+   "common": 0.005,
+   "broad": 0.03,
+   "class": "specific",
+   "tags": 392,
+   "edges": 2608,
+   "factor": 4.072981153502404,
+   "std": 0.06728987835109365
+  },
+  {
+   "common": 0.02,
+   "broad": 0.07,
+   "class": "broad",
+   "tags": 3,
+   "edges": 1201,
+   "factor": 1.7315514476597353,
+   "std": 0.08826694157211921
+  },
+  {
+   "common": 0.02,
+   "broad": 0.07,
+   "class": "common",
+   "tags": 42,
+   "edges": 7524,
+   "factor": 1.9712256174337675,
+   "std": 0.06100722477422102
+  },
+  {
+   "common": 0.02,
+   "broad": 0.07,
+   "class": "specific",
+   "tags": 471,
+   "edges": 6186,
+   "factor": 3.3787654580081665,
+   "std": 0.09729310852757561
+  }
+ ]
+}

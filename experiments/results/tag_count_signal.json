@@ -1,0 +1,215 @@
+{
+ "args": {
+  "sample": 3000,
+  "repeats": 5
+ },
+ "rows": [
+  {
+   "min_tag_count": 1,
+   "edges": 16397,
+   "tags": 601,
+   "artist_coverage": 0.9595736122284795,
+   "train_pair_coverage": 0.9768224879302035,
+   "tags_per_artist": 3.2978680611423976,
+   "factor_mean": 2.551131917555694,
+   "factor_std": 0.09451513895226424,
+   "linked_dev": 5.335449867522323,
+   "control_dev": 2.092804144290079,
+   "pairs_per_round": 3000
+  },
+  {
+   "min_tag_count": 3,
+   "edges": 16280,
+   "tags": 593,
+   "artist_coverage": 0.9585679806918745,
+   "train_pair_coverage": 0.9765712477337047,
+   "tags_per_artist": 3.274336283185841,
+   "factor_mean": 2.5116847314493658,
+   "factor_std": 0.06828016833984742,
+   "linked_dev": 5.29394717753822,
+   "control_dev": 2.1087493035835814,
+   "pairs_per_round": 3000
+  },
+  {
+   "min_tag_count": 5,
+   "edges": 16046,
+   "tags": 575,
+   "artist_coverage": 0.9577634754625906,
+   "train_pair_coverage": 0.976440796093215,
+   "tags_per_artist": 3.227272727272727,
+   "factor_mean": 2.568137377761419,
+   "factor_std": 0.09147552402449695,
+   "linked_dev": 5.32276447420101,
+   "control_dev": 2.072968913886523,
+   "pairs_per_round": 3000
+  },
+  {
+   "min_tag_count": 10,
+   "edges": 14911,
+   "tags": 516,
+   "artist_coverage": 0.9555510860820595,
+   "train_pair_coverage": 0.9706954884266445,
+   "tags_per_artist": 2.998994368463395,
+   "factor_mean": 2.521587305516018,
+   "factor_std": 0.0543615472251581,
+   "linked_dev": 5.278847314956856,
+   "control_dev": 2.0937618176413673,
+   "pairs_per_round": 3000
+  },
+  {
+   "min_tag_count": 15,
+   "edges": 13640,
+   "tags": 486,
+   "artist_coverage": 0.9505229283990346,
+   "train_pair_coverage": 0.9646240516588497,
+   "tags_per_artist": 2.743362831858407,
+   "factor_mean": 2.538540877705702,
+   "factor_std": 0.05924009188260391,
+   "linked_dev": 5.342553493215206,
+   "control_dev": 2.105103514868312,
+   "pairs_per_round": 3000
+  },
+  {
+   "min_tag_count": 20,
+   "edges": 12663,
+   "tags": 448,
+   "artist_coverage": 0.9440868865647627,
+   "train_pair_coverage": 0.9566042954826288,
+   "tags_per_artist": 2.5468624296057922,
+   "factor_mean": 2.577833952550524,
+   "factor_std": 0.03785952998991906,
+   "linked_dev": 5.4670932325598205,
+   "control_dev": 2.1211791942071487,
+   "pairs_per_round": 3000
+  },
+  {
+   "min_tag_count": 30,
+   "edges": 11398,
+   "tags": 392,
+   "artist_coverage": 0.9517296862429606,
+   "train_pair_coverage": 0.9758344375420496,
+   "tags_per_artist": 2.2924376508447306,
+   "factor_mean": 2.5660577882587337,
+   "factor_std": 0.0967674346935036,
+   "linked_dev": 5.3842677189294115,
+   "control_dev": 2.099341179512143,
+   "pairs_per_round": 3000
+  },
+  {
+   "min_tag_count": 40,
+   "edges": 10163,
+   "tags": 339,
+   "artist_coverage": 0.9539420756234915,
+   "train_pair_coverage": 0.9767651133660993,
+   "tags_per_artist": 2.0440466613032986,
+   "factor_mean": 2.576272573185343,
+   "factor_std": 0.057997115785323614,
+   "linked_dev": 5.350461938512888,
+   "control_dev": 2.077373007887947,
+   "pairs_per_round": 3000
+  },
+  {
+   "min_tag_count": 70,
+   "edges": 7330,
+   "tags": 259,
+   "artist_coverage": 0.9541432019308126,
+   "train_pair_coverage": 0.9803271678828062,
+   "tags_per_artist": 1.4742558326629123,
+   "factor_mean": 2.5462852946399837,
+   "factor_std": 0.05259124846878337,
+   "linked_dev": 5.318895187514715,
+   "control_dev": 2.0889248993116505,
+   "pairs_per_round": 3000
+  }
+ ],
+ "bins": {
+  "top5": [
+   {
+    "count_bin": "1-2",
+    "edges": 109,
+    "factor_mean": 1.8087072374665094,
+    "factor_std": 0.23602862157316476
+   },
+   {
+    "count_bin": "3-4",
+    "edges": 221,
+    "factor_mean": 2.55311253473255,
+    "factor_std": 0.2630869268061103
+   },
+   {
+    "count_bin": "5-9",
+    "edges": 1099,
+    "factor_mean": 2.7773592200771944,
+    "factor_std": 0.05314100819216452
+   },
+   {
+    "count_bin": "10-19",
+    "edges": 2221,
+    "factor_mean": 2.513145621514796,
+    "factor_std": 0.049844403048074234
+   },
+   {
+    "count_bin": "20-39",
+    "edges": 3726,
+    "factor_mean": 2.5407474028139605,
+    "factor_std": 0.03583847409141944
+   },
+   {
+    "count_bin": "40-69",
+    "edges": 3346,
+    "factor_mean": 2.501726986229199,
+    "factor_std": 0.05886456549603116
+   },
+   {
+    "count_bin": "70-100",
+    "edges": 5675,
+    "factor_mean": 2.6642705443213255,
+    "factor_std": 0.02042116679163745
+   }
+  ],
+  "nocap": [
+   {
+    "count_bin": "1-2",
+    "edges": 9861,
+    "factor_mean": 2.249143911392424,
+    "factor_std": 0.06987628471448241
+   },
+   {
+    "count_bin": "3-4",
+    "edges": 2240,
+    "factor_mean": 2.2970358582616073,
+    "factor_std": 0.04493746280853834
+   },
+   {
+    "count_bin": "5-9",
+    "edges": 3017,
+    "factor_mean": 2.3971401600915048,
+    "factor_std": 0.05352766060283997
+   },
+   {
+    "count_bin": "10-19",
+    "edges": 2115,
+    "factor_mean": 2.513093772095749,
+    "factor_std": 0.07113358866267594
+   },
+   {
+    "count_bin": "20-39",
+    "edges": 3140,
+    "factor_mean": 2.5298601002449432,
+    "factor_std": 0.0479069404256009
+   },
+   {
+    "count_bin": "40-69",
+    "edges": 2698,
+    "factor_mean": 2.509080504113281,
+    "factor_std": 0.05119904974878882
+   },
+   {
+    "count_bin": "70-100",
+    "edges": 4875,
+    "factor_mean": 2.513197216724086,
+    "factor_std": 0.0644787920148747
+   }
+  ]
+ }
+}
