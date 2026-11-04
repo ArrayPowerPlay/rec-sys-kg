@@ -20,3 +20,7 @@ data/interim/
 data/processed/
 data/crawl/
 .claude/settings.local.json
+
+# Allow tracking all files in experiments/ directory
+!experiments/
+!experiments/**/*
