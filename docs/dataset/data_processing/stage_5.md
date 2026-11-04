@@ -36,7 +36,7 @@ Lấy thông tin làm cạnh cho KG. Theo D20 chỉ gọi 3 phương thức Last
 - Thứ tự: nghệ sĩ trước (≈ 45 phút), sau đó bài theo độ ưu tiên của giai đoạn 4. Việc được gửi theo từng lô 400; sau mỗi lô cache được ghi xuống đĩa (commit) và in tiến độ, nên mất điện giữa chừng chỉ mất tối đa một lô.
 - **Không tìm thấy**: một mục chỉ bị ghi `not_found` khi tra cả bằng MBID lẫn bằng tên đều không ra (mã lỗi 6/7 của Last.fm).
 - Payload rút gọn: tag là `[[tên, count], …]`, tương tự là `[[tên, mbid, match], …]`.
-- **Lọc nghệ sĩ tương tự (`match`)**: giai đoạn 5 **không lọc**. Mỗi nghệ sĩ lưu nguyên tối đa `--similar-limit` (mặc định 50) ứng viên từ `artist.getSimilar`, kèm điểm `match` (0–1) của Last.fm, để sau này đổi ngưỡng mà không phải crawl lại. Việc chỉ giữ cặp có `match ≥ 0,2` (và top-5 láng giềng, hai đầu trong KG) làm ở **giai đoạn 6** (`--similar-min-match`, `--similar-top-k`, xem `stage_6.md`, mục `similar_to`). Lưu ý: 0,2 là giá trị mặc định tạm theo kế hoạch gốc, theo D16 sẽ chốt sau khi xem phân phối `match` trên dữ liệu crawl.
+- **Lọc nghệ sĩ tương tự (`match`)**: giai đoạn 5 **không lọc**. Mỗi nghệ sĩ lưu nguyên tối đa `--similar-limit` (mặc định 50) ứng viên từ `artist.getSimilar`, kèm điểm `match` (0–1) của Last.fm, để sau này đổi ngưỡng mà không phải crawl lại. Việc chỉ giữ top-5 láng giềng giống nhất theo `match` (và hai đầu trong KG) làm ở **giai đoạn 6** (`--similar-top-k`, xem `stage_6.md`, mục `similar_to`).
 
 ### Các cột của bảng `cache`
 

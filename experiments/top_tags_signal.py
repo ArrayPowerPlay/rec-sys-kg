@@ -12,7 +12,7 @@ Method: identical to ``experiments/tag_count_signal.py`` (E1, method (b)); only 
 Everything uses the TRAIN split of the eval variant only (no leakage).
 1. For each N, rebuild the tag part of the eval KG like ``scripts/06_build_kg.py``: drop personal tags and merge
    spellings, keep ``count >= --min-tag-count`` (default: the KG config value, 5), keep the N strongest tags per
-   artist, then drop tags with degree < min_tag_degree or degree / #artists > max_degree_frac.
+   artist, then drop tags with degree < KG_MIN_TAG_DEGREE (2) or degree / #artists > max_degree_frac.
 2. Sample ``--sample`` tag edges (A, g); draw another artist B that also carries g.
 3. Deviation of a pair = (#train users hearing both) / (n_A * n_B / N_users).
 4. Control pair: A with B', B' in the same popularity decile as B, B' != A, B' does NOT carry tag g.

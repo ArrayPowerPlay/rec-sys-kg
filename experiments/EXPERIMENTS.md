@@ -104,14 +104,23 @@ Thay biểu thức tag cá nhân bằng bản cũ (trước 2026-11-03) rồi d�
   1. `--stage count`
   2. `--stage cap --min-count 10`
   3. `--stage top --min-count 10 --max-frac 0.10`
-  4. `--stage mindeg --min-count 10 --max-frac 0.10 --top 5`
-  5. `--stage classes --min-count 10 --max-frac 0.10 --top 5 --min-deg 2`
-  6. `--stage simk`
-  7. `--stage simmm --sim-k 5`
-  8. `--stage simin --sim-k 5 --sim-min-match 0.2`
+  4. `--stage classes --min-count 10 --max-frac 0.10 --top 5 --min-deg 2`
+  5. `--stage simk`
   (`--sample 3000 --repeats 5`, mỗi lệnh vài chục giây đến vài phút)
 - **Kết quả thô:** `experiments/results/threshold_sweep_<stage>.json`
-- **Kết quả:** số liệu đầy đủ trong `docs/dataset/THRESHOLD.md` mục 4.2–4.6, 5.3–5.5. Giá trị chốt: min-tag-count **10**, max-degree-frac 0,10, top-tags 5, min-tag-degree 2, common 0,01, broad 0,05, similar-top-k 5, similar-min-match 0,2, similar-max-in-frac 0,02.
-- **Khác E1:** khi bộ lọc sau còn tắt, hệ số tăng theo `min-tag-count` (2,05 không lọc → 2,22 ở 10 → bão hòa), trong khi E1 (top-tags 5, cap 0,10, min-degree 2 đã áp dụng) phẳng 2,5–2,6. Quyết định 5 của ngày 2026-11-04 (dựa trên E1) và kết quả tuần tự (10) khác nhau; **đã chốt 10 (D31)** cùng toàn bộ giá trị trên, code đã cập nhật. Một lần chạy trước đó trong cùng ngày dùng các giá trị cũ làm nền (không tắt) cho kết quả khác chỉ ở min-tag-count; đã được thay bằng lần chạy tuần tự này.
+- **Kết quả:** số liệu đầy đủ trong `docs/dataset/THRESHOLD.md` mục 4.2–4.6, 5.3. Giá trị chốt: min-tag-count **10**, max-degree-frac 0,10, top-tags 5, common 0,01, broad 0,05, similar-top-k 5 (tag bậc 1 luôn bị bỏ, mục 4.5).
+- **Khác E1:** khi bộ lọc sau còn tắt, hệ số tăng theo `min-tag-count` (2,05 không lọc → 2,22 ở 10 → bão hòa), trong khi E1 (top-tags 5, cap 0,10, tag bậc 1 đã bị bỏ) phẳng 2,5–2,6. Quyết định 5 của ngày 2026-11-04 (dựa trên E1) và kết quả tuần tự (10) khác nhau; **đã chốt 10 (D31)** cùng toàn bộ giá trị trên, code đã cập nhật. Một lần chạy trước đó trong cùng ngày dùng các giá trị cũ làm nền (không tắt) cho kết quả khác chỉ ở min-tag-count; đã được thay bằng lần chạy tuần tự này.
 - **Cơ chế phủ giảm khi tăng top-tags** (`top_tags_coverage_check.py`, min-count 10): tag phổ biến vượt cap 0,10 bị bỏ cho mọi nghệ sĩ; số tag vượt cap 4 (N=3) → 7 (N≥4); nghệ sĩ có tag nhưng mất hết cạnh 22 → 102.
 - **Hạn chế:** các quy tắc chọn là phán đoán (ghi trong từng mục); `similar-top-k` 3/5/10 không phân biệt được; chưa đo bản full; chưa đo Recall/NDCG.
+
+---
+
+## E4. Kiểm tra cục bộ các lớp tag theo bậc
+
+- **Trạng thái:** script đã viết và thử trên dữ liệu giả (hệ số tín hiệu ≈ 1 như kỳ vọng với dữ liệu ngẫu nhiên); **chưa chạy trên dữ liệu thật**.
+- **Script:** `experiments/inspect_tag_classes.py` (dùng lại `Ctx`, `build_tags`, `tag_factor` của `threshold_sweep.py`)
+- **Lệnh:** `uv run python experiments/inspect_tag_classes.py [--sections bands strata tags grid stability]` (mặc định `--sample 3000 --repeats 5`; phần `stability` cần `reports/stage6_tag_degrees_*.csv` do `scripts/06_build_kg.py` ghi)
+- **Kết quả thô:** `experiments/results/inspect_tag_classes.json`
+- **Câu hỏi:** các giả định mà phân tích viết tay chưa kiểm được (`docs/EXPERIMENTS.md` mục 0): (1) hệ số tín hiệu theo bậc có điểm gãy nào không; (2) xu hướng giảm theo bậc có còn khi chia theo độ nổi tiếng của nghệ sĩ A không (loại trừ hiệu ứng độ nổi tiếng); (3) tag nào trong nhóm bậc cao kéo lệch hệ số của lớp; (4) độ phân biệt giữa các lớp của từng bộ ranh giới, kèm sai số; (5) bao nhiêu tag đổi lớp giữa bản eval và bản full.
+- **Giới hạn:** chỉ là thước đo thay thế; không chọn được ranh giới tốt nhất cho Recall/NDCG (việc của `docs/EXPERIMENTS.md` A2–A4).
+- **Kết quả:** (chưa có)

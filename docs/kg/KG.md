@@ -35,7 +35,7 @@ Vì sao tách tag thành ba quan hệ: LightKG chỉ học **một hệ số cho
 ## Quy tắc chọn cạnh (tóm tắt)
 
 - **Tag**: bỏ tag cá nhân (`seen live`, `my …`, `5 stars`); chỉ giữ tag có `count` ≥ 10; mỗi nghệ sĩ giữ tối đa 5 tag mạnh nhất; bỏ tag chỉ gắn 1 nghệ sĩ và tag gắn quá 10% số nghệ sĩ (tránh "nút trung tâm" gây nhiễu cho mô hình kiểu LightGCN, D14). Lý do và số liệu từng ngưỡng: `docs/dataset/THRESHOLD.md`.
-- **`similar_to`**: chỉ giữ cặp có `match` ≥ 0,2 và cả hai nghệ sĩ có trong KG; mỗi nghệ sĩ giữ tối đa 5 láng giềng; nghệ sĩ được quá nhiều nghệ sĩ khác "giống" (hơn 2% tổng số nghệ sĩ) bị bỏ hết cạnh trỏ vào; hiện không nghệ sĩ nào vượt (nhiều nhất ~1%), đây là lưới an toàn.
+- **`similar_to`**: chỉ giữ cặp có cả hai nghệ sĩ trong KG; mỗi nghệ sĩ giữ tối đa 5 láng giềng giống nhất (theo `match`). Không chặn theo bậc vào vì không có nút trung tâm (bậc vào lớn nhất ~1% số nghệ sĩ).
 - Mọi bài nằm trong KG nhờ cạnh `performed_by`; thông tin tag và độ tương tự của bài đến từ nghệ sĩ.
 
 ## Hai bản KG

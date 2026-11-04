@@ -44,10 +44,8 @@ FULL_NAME = "lastfm1k_full"  # train+valid+test variant (final model, D24)
 # --- KG thresholds (decided 2026-11-04, D31; evidence and reasons in docs/dataset/THRESHOLD.md) ----
 KG_TOP_TAGS = 5  # keep the N highest-count tags per entity
 KG_MIN_TAG_COUNT = 10  # Last.fm tag count is 0-100; drop tags below this
-KG_MIN_TAG_DEGREE = 2  # a tag linked to a single entity cannot propagate anything (THRESHOLD.md 4.5)
+KG_MIN_TAG_DEGREE = 2  # fixed rule, not tuned: a tag linked to a single entity is a dead end (THRESHOLD.md 4.5)
 KG_MAX_TAG_DEGREE_FRAC = 0.10  # D14: drop attribute nodes touching > this share of entities
 KG_COMMON_TAG_DEGREE_FRAC = 0.01  # D18: frac below this -> *_specific, at/above -> *_common (THRESHOLD.md 4.6)
 KG_BROAD_TAG_DEGREE_FRAC = 0.05  # D31: frac at/above this (up to the max cap) -> *_broad; None/0 disables the class
 KG_SIMILAR_TOP_K = 5  # top-k similar artists kept per artist
-KG_SIMILAR_MIN_MATCH = 0.2
-KG_SIMILAR_MAX_IN_FRAC = 0.02  # D31: drop similar_to edges into artists with more in-edges than this share; safety net, blocks 0 today

@@ -15,27 +15,23 @@ Quyết định liên quan: D14, D16, D18, D20, D29, D30, D31 (DECISION_LOG).
 | 1. `--min-tag-count` | Last.fm chấm mỗi tag của một nghệ sĩ từ 0 đến 100 (tag số một luôn là 100). Tag có điểm thấp hơn ngưỡng coi là nhiễu và bỏ. Ví dụ nghệ sĩ có `rock` (87) và `chill` (4): `chill` bị bỏ | **10** | Khi chưa có bộ lọc nào khác, hệ số tăng theo ngưỡng rồi bão hòa từ 10 (2,22 ở 10 so với 2,05 không lọc; 2,22–2,26 ở 10–30) và độ phủ không đổi; ngưỡng 10 bỏ 51% cạnh, đều là cạnh yếu nhất | 4.2 |
 | 2. `--max-degree-frac` | Tag gắn với nhiều hơn chừng này phần số nghệ sĩ thì bỏ, vì quá chung chung. Ví dụ KG có 5.000 nghệ sĩ, ngưỡng 0,10: tag gắn với hơn 500 nghệ sĩ (như `rock`) bị bỏ | **0,10** | So 0,075 / 0,10 / 0,15 thì hệ số tín hiệu như nhau (2,51 / 2,52 / 2,51); 0,075 mất 3,1 điểm phủ cặp train vô ích; 0,15 cho hai bản KG (eval, full) bộ tag khác nhau và kéo thêm tag chạm 22% cặp train; 0,10 nằm giữa một khoảng trống trong phân bố bậc nên cả hai bản bỏ đúng cùng 7 tag. Chưa phân thắng thua với ~0,13, sẽ thử ở `docs/EXPERIMENTS.md` | 4.3 |
 | 3. `--top-tags` | Mỗi nghệ sĩ chỉ giữ tối đa chừng này tag, lấy các tag có điểm cao nhất. Ví dụ nghệ sĩ còn 7 tag sau bước trên thì chỉ giữ 5 tag điểm cao nhất | **5** | Hệ số phẳng (2,5–2,7) với mọi N; từ 5 lên 6 chỉ thêm 2,6% cạnh và từ 6 trở đi độ phủ không đổi; xuống 3 mất 25% cạnh | 4.4 |
-| 4. `--min-tag-degree` | Một tag phải gắn với ít nhất chừng này nghệ sĩ mới được giữ. Tag chỉ gắn một nghệ sĩ thì không tạo đường mới giữa hai nghệ sĩ nào nên bỏ | **2** | Tag bậc 1 không tạo đường mới giữa hai nghệ sĩ nào (bỏ 402 tag, 2,6% cạnh); tag bậc 2–4 có hệ số cao nhất (4,5–4,8); nâng lên 3 hoặc hơn chỉ làm hệ số cộng dồn giảm (2,54 → 2,48 → 2,37) | 4.5 |
-| 5. `--common-degree-frac` | Chia các tag còn lại thành hai nhóm: tag gắn với **dưới** chừng này phần nghệ sĩ là *hiếm* (`artist_tag_specific`), từ đó trở lên là *phổ biến vừa* (`artist_tag_common`). Không bỏ thêm tag nào. Cần chia vì mô hình chỉ học một mức quan trọng cho mỗi loại quan hệ | **0,01** | Ranh giới giữa vùng hệ số 3,6 (dưới 1%) và 2,2 (1–5%) | 4.6 |
-| 6. `--broad-degree-frac` (**mới**) | Chia tiếp nhóm phổ biến: tag gắn với từ chừng này phần nghệ sĩ trở lên (đến hết ngưỡng `--max-degree-frac`) là *rộng* (`artist_tag_broad`, ví dụ `british`, `folk`). Tách riêng để mô hình tự giảm tầm quan trọng của chúng. Không bỏ thêm tag nào | **0,05** | Ranh giới giữa vùng hệ số 2,2 (1–5%) và 1,75 (5–10%); mỗi lớp có ít nhất 3,8 nghìn cạnh (4,5 / 6,6 / 3,8 nghìn); `broad` là phán đoán, chờ thí nghiệm mô hình | 4.6 |
-| 7. `--similar-top-k` | Mỗi nghệ sĩ chỉ được nối với chừng này nghệ sĩ giống nó nhất (chỉ tính nghệ sĩ có trong dữ liệu của ta). Ví dụ 5: nghệ sĩ A nối với 5 nghệ sĩ giống A nhất | **5** | Từ k = 3 phủ ~98% nghệ sĩ nên tăng k chỉ làm KG dày thêm và hệ số giảm dần (3,70 ở k = 5, 3,46 ở k = 10); giữ KG gọn (D19). Dữ liệu không phân biệt được k = 3 và 5; chọn 5 là phán đoán | 5.3 |
-| 8. `--similar-min-match` | Last.fm chấm độ giống nhau của hai nghệ sĩ từ 0 đến 1 (1 là giống nhất). Cặp có điểm thấp hơn ngưỡng coi là giống quá yếu và bỏ | **0,2** | Khoảng `match` < 0,2 có hệ số thấp nhất (~2,4, so với 2,6 trở lên); cộng dồn thì hệ số không đổi (3,70) và chỉ bỏ 3,9% cạnh | 5.4 |
-| 9. `--similar-max-in-frac` (**mới**, tách khỏi `--max-degree-frac`) | Nếu một nghệ sĩ được hơn chừng này phần tổng số nghệ sĩ chọn là "giống" thì bỏ hết các cạnh trỏ vào nghệ sĩ đó, để không có nghệ sĩ nào bị nối với quá nhiều nơi. Hiện chưa có ai vượt (nhiều nhất chỉ 1%). `0` để tắt | **0,02** | Bậc vào lớn nhất chỉ 1%; chặn ở 1% chỉ bỏ một nghệ sĩ ít người nghe nên không hợp lý. 0,02 là lưới an toàn, hiện không bỏ cạnh nào | 5.5 |
+| 4. `--common-degree-frac` | Chia các tag còn lại thành hai nhóm: tag gắn với **dưới** chừng này phần nghệ sĩ là *hiếm* (`artist_tag_specific`), từ đó trở lên là *phổ biến vừa* (`artist_tag_common`). Không bỏ thêm tag nào. Cần chia vì mô hình chỉ học một mức quan trọng cho mỗi loại quan hệ | **0,01** | Ranh giới giữa vùng hệ số 3,6 (dưới 1%) và 2,2 (1–5%) | 4.6 |
+| 5. `--broad-degree-frac` (**mới**) | Chia tiếp nhóm phổ biến: tag gắn với từ chừng này phần nghệ sĩ trở lên (đến hết ngưỡng `--max-degree-frac`) là *rộng* (`artist_tag_broad`, ví dụ `british`, `folk`). Tách riêng để mô hình tự giảm tầm quan trọng của chúng. Không bỏ thêm tag nào | **0,05** | Ranh giới giữa vùng hệ số 2,2 (1–5%) và 1,75 (5–10%); mỗi lớp có ít nhất 3,8 nghìn cạnh (4,5 / 6,6 / 3,8 nghìn); `broad` là phán đoán, chờ thí nghiệm mô hình | 4.6 |
+| 6. `--similar-top-k` | Mỗi nghệ sĩ chỉ được nối với chừng này nghệ sĩ giống nó nhất (chỉ tính nghệ sĩ có trong dữ liệu của ta). Ví dụ 5: nghệ sĩ A nối với 5 nghệ sĩ giống A nhất | **5** | Từ k = 3 phủ ~98% nghệ sĩ nên tăng k chỉ làm KG dày thêm và hệ số giảm dần (3,70 ở k = 5, 3,46 ở k = 10); giữ KG gọn (D19). Dữ liệu không phân biệt được k = 3 và 5; chọn 5 là phán đoán | 5.3 |
 
-**Thứ tự chốt và điều kiện đo.** Mỗi tham số được đo khi các tham số trước nó đã chốt, còn các tham số sau nó **tắt** (không lọc: `top-tags` = 10 là tối đa Last.fm trả, `min-tag-degree` = 1, `max-degree-frac` = không chặn, `similar-min-match` = 0, `similar-max-in-frac` = không chặn):
+**Quy tắc cố định (không phải tham số):** tag chỉ gắn một nghệ sĩ luôn bị bỏ, xem mục 4.5.
+
+**Thứ tự chốt và điều kiện đo.** Mỗi tham số được đo khi các tham số trước nó đã chốt, còn các tham số sau nó **tắt** (không lọc: `top-tags` = 10 là tối đa Last.fm trả, tag bậc 1 chưa bị bỏ, `max-degree-frac` = không chặn):
 
 | # | Tham số | Đã chốt trước đó | Chốt |
 |---|---|---|---|
 | 1 | `--min-tag-count` | (chưa có) | 10 |
 | 2 | `--max-degree-frac` | min-tag-count = 10 | 0,10 |
 | 3 | `--top-tags` | min-tag-count = 10, max-degree-frac = 0,10 | 5 |
-| 4 | `--min-tag-degree` | + top-tags = 5 | 2 |
-| 5–6 | `--common-degree-frac`, `--broad-degree-frac` | + min-tag-degree = 2 | 0,01 và 0,05 |
-| 7 | `--similar-top-k` | toàn bộ ngưỡng tag | 5 |
-| 8 | `--similar-min-match` | + similar-top-k = 5 | 0,2 |
-| 9 | `--similar-max-in-frac` | + similar-min-match = 0,2 | 0,02 |
+| 4–5 | `--common-degree-frac`, `--broad-degree-frac` | + top-tags = 5 (tag bậc 1 đã bị bỏ) | 0,01 và 0,05 |
+| 6 | `--similar-top-k` | toàn bộ ngưỡng tag | 5 |
 
-Quy tắc chọn trong từng mục: ưu tiên hệ số tín hiệu và độ phủ; khi hệ số phẳng thì chọn giá trị nhỏ nhất mà phần cạnh thêm hoặc độ phủ thêm của bước kế tiếp không đáng kể (D19). Các chỗ là phán đoán được ghi rõ. Đã chốt (D31); chỉ hai núm còn để phiên mô hình thử (mục 8).
+Quy tắc chọn trong từng mục: ưu tiên hệ số tín hiệu và độ phủ; khi hệ số phẳng thì chọn giá trị nhỏ nhất mà phần cạnh thêm hoặc độ phủ thêm của bước kế tiếp không đáng kể (D19). Các chỗ là phán đoán được ghi rõ. Đã chốt (D31); các núm còn để phiên mô hình thử nằm ở mục 8 và `docs/EXPERIMENTS.md`.
 
 "Tín hiệu" trong cột "Vì sao" là hệ số tín hiệu (mục 3): 1,0 là không hơn ngẫu nhiên, càng cao càng tốt. "Bậc" và "tỉ lệ bậc" xem mục 2.
 
@@ -113,8 +109,8 @@ Chỉ có tag của nghệ sĩ (tag của bài đã bỏ, D30), nên chỉ có m
    - **Giới hạn:** danh sách vẫn là mẫu viết tay, tag nhiễu khác không có trong danh sách vẫn lọt qua (xem ghi chú chất lượng ở mục 4.5). Muốn bỏ thêm thì thêm mẫu vào `_PERSONAL_TAG`.
    - **Gộp cách viết:** `hip hop` = `hip-hop` = `hiphop` thành một tag (khóa gộp bỏ khoảng trắng, `-`, `_`, `.`). Nếu một nghệ sĩ có cả hai cách viết thì lấy `count` lớn hơn.
 2. **Lọc theo từng nghệ sĩ** (`--min-tag-count`, `--top-tags`): Chỉ giữ tag có `count` ≥ ngưỡng, rồi mỗi nghệ sĩ giữ tối đa N tag có `count` cao nhất (bằng nhau thì xếp theo tên).
-3. **Lọc theo bậc tag trong cả KG** (`--min-tag-degree`, `--max-degree-frac`, và phân lớp bằng `--common-degree-frac`, `--broad-degree-frac`). Mỗi tag đi qua ba cửa, theo thứ tự:
-   - Bậc **nhỏ hơn** `--min-tag-degree`: bỏ;
+3. **Lọc theo bậc tag trong cả KG** (quy tắc cố định bỏ tag bậc 1, `--max-degree-frac`, và phân lớp bằng `--common-degree-frac`, `--broad-degree-frac`). Mỗi tag đi qua ba cửa, theo thứ tự:
+   - Bậc **nhỏ hơn 2** (tức tag chỉ gắn một nghệ sĩ): bỏ (quy tắc cố định, mục 4.5);
    - Tỉ lệ bậc **lớn hơn** `--max-degree-frac`: bỏ (chặn nút trung tâm, D14);
    - Các tag còn lại được **phân lớp** (không bỏ thêm tag nào): tỉ lệ bậc < `--common-degree-frac` là `specific`; từ đó đến < `--broad-degree-frac` là `common`; từ `--broad-degree-frac` trở lên (đến hết `--max-degree-frac`) là `broad`.
 4. **Tag bị loại ở bước 3 không được thay bằng tag khác.** Ví dụ nghệ sĩ X sau bước 2 còn 5 tag: `rock`, `indie`, `chicago house`, `british`, `mellow`. Nếu `rock` bị bỏ ở bước 3 vì quá phổ biến thì X chỉ còn 4 cạnh tag. Tag hạng 6 của X (nếu có) **không** được kéo lên bù vào chỗ trống, vì ở bước 2 nó đã bị cắt khỏi top 5.
@@ -123,11 +119,11 @@ Chỉ có tag của nghệ sĩ (tag của bài đã bỏ, D30), nên chỉ có m
 
 **Vì sao phải tách lớp:** LightKG chỉ học **một hệ số cho mỗi loại quan hệ** và bỏ qua trọng số từng cạnh. Cách duy nhất để mô hình coi tag phổ biến khác tag hiếm là cho chúng tên quan hệ khác nhau (D18).
 
-Ví dụ với 10.000 nghệ sĩ, `min-tag-degree 2`, `common 0,01`, `broad 0,05`, `max 0,10`: tag bậc 1 → bỏ; bậc 2–99 → `specific`; bậc 100–499 → `common`; bậc 500–1.000 → `broad`; bậc trên 1.000 → bỏ.
+Ví dụ với 10.000 nghệ sĩ, `common 0,01`, `broad 0,05`, `max 0,10`: tag bậc 1 → bỏ; bậc 2–99 → `specific`; bậc 100–499 → `common`; bậc 500–1.000 → `broad`; bậc trên 1.000 → bỏ.
 
 ### 4.2 `--min-tag-count` = 10
 
-**Thứ tự chốt: tham số này là cái một.** Đã chốt trước đó: chưa có tham số nào. Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: `--top-tags` = 10 (không giới hạn), `--min-tag-degree` = 1, `--max-degree-frac` = không chặn.
+**Thứ tự chốt: tham số này là cái một.** Đã chốt trước đó: chưa có tham số nào. Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: `--top-tags` = 10 (không giới hạn), tag bậc 1 chưa bị bỏ, `--max-degree-frac` = không chặn.
 
 **Định nghĩa:** tag có `count` (tương đối 0–100) dưới ngưỡng thì bỏ, xét riêng từng nghệ sĩ. Ví dụ nghệ sĩ có `rock` (87) và `chill` (4): với ngưỡng 10 thì `chill` bị bỏ. Đây là ngưỡng một phía: giữ mọi tag có `count` ≥ ngưỡng.
 
@@ -153,13 +149,13 @@ Ví dụ với 10.000 nghệ sĩ, `min-tag-degree 2`, `common 0,01`, `broad 0,05
 - Khi chưa có bộ lọc nào khác, ngưỡng `count` là bộ lọc nhiễu duy nhất, nên hệ số tăng theo ngưỡng: 2,05 (không lọc) → 2,12 (5) → **2,22 (10)**, rồi gần phẳng ở 2,22–2,29 từ 10 đến 40. 10 là điểm đầu tiên đạt vùng bão hòa.
 - Độ phủ không bị ảnh hưởng ở mọi ngưỡng, nên lọc `count` không có giá phải trả về phủ.
 - Ngưỡng 10 bỏ 23.858 cạnh (51%), đều là tag điểm thấp. Ngưỡng 70 có hệ số cao nhất (2,55) nhưng chỉ còn 1,61 tag mỗi nghệ sĩ, mất 83% cạnh; quá ít.
-- **Hạn chế và khác với quyết định ngày 2026-11-04 (giá trị 5):** quyết định đó dựa trên thí nghiệm E1, đo khi `top-tags` = 5, `max-degree-frac` = 0,10 và `min-tag-degree` = 2 đã áp dụng; ở điều kiện đó hệ số gần như phẳng (2,5–2,6) với mọi ngưỡng từ 1 đến 70 (5: 2,57; 10: 2,52) vì giới hạn 5 tag đã loại gần hết tag điểm thấp. Tức là ngưỡng `count` quan trọng khi nó là bộ lọc đầu tiên, và ít quan trọng khi các bộ lọc sau đã chạy; chênh lệch giữa 5 và 10 trong KG cuối nhỏ (14.911 so với 16.046 cạnh tag). Đã chốt **10** theo thủ tục tuần tự (D31); `KG_MIN_TAG_COUNT = 10` trong `config.py`.
+- **Hạn chế và khác với quyết định ngày 2026-11-04 (giá trị 5):** quyết định đó dựa trên thí nghiệm E1, đo khi `top-tags` = 5, `max-degree-frac` = 0,10 đã áp dụng và tag bậc 1 đã bị bỏ; ở điều kiện đó hệ số gần như phẳng (2,5–2,6) với mọi ngưỡng từ 1 đến 70 (5: 2,57; 10: 2,52) vì giới hạn 5 tag đã loại gần hết tag điểm thấp. Tức là ngưỡng `count` quan trọng khi nó là bộ lọc đầu tiên, và ít quan trọng khi các bộ lọc sau đã chạy; chênh lệch giữa 5 và 10 trong KG cuối nhỏ (14.911 so với 16.046 cạnh tag). Đã chốt **10** theo thủ tục tuần tự (D31); `KG_MIN_TAG_COUNT = 10` trong `config.py`.
 
 **Dữ liệu thô:** trong 60.339 lượt (nghệ sĩ, tag) Last.fm trả về, 25.144 lượt (42%) có `count` < 5: phần lớn tag Last.fm trả về là tag điểm rất thấp ("đuôi dài").
 
 ### 4.3 `--max-degree-frac` = 0,10
 
-**Thứ tự chốt: tham số này là cái hai.** Đã chốt trước đó: `--min-tag-count` = 10 (mục 4.2). Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: `--top-tags` = 10 (không giới hạn), `--min-tag-degree` = 1.
+**Thứ tự chốt: tham số này là cái hai.** Đã chốt trước đó: `--min-tag-count` = 10 (mục 4.2). Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: `--top-tags` = 10 (không giới hạn), tag bậc 1 chưa bị bỏ.
 
 **Định nghĩa:** tag có tỉ lệ bậc **lớn hơn** ngưỡng thì bỏ. Lý do (D14): mô hình kiểu LightGCN lan truyền thông tin qua cạnh, nên tag gắn với quá nhiều nút gần như nối mọi thứ với mọi thứ, tạo nhiễu.
 
@@ -250,7 +246,7 @@ Chọn cap thực chất là chọn giữ hay bỏ vài tag trong bảng này.
 
 ### 4.4 `--top-tags` = 5
 
-**Thứ tự chốt: tham số này là cái ba.** Đã chốt trước đó: `--min-tag-count` = 10 (mục 4.2), `--max-degree-frac` = 0,10 (mục 4.3). Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: `--min-tag-degree` = 1.
+**Thứ tự chốt: tham số này là cái ba.** Đã chốt trước đó: `--min-tag-count` = 10 (mục 4.2), `--max-degree-frac` = 0,10 (mục 4.3). Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: tag bậc 1 chưa bị bỏ.
 
 **Định nghĩa:** sau khi lọc theo `count`, mỗi nghệ sĩ chỉ giữ N tag có `count` cao nhất, để mỗi nút có ít cạnh tag và tập trung vào tag đặc trưng nhất.
 
@@ -275,33 +271,19 @@ Last.fm trả tối đa 10 tag nên 10 là không giới hạn. "Thêm so với 
 - **Phủ không đơn điệu** (N = 2 và 4 thấp hơn các mức kế bên) vì khi N đổi, tag phổ biến vượt hoặc tụt khỏi mức chặn `max-degree-frac`; đã kiểm chứng bằng `experiments/top_tags_coverage_check.py` (E3): số tag vượt cap tăng từ 4 (N = 3) lên 7 (N ≥ 4), kéo theo 80 nghệ sĩ mất hết cạnh tag (22 → 102 nghệ sĩ).
 - **Hạn chế:** chênh lệch giữa các N nằm trong sai số và thước đo không đo Recall/NDCG. Nếu muốn, `top-tags` 3 so với 5 so với 8 là một thí nghiệm mô hình đáng thử.
 
-### 4.5 `--min-tag-degree` = 2
+### 4.5 Quy tắc cố định: bỏ tag chỉ gắn một nghệ sĩ
 
-**Thứ tự chốt: tham số này là cái bốn.** Đã chốt trước đó: `--min-tag-count` = 10 (4.2), `--max-degree-frac` = 0,10 (4.3), `--top-tags` = 5 (4.4). Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: không còn tham số tag nào ngoài hai ngưỡng chia lớp ở 4.6 (không ảnh hưởng bảng này).
+**Đây là quy tắc, không phải tham số:** hằng `KG_MIN_TAG_DEGREE = 2` trong `config.py`, không có tùy chọn dòng lệnh và không tinh chỉnh. Tag có bậc 1 (chỉ gắn đúng một nghệ sĩ) bị bỏ.
 
-**Định nghĩa:** số đếm tuyệt đối; tag có bậc nhỏ hơn ngưỡng thì bỏ. Ngưỡng 2 chỉ bỏ tag gắn đúng một nghệ sĩ. Lý do tồn tại: tag chỉ gắn một nghệ sĩ không tạo đường mới giữa hai nghệ sĩ nào (thông tin của nó đã nằm trong embedding của nghệ sĩ đó), chỉ thêm tham số và tăng bậc của nghệ sĩ.
+**Vì sao bỏ:** tag bậc 1 là ngõ cụt. Giả sử tag A chỉ gắn với nghệ sĩ B, và B, C là hai nghệ sĩ có `similar_to`. Đường A–B–C có tồn tại, nhưng A không nối được nghệ sĩ nào ngoài B. Nhờ lan truyền nhiều tầng, A nhận được thông tin của C (qua B, từ tầng 2), nhưng A chỉ có một đường ra là B, nên mọi thứ A nhận đều quay về B, mà B đã nhận trực tiếp thông tin của C qua `similar_to`. Thứ mới duy nhất là một tham số khởi đầu riêng mà chỉ B dùng; ngoài ra tag làm tăng bậc của B (phần B truyền đi bị chia nhỏ hơn). Đây là lập luận từ kiến trúc kiểu LightGCN, chưa đo bằng Recall/NDCG; hệ số tín hiệu cũng không có cặp nào để đo cho tag bậc 1. Tag bậc 2 trở lên khác: tag gắn B và D tạo đường B–tag–D mà trước đó không có.
 
-**Hệ số tín hiệu ở bảng này** là hệ số tín hiệu theo cách (b) của mục 3, tính cho các cạnh tag còn lại sau khi bỏ tag bậc nhỏ hơn ngưỡng (cộng dồn): nó cho biết hai nghệ sĩ cùng có cạnh được nghe chung nhiều gấp bao nhiêu lần so với cặp ngẫu nhiên cùng độ nổi tiếng (1,0 là không hơn ngẫu nhiên, càng cao càng tốt). Cách tính xem mục 3; đo bằng `experiments/threshold_sweep.py` (E3).
-
-| `min-tag-degree` | Cạnh tag | Số tag | Phủ nghệ sĩ | Phủ cặp train | Tag/nghệ sĩ | Hệ số tín hiệu |
-|---|---|---|---|---|---|---|
-| 1 (không lọc) | 15.313 | 918 | 95,9% | 97,1% | 3,08 | 2,59 ± 0,05 |
-| **2 (chốt)** | **14.911** | **516** | **95,6%** | **97,1%** | **3,00** | **2,54 ± 0,06** |
-| 3 | 14.717 | 419 | 95,4% | 97,0% | 2,96 | 2,48 ± 0,05 |
-| 5 | 14.363 | 316 | 95,4% | 97,0% | 2,89 | 2,46 ± 0,09 |
-| 10 | 13.697 | 215 | 95,1% | 96,7% | 2,75 | 2,37 ± 0,07 |
-
-Tag bậc 2 (107 tag, 214 cạnh) và bậc 3–4 (105 tag, 359 cạnh) có hệ số theo bậc **4,51 và 4,79, cao nhất trong mọi nhóm** (bảng 2 ở mục 4.3). Tag như `chicago house` hay `afrobeat` chỉ gắn 2–3 nghệ sĩ nhưng đúng là những nghệ sĩ cùng gu.
-
-**Vì sao 2, không phải 1 hay 3:**
-- Từ 1 lên 2 bỏ 402 tag và 402 cạnh (2,6% cạnh) mà mất 0,3 điểm phần trăm phủ nghệ sĩ và không mất phủ cặp train; tag bậc 1 chỉ có một láng giềng nên không tạo đường mới giữa hai nghệ sĩ nào: dù có đường tag–B–C qua `similar_to`, tag đó là ngõ cụt: nó nhận được thông tin của C (qua B, từ tầng 2) nhưng chỉ có một đường ra là B, nên mọi thứ nó nhận đều quay về B, mà B đã nhận trực tiếp thông tin của C qua `similar_to`. Thứ mới duy nhất là một tham số khởi đầu riêng mà chỉ B dùng; ngoài ra tag làm tăng bậc của B (phần B truyền đi bị chia nhỏ hơn). Đây là lập luận từ kiến trúc kiểu LightGCN, chưa đo bằng Recall/NDCG; thước đo hệ số tín hiệu cũng không có cặp nào để đo cho tag bậc 1.
-- Nâng lên 3 hoặc hơn chỉ làm hệ số cộng dồn giảm (2,54 → 2,48 → 2,46 → 2,37) vì bỏ bớt tag hiếm có hệ số cao nhất, và độ phủ giảm thêm; không đem lại gì.
+**Số liệu** (bản eval, `top-tags` 5, `max-degree-frac` 0,10): bỏ tag bậc 1 là bỏ 402 tag và 402 cạnh (2,6% cạnh tag), phủ nghệ sĩ từ 95,9% xuống 95,6%, phủ cặp train không đổi (97,1%), hệ số tín hiệu 2,59 → 2,54 (trong sai số ± 0,06). Không nâng quy tắc lên "bỏ tag bậc dưới 3": tag bậc 2 (107 tag, 214 cạnh) và bậc 3–4 (105 tag, 359 cạnh) có hệ số 4,51 và 4,79, cao nhất mọi nhóm (bảng 2 mục 4.3); tag như `chicago house` hay `afrobeat` chỉ gắn 2–3 nghệ sĩ nhưng đúng là những nghệ sĩ cùng gu.
 
 Ghi chú chất lượng (không phải ngưỡng): nhóm tag hiếm có lẫn tag nhiễu, như tên người (`nick cave`, `mike patton`, `queen`), tag không phải thể loại (`kickasstic`, `sexy`, `grey's anatomy`, `all`, `home collection`), và cách viết số ít/số nhiều chưa gộp (`female vocalist` 2 nghệ sĩ so với `female vocalists` 764). Nhóm này nhỏ, không đáng đổi ngưỡng; nếu muốn dọn, mở rộng `is_personal_tag` / `tag_key` trong `scripts/common/text_norm.py`.
 
 ### 4.6 `--common-degree-frac` = 0,01 và `--broad-degree-frac` = 0,05 (ba lớp)
 
-**Thứ tự chốt: tham số này là cái năm và sáu.** Đã chốt trước đó: toàn bộ ngưỡng lọc tag: `--min-tag-count` = 10, `--max-degree-frac` = 0,10, `--top-tags` = 5, `--min-tag-degree` = 2. Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: không có; hai ngưỡng này được đo cùng nhau, cặp nào đang xét thì nằm trong bảng.
+**Thứ tự chốt: tham số này là cái bốn và năm.** Đã chốt trước đó: toàn bộ ngưỡng lọc tag: `--min-tag-count` = 10, `--max-degree-frac` = 0,10, `--top-tags` = 5 (và tag bậc 1 đã bị bỏ theo quy tắc cố định). Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: không có; hai ngưỡng này được đo cùng nhau, cặp nào đang xét thì nằm trong bảng.
 
 **Định nghĩa:** hai tỉ lệ dùng để *phân loại* tag đã sống sót, không bỏ thêm tag nào (mục 4.1, bước 3).
 
@@ -375,22 +357,9 @@ Vậy nên 0,5% / 3% là một **ứng viên hợp lệ**, chưa bị loại b�
 
 **Phương án dự phòng nếu không muốn thêm quan hệ:** chạy với `--broad-degree-frac 0` (tắt lớp `broad`) và `--common-degree-frac 0,02` (vẫn 4 quan hệ): `specific` 6.186 cạnh (3,38), `common` 8.725 cạnh (1,96). Kém hơn một chút vì lớp `common` trộn tag mạnh và yếu.
 
-### 4.7 Các bộ ngưỡng đã thử (bảng gốc của lần phân tích 2026-11-02, chỉ để tham khảo)
+### 4.7 Dữ liệu nền về tag nghệ sĩ
 
-"Phủ" là tỉ lệ nghệ sĩ có ít nhất một cạnh tag. Hai lớp `common`/`specific` theo thiết kế cũ; bản eval.
-
-| `min-tag-count` / `top-tags` / `min-tag-degree` / `max-degree-frac` / `common-degree-frac` | Số tag | Số cạnh (trong đó common) | Phủ |
-|---|---|---|---|
-| 10 / 5 / 2 / 0,10 / 0,01 (mặc định tạm cũ; trùng D31 trừ lớp `broad` và danh sách tag cá nhân) | 525 | 14.937 (10.424) | 95,6% |
-| 10 / 5 / 2 / 0,05 / 0,01 | 513 | 11.148 (6.635) | 88,6% |
-| 10 / 5 / 3 / 0,10 / 0,01 | 423 | 14.733 (10.424) | 95,4% |
-| 10 / 5 / 5 / 0,10 / 0,02 | 318 | 14.373 (8.723) | 95,4% |
-| 20 / 5 / 3 / 0,10 / 0,02 | 376 | 12.522 (6.795) | 94,3% |
-| 20 / 5 / 3 / 0,05 / 0,02 | 367 | 9.858 (4.131) | 87,9% |
-| 30 / 5 / 3 / 0,05 / 0,02 | 318 | 9.351 (3.730) | 89,1% |
-| 10 / 8 / 3 / 0,05 / 0,02 (và 10 / 10: giống hệt) | 425 | 11.273 (5.024) | 88,9% |
-
-Các số này khớp với phân tích mới; chỉ phần diễn giải ban đầu cần sửa (mục 2 về `count`, mục 4.3 về `jazz`). Dữ liệu tag nghệ sĩ: 6.101/6.324 nghệ sĩ crawl được có tag; phân vị bậc tag (sau bước 2): 50% = 2, 75% = 9, 90% = 37, 95% = 110, 99% = 351.
+Dữ liệu tag nghệ sĩ: 6.101/6.324 nghệ sĩ crawl được có tag; phân vị bậc tag (sau bước 2): 50% = 2, 75% = 9, 90% = 37, 95% = 110, 99% = 351.
 
 ## 5. `similar_to` (nghệ sĩ → nghệ sĩ)
 
@@ -400,9 +369,7 @@ Nguồn: `artist.getSimilar` ở giai đoạn 5. Với mỗi nghệ sĩ A trong 
 
 1. **Đổi tên thành mã.** Tìm B ứng với `artist_id` nào của ta: thử MBID trước, không có thì thử tên đã chuẩn hóa (nếu nhiều nghệ sĩ cùng tên chuẩn hóa thì chọn người có nhiều lượt nghe nhất). Không tìm thấy thì bỏ ứng viên.
 2. **Chỉ giữ cặp có cả hai đầu trong KG** (A khác B). Nếu không, ta phải tạo nút nghệ sĩ B "mồ côi" (không có bài, không có tag, không nối tới `.inter`) làm KG lớn thêm mà chỉ thêm nhiễu. "Trong KG" tính theo từng bản: eval gồm nghệ sĩ của catalog `T` và cold-item, full gồm nghệ sĩ của catalog `F` và cold-item.
-3. **Lọc theo điểm** (`--similar-min-match`): chỉ giữ cặp có `match` ≥ ngưỡng.
-4. **Giữ top-k** (`--similar-top-k`): với mỗi A, trong các láng giềng còn lại chỉ giữ k người có `match` cao nhất. Vì bước 2 và 3 làm trước nên đó là k người mạnh nhất *trong số hợp lệ*, không phải k người đầu của danh sách 50.
-5. **Chặn nút trung tâm** (`--similar-max-in-frac`): đếm số cạnh `similar_to` đi *vào* mỗi nghệ sĩ B; nếu lớn hơn ngưỡng × tổng số nghệ sĩ trong KG thì bỏ toàn bộ cạnh trỏ vào B.
+3. **Giữ top-k** (`--similar-top-k`): với mỗi A, trong các láng giềng còn lại chỉ giữ k người có `match` cao nhất. Vì bước 2 làm trước nên đó là k người mạnh nhất *trong số hợp lệ*, không phải k người đầu của danh sách 50.
 
 Cạnh chỉ ghi một chiều (A → B); LightKG tự thêm chiều ngược. Thống kê từng bước nằm trong `reports/stage6_kg.json`, mục `similar_to`.
 
@@ -411,11 +378,11 @@ Cạnh chỉ ghi một chiều (A → B); LightKG tự thêm chiều ngược. T
 - 4.859/4.972 nghệ sĩ có danh sách tương tự (trung vị 50 ứng viên).
 - Trong 242.591 ứng viên, 88,8% khớp được một nghệ sĩ đã biết, nhưng chỉ **50,3% (122.041) có cả hai đầu trong KG bản eval**; phần còn lại là nghệ sĩ mà 992 user chưa nghe.
 - Trung vị 25 ứng viên hợp lệ mỗi nghệ sĩ; 3,7% nghệ sĩ không có ứng viên nào.
-- `match` của ứng viên hợp lệ: trung vị 0,41; 86% ≥ 0,2.
+- `match` của ứng viên hợp lệ: trung vị 0,41.
 
 ### 5.3 `--similar-top-k` = 5
 
-**Thứ tự chốt: tham số này là cái bảy.** Đã chốt trước đó: toàn bộ ngưỡng tag (4.2–4.6). Các tham số chưa chốt đều ở trạng thái **tắt** khi đo: `--similar-min-match` = 0 (không lọc điểm), `--similar-max-in-frac` = không chặn. Cách đo và hệ số tín hiệu: xem mục 3 (cặp có cạnh là A → B; cặp đối chứng là A với B' cùng nhóm độ nổi tiếng với B và B' không nằm trong danh sách ứng viên giống A); đo bằng `experiments/threshold_sweep.py --stage simk/simmm/simin` (E3).
+**Thứ tự chốt: tham số này là cái sáu.** Đã chốt trước đó: toàn bộ ngưỡng tag (4.2–4.6). Cách đo và hệ số tín hiệu: xem mục 3 (cặp có cạnh là A → B; cặp đối chứng là A với B' cùng nhóm độ nổi tiếng với B và B' không nằm trong danh sách ứng viên giống A); đo bằng `experiments/threshold_sweep.py --stage simk` (E3).
 
 Bản eval, hai đầu trong KG:
 
@@ -432,42 +399,9 @@ Hệ số theo hạng của ứng viên (khoảng loại trừ nhau): hạng 1: 
 
 **Vì sao 5:** số cạnh gần gấp đôi mỗi khi tăng k nhưng độ phủ gần như không đổi từ k = 3 (97,8% → 98,3% nghệ sĩ), nên tăng k chỉ làm KG dày hơn mà không phủ thêm; hệ số cộng dồn giảm đều (4,19 → 2,93). Chất lượng cạnh giảm chậm theo hạng (hạng 6–10 vẫn 3,2, cao hơn mọi lớp tag trừ `specific`), nên `k = 10` không phải lựa chọn tồi. **Dữ liệu không phân biệt rõ k = 3, 5 và 10**; chọn 5 là phán đoán (KG gọn, D19; trung bình 4,7 cạnh mỗi nghệ sĩ). Nếu mô hình KG không hơn LightGCN thì `k = 10` là thay đổi đầu tiên đáng thử (chạy lại giai đoạn 6 mất 15 giây).
 
+**Không có nút trung tâm nên không chặn bậc vào.** Ở k = 5, bậc vào lớn nhất là 52 (1,05% số nghệ sĩ), phân vị 99% là 19; bậc vào này nhỏ hơn bậc của nhiều tag `specific`/`common` đang giữ. Với k = 20 bậc vào lớn nhất đã lên 106 (~2%), nên nếu đổi k hoặc crawl thêm, xem `in_degree_pct` và `top_in_degree` trong `reports/stage6_kg.json`. Các nút có bậc vào cao nhất *không phải nghệ sĩ nổi tiếng* mà là nghệ sĩ ít người nghe (`The Funky Lowlives` 10 user, `Les Gammas` 16 user, `Slow Train Soul` 32 user…); chưa tìm hiểu nguyên nhân.
+
 Trùng lặp với tag (số của lần phân tích 2026-11-02, không phải hệ số tín hiệu): 87,5% cạnh `similar_to` nối hai nghệ sĩ có chung ít nhất một tag đang giữ, 73% nếu chỉ tính tag `specific` + `common`, và chỉ 32,7% chung một tag `specific`. Tức `similar_to` phần lớn nhất quán với tag, nhưng vẫn mang thêm thông tin ở ~1/8 cạnh không có tag chung.
-
-### 5.4 `--similar-min-match` = 0,2
-
-**Thứ tự chốt: tham số này là cái tám.** Đã chốt trước đó: toàn bộ ngưỡng tag (4.2–4.6), `--similar-top-k` = 5 (5.3). Các tham số chưa chốt đều ở trạng thái **tắt** khi đo: `--similar-max-in-frac` = không chặn. Cách đo và hệ số tín hiệu: xem mục 3 (cặp có cạnh là A → B; cặp đối chứng là A với B' cùng nhóm độ nổi tiếng với B và B' không nằm trong danh sách ứng viên giống A); đo bằng `experiments/threshold_sweep.py --stage simk/simmm/simin` (E3).
-
-Hệ số theo `match` của ứng viên (khoảng loại trừ nhau, tất cả ứng viên hợp lệ): < 0,1: 2,45 (3.014 cặp); 0,1–0,2: 2,38 (13.507); 0,2–0,3: 2,63 (19.126); 0,3–0,5: 2,81 (46.199); 0,5–0,75: 3,07 (29.681); ≥ 0,75: 3,67 (10.432).
-
-| `min-match` (k = 5) | Số cạnh | Nghệ sĩ chạm tới | Cặp train chạm tới | Hệ số tín hiệu |
-|---|---|---|---|---|
-| 0,0 | 23.371 | 98,0% | 99,6% | 3,70 ± 0,02 |
-| 0,1 | 23.126 | 97,7% | 99,6% | 3,69 ± 0,12 |
-| **0,2** | **22.455** | **97,2%** | **99,4%** | **3,70 ± 0,12** |
-| 0,3 | 21.001 | 96,2% | 99,0% | 3,74 ± 0,08 |
-| 0,5 | 16.838 | 93,0% | 97,3% | 3,84 ± 0,06 |
-
-**Vì sao 0,2** (quy tắc: bỏ các khoảng `match` có hệ số thấp nhất, chừng nào chưa mất độ phủ đáng kể): hai khoảng dưới 0,2 có hệ số ~2,4, thấp hơn rõ so với 2,6 trở lên; bỏ chúng chỉ mất 916 cạnh (3,9%) và 0,8 điểm phần trăm phủ nghệ sĩ, hệ số cộng dồn không đổi (3,70). Từ 0,3 trở lên mất thêm độ phủ (96,2% rồi 93,0%) mà hệ số chỉ tăng 0,04–0,14, trong sai số. *Hạng* của ứng viên cho biết chất lượng tốt hơn *`match`*, nên đừng tốn công tinh chỉnh tham số này.
-
-### 5.5 `--similar-max-in-frac` = 0,02 (tách khỏi `--max-degree-frac`)
-
-**Thứ tự chốt: tham số này là cái chín.** Đã chốt trước đó: toàn bộ ngưỡng tag (4.2–4.6), `--similar-top-k` = 5 (5.3), `--similar-min-match` = 0,2 (5.4). Không còn tham số nào chưa chốt. Đo bằng `experiments/threshold_sweep.py --stage simin` (E3).
-
-Trước D31 script dùng chung một giá trị `--max-degree-frac` cho cả tag và `similar_to`. Hai việc này khác bản chất nên đã tách thành tham số riêng `--similar-max-in-frac` (`0` để tắt). `reports/stage6_kg.json` ghi thêm ngưỡng chặn, số cạnh/nút bị chặn, phân vị bậc vào (`in_degree_pct`) và 10 nghệ sĩ có bậc vào cao nhất (`top_in_degree`) để theo dõi.
-
-Bản eval, k = 5, `min-match` 0,2: bậc vào lớn nhất là **52 (1,05% số nghệ sĩ)**, phân vị 99% là 19, 15,6% nghệ sĩ không có cạnh vào. Vì chỉ giữ nghệ sĩ có trong KG nên không có "siêu nút" nào.
-
-| Ngưỡng chặn (× số nghệ sĩ) | Cạnh bị chặn | Nút bị chặn |
-|---|---|---|
-| 0,10 (cũ, = 497) | 0 | 0 |
-| 0,05, 0,03, 0,02 | 0 | 0 |
-| 0,01 (= 50) | 52 | 1 |
-| 0,005 (= 25) | 472 | 14 |
-
-Các nút có bậc vào cao nhất *không phải nghệ sĩ nổi tiếng* mà là nghệ sĩ ít người nghe (`The Funky Lowlives` 10 user, `Les Gammas` 16 user, `Slow Train Soul` 32 user…); chưa tìm hiểu nguyên nhân.
-
-**Vì sao 0,02 (không tắt hẳn, cũng không hạ xuống 1%):** chỉ một ngưỡng quanh 1% mới bắt đầu chặn gì đó, và chặn nút nghệ sĩ ít nghe không có lý do gì để làm: rủi ro mà ngưỡng này nhắm tới (D14) là nút nối với rất nhiều nơi làm nhiễu lan truyền kiểu LightGCN, còn bậc vào 52 nhỏ hơn bậc của nhiều tag `specific`/`common` đang giữ. Đặt 0,02 để không đổi số cạnh hiện tại, nhưng vẫn là lưới an toàn nếu sau này crawl thêm hoặc đổi `k`/`min-match` làm xuất hiện nút có bậc vào lớn bất thường (với k = 20 bậc vào lớn nhất đã lên 100, tức ~2%). Đề xuất cũ "hạ xuống 2–3%" cũng chặn 0 cạnh nên vô nghĩa nếu giữ chung với tag.
 
 ## 6. Độ phủ tổng hợp (bản eval, cấu hình chốt)
 
@@ -476,9 +410,11 @@ Các nút có bậc vào cao nhất *không phải nghệ sĩ nổi tiếng* mà
 | Nguồn thông tin | Nghệ sĩ | Bài của KG | Cặp train | Bài cold-item |
 |---|---|---|---|---|
 | Chỉ tag | 95,6% | 97,2% | 97,1% | 97,2% |
-| Chỉ `similar_to` (k = 5) | 97,2% | 99,3% | 99,4% | 99,1% |
+| Chỉ `similar_to` (k = 5) | 98,0% | 99,3% | 99,6% | 99,1% |
 | **Tag hoặc `similar_to`** | **98,8%** | **99,7%** | **99,8%** | **99,4%** |
 | Không có cạnh nào ngoài `performed_by` | 1,2% | 0,3% | 0,2% | 0,6% |
+
+*Dòng `similar_to`: phủ nghệ sĩ và phủ cặp train lấy từ bảng k = 5 ở mục 5.3; các cột bài, cold-item và dòng "Tag hoặc `similar_to`" là số của lần phân tích trước (có lọc thêm cạnh có điểm giống nhau thấp, nay đã bỏ), chênh lệch dự kiến nhỏ, sẽ cập nhật khi dựng lại KG.*
 
 Mọi bài (cả cold-item) gần như đều có thêm cạnh ngoài `performed_by` qua nghệ sĩ của nó. Mọi biến thể thử đều cho ≥ 99,6% bài có cạnh, nên **độ phủ không phải ràng buộc khi chọn ngưỡng; tín hiệu và độ gọn mới là**.
 
@@ -498,11 +434,11 @@ Không phải siêu tham số của giai đoạn 6, nhưng quyết định catal
 
 ## 8. Trạng thái code, việc còn lại và giới hạn
 
-**Code đã cập nhật theo D31 (2026-11-04).** `scripts/common/config.py`: `KG_MIN_TAG_COUNT = 10`, `KG_MAX_TAG_DEGREE_FRAC = 0.10`, `KG_TOP_TAGS = 5`, `KG_MIN_TAG_DEGREE = 2`, `KG_COMMON_TAG_DEGREE_FRAC = 0.01`, `KG_BROAD_TAG_DEGREE_FRAC = 0.05`, `KG_SIMILAR_TOP_K = 5`, `KG_SIMILAR_MIN_MATCH = 0.2`, `KG_SIMILAR_MAX_IN_FRAC = 0.02`. `scripts/06_build_kg.py` có lớp `artist_tag_broad` (`--broad-degree-frac`, `0` để tắt) và tham số riêng `--similar-max-in-frac` (`0` để tắt); report có thêm `kept_broad` và thống kê bậc vào của `similar_to`. Đã sửa theo: `DECISION_LOG.md` (D14, D18, D20, D31), `stage_6.md` (mục ngưỡng nay chỉ tóm tắt và trỏ về file này), `docs/kg/KG.md`, `KG.svg` (5 quan hệ). `07_export_recbole.py` không nhắc tên quan hệ nên không phải sửa.
+**Code đã cập nhật theo D31 (2026-11-04), rồi rút gọn tham số cùng ngày.** `scripts/common/config.py`: `KG_MIN_TAG_COUNT = 10`, `KG_MAX_TAG_DEGREE_FRAC = 0.10`, `KG_TOP_TAGS = 5`, `KG_COMMON_TAG_DEGREE_FRAC = 0.01`, `KG_BROAD_TAG_DEGREE_FRAC = 0.05`, `KG_SIMILAR_TOP_K = 5`, cộng hằng cố định `KG_MIN_TAG_DEGREE = 2` (mục 4.5). `scripts/06_build_kg.py` có lớp `artist_tag_broad` (`--broad-degree-frac`, `0` để tắt); report có thêm `kept_broad` và thống kê bậc vào của `similar_to`. Đã sửa theo: `DECISION_LOG.md` (D14, D18, D20, D31), `stage_6.md` (mục ngưỡng nay chỉ tóm tắt và trỏ về file này), `docs/kg/KG.md`, `KG.svg` (5 quan hệ). `07_export_recbole.py` không nhắc tên quan hệ nên không phải sửa.
 
-**Còn lại:** dựng lại KG (giai đoạn 6, rồi 7) trên máy có cache crawl và ghi số liệu KG kết quả vào mục 1. Kỳ vọng bản eval: 14.911 cạnh tag (4.485 `specific` / 6.636 `common` / 3.790 `broad`), khoảng 22.455 cạnh `similar_to`, 0 cạnh bị chặn. `reports/stage6_kg.json` trong repo vẫn là lần chạy với mặc định tạm cũ.
+**Còn lại:** dựng lại KG (giai đoạn 6, rồi 7) trên máy có cache crawl và ghi số liệu KG kết quả vào mục 1. Kỳ vọng bản eval: 14.911 cạnh tag (4.485 `specific` / 6.636 `common` / 3.790 `broad`), khoảng 23.371 cạnh `similar_to` (k = 5, mục 5.3). `reports/stage6_kg.json` trong repo vẫn là lần chạy với cấu hình cũ.
 
-**Để phiên mô hình quyết (đừng chốt bằng phân tích này).** Các núm đáng thử khi có LightKG chạy được, mỗi lần dựng lại KG 15 giây, và luật quyết nằm ở `docs/EXPERIMENTS.md` (A0–A6): số lớp tag (1 / 2 / 3), ranh giới ba lớp (mặc định 1% / 5%, ứng viên 0,5% / 3%), tag bậc cao (giữ riêng / gộp / bỏ / cap 0,13), `similar-top-k` 3 / 5 / 10, `top-tags` 3 / 5 / 8. Hệ số tín hiệu không phân biệt được các mốc này (xem mục 0 của file đó); `min-tag-count`, `min-tag-degree`, `similar-min-match`, `similar-max-in-frac` đóng băng.
+**Để phiên mô hình quyết (đừng chốt bằng phân tích này).** Các núm đáng thử khi có LightKG chạy được, mỗi lần dựng lại KG 15 giây, và luật quyết nằm ở `docs/EXPERIMENTS.md` (A0–A7): số lớp tag (1 / 2 / 3), ranh giới ba lớp (mặc định 1% / 5%, ứng viên 0,5% / 3%), tag bậc cao (giữ riêng / gộp / bỏ / cap 0,13), `similar-top-k` 3 / 5 / 10, `top-tags` 3 / 5 / 8, và có thể bỏ `min-tag-count` (A7). Hệ số tín hiệu không phân biệt được các mốc này (xem mục 0 của file đó).
 
 **Giới hạn của phân tích:**
 - Hệ số tín hiệu đo độ giống gu giữa hai nghệ sĩ, không đo trực tiếp độ tăng Recall/NDCG của mô hình. Tín hiệu mạnh hơn thường có ích hơn nhưng không bảo đảm.

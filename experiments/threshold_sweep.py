@@ -10,18 +10,15 @@ parameter while the others stay at the values already fixed (the ``--min-count/-
 
 Defaults are the NEUTRAL ("filter off") value of every parameter, so a stage only sees the parameters fixed
 before it: pass the already fixed values explicitly (``--min-count 5 --max-frac 0.10 ...``).
-Neutral values: min-count 0, top 10 (= Last.fm maximum), min-deg 1, max-frac 1.0, sim-k 50, sim-min-match 0.0.
+Neutral values: min-count 0, top 10 (= Last.fm maximum), min-deg 1 (tags with one artist are kept while measuring), max-frac 1.0, sim-k 50.
 
 Stages (``--stage``)
 --------------------
 count    sweep ``--min-tag-count`` (cumulative)
 cap      sweep ``--max-degree-frac`` (cumulative) + signal factor by tag-degree bin (no cap, exclusive bins)
 top      sweep ``--top-tags`` (cumulative, "keep top N")
-mindeg   sweep ``--min-tag-degree`` (cumulative)
 classes  compare ways of splitting surviving tags into relation classes (common/broad boundaries), per-class factor
 simk     ``--similar-top-k`` sweep + factor by candidate rank
-simmm    ``--similar-min-match`` sweep + factor by match bin (needs ``--sim-k``)
-simin    ``--similar-max-in-frac`` sweep (needs ``--sim-k`` and ``--sim-min-match``)
 
 Signal factor, method (b) (TRAIN split of the eval variant only -> no leakage)
 -----------------------------------------------------------------------------
@@ -226,17 +223,6 @@ def stage_top(ctx: Ctx, a) -> dict:
     return {"sweep": out}
 
 
-def stage_mindeg(ctx: Ctx, a) -> dict:
-    """Sweep min_tag_degree (cumulative)."""
-    out = []
-    print("\n### min_tag_degree sweep\n| min_deg | " + HEAD)
-    for md in (1, 2, 3, 5, 10):
-        r = tag_row(ctx, build_tags(ctx, a.min_count, a.top, md, a.max_frac, None, None))
-        out.append({"min_deg": md, **r})
-        print(f"| {md} | {fmt(r)} |")
-    return {"sweep": out}
-
-
 def stage_classes(ctx: Ctx, a) -> dict:
     """Compare class boundaries; report edges / tags / factor of every class."""
     out = []
@@ -281,11 +267,9 @@ def load_similar(ctx: Ctx) -> dict[int, list[tuple[float, int]]]:
     return sim
 
 
-def sim_edges(sim: dict, k: int, min_match: float, max_in_frac: float, n_art: int) -> list[tuple[int, int]]:
-    """Apply min-match, top-k and in-degree cap exactly like ``06_build_kg.py``."""
-    picked = [(a, b) for a, lst in sim.items() for m, b in [x for x in lst if x[0] >= min_match][:k]]
-    indeg = Counter(b for _, b in picked)
-    return [(a, b) for a, b in picked if indeg[b] <= max_in_frac * n_art]
+def sim_edges(sim: dict, k: int) -> list[tuple[int, int]]:
+    """Top-k valid candidates per artist, exactly like ``06_build_kg.py``."""
+    return [(a, b) for a, lst in sim.items() for m, b in lst[:k]]
 
 
 def sim_factor(ctx: Ctx, sim: dict, pairs: list[tuple[int, int]]) -> tuple[float, float, int]:
@@ -307,18 +291,18 @@ def _cov(ctx: Ctx, e: list, n_art: int) -> tuple[float, float]:
 
 
 def stage_simk(ctx: Ctx, a) -> dict:
-    """similar_to: factor by candidate rank (exclusive) and top-k sweep (cumulative); min_match fixed by ``--sim-min-match``."""
+    """similar_to: factor by candidate rank (exclusive) and top-k sweep (cumulative)."""
     sim, n_art = _sim_setup(ctx)
     out: dict = {"rank": [], "topk": []}
-    print("\n### factor by candidate rank (valid candidates, match >= min_match, exclusive)\n| rank | pairs | factor (b) |\n|---|---|---|")
+    print("\n### factor by candidate rank (valid candidates, exclusive)\n| rank | pairs | factor (b) |\n|---|---|---|")
     for lo, hi in [(1, 1), (2, 2), (3, 3), (4, 5), (6, 10), (11, 20), (21, 50)]:
-        pairs = [(x, b) for x, lst in sim.items() for m, b in [y for y in lst if y[0] >= a.sim_min_match][lo - 1:hi]]
+        pairs = [(x, b) for x, lst in sim.items() for m, b in lst[lo - 1:hi]]
         f, s_, _ = sim_factor(ctx, sim, pairs)
         out["rank"].append({"rank": f"{lo}-{hi}", "pairs": len(pairs), "factor": f, "std": s_})
         print(f"| {lo}-{hi} | {len(pairs):,} | {f:.2f} ± {s_:.2f} |")
     print("\n### top-k sweep (cumulative)\n| k | edges | artist cov | train-pair cov | max in-degree | factor (b) |\n|---|---|---|---|---|---|")
     for k in (1, 3, 5, 10, 20, 50):
-        e = sim_edges(sim, k, a.sim_min_match, 1.0, n_art)
+        e = sim_edges(sim, k)
         ac, pc = _cov(ctx, e, n_art)
         f, s_, _ = sim_factor(ctx, sim, e)
         mx = max(Counter(b for _, b in e).values())
@@ -327,46 +311,10 @@ def stage_simk(ctx: Ctx, a) -> dict:
     return out
 
 
-def stage_simmm(ctx: Ctx, a) -> dict:
-    """similar_to: factor by match bin (exclusive) and min-match sweep (cumulative) for the fixed ``--sim-k``."""
-    sim, n_art = _sim_setup(ctx)
-    out: dict = {"match_bins": [], "minmatch": []}
-    print("\n### factor by match (exclusive bins, all valid candidates)\n| match | pairs | factor (b) |\n|---|---|---|")
-    for lo, hi in [(0, 0.1), (0.1, 0.2), (0.2, 0.3), (0.3, 0.5), (0.5, 0.75), (0.75, 1.01)]:
-        pairs = [(x, b) for x, lst in sim.items() for m, b in lst if lo <= m < hi]
-        f, s_, _ = sim_factor(ctx, sim, pairs)
-        out["match_bins"].append({"bin": f"{lo}-{hi}", "pairs": len(pairs), "factor": f, "std": s_})
-        print(f"| {lo}-{hi} | {len(pairs):,} | {f:.2f} ± {s_:.2f} |")
-    print(f"\n### min-match sweep (cumulative, k = {a.sim_k})\n| min_match | edges | artist cov | train-pair cov | factor (b) |\n|---|---|---|---|---|")
-    for mm in (0.0, 0.1, 0.2, 0.3, 0.5):
-        e = sim_edges(sim, a.sim_k, mm, 1.0, n_art)
-        ac, pc = _cov(ctx, e, n_art)
-        f, s_, _ = sim_factor(ctx, sim, e)
-        out["minmatch"].append({"min_match": mm, "edges": len(e), "artist_cov": ac, "pair_cov": pc, "factor": f, "std": s_})
-        print(f"| {mm} | {len(e):,} | {ac:.1%} | {pc:.1%} | {f:.2f} ± {s_:.2f} |")
-    return out
-
-
-def stage_simin(ctx: Ctx, a) -> dict:
-    """similar_to: in-degree cap sweep for the fixed ``--sim-k`` and ``--sim-min-match``."""
-    sim, n_art = _sim_setup(ctx)
-    base = sim_edges(sim, a.sim_k, a.sim_min_match, 1.0, n_art)
-    indeg = Counter(b for _, b in base)
-    out: dict = {"indeg": [], "max_indeg": max(indeg.values()), "p99": float(np.percentile(list(indeg.values()), 99))}
-    print(f"\n### in-degree cap sweep (k = {a.sim_k}, min_match = {a.sim_min_match}); {len(base):,} edges\n| cap (x #artists) | edges kept | edges blocked | nodes blocked |\n|---|---|---|---|")
-    for cap in (0.10, 0.05, 0.03, 0.02, 0.01, 0.005):
-        blocked = [b for b, d in indeg.items() if d > cap * n_art]
-        be = sum(indeg[b] for b in blocked)
-        out["indeg"].append({"cap": cap, "edges_blocked": be, "nodes_blocked": len(blocked)})
-        print(f"| {cap} (= {cap * n_art:.0f}) | {len(base) - be:,} | {be} | {len(blocked)} |")
-    print(f"max in-degree {max(indeg.values())} ({max(indeg.values()) / n_art:.2%}); p99 {out['p99']:.0f}")
-    return out
-
-
 def main() -> None:
     """Parse arguments, run the requested stage, save the JSON."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--stage", required=True, choices=["count", "cap", "top", "mindeg", "classes", "simk", "simmm", "simin"])
+    ap.add_argument("--stage", required=True, choices=["count", "cap", "top", "classes", "simk"])
     ap.add_argument("--sample", type=int, default=3000)
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--min-count", type=int, default=0)
@@ -374,12 +322,11 @@ def main() -> None:
     ap.add_argument("--min-deg", type=int, default=1)
     ap.add_argument("--max-frac", type=float, default=1.0)
     ap.add_argument("--sim-k", type=int, default=50)
-    ap.add_argument("--sim-min-match", type=float, default=0.0)
     a = ap.parse_args()
     ctx = Ctx(a.sample, a.repeats)
     print(f"stage {a.stage}; fixed: min_count={a.min_count} top={a.top} min_deg={a.min_deg} max_frac={a.max_frac}; "
           f"artists {len(ctx.inp['artists']):,}, users {ctx.inp['n_users']}, train pairs {ctx.total_pairs:,}")
-    res = {"count": stage_count, "cap": stage_cap, "top": stage_top, "mindeg": stage_mindeg, "classes": stage_classes, "simk": stage_simk, "simmm": stage_simmm, "simin": stage_simin}[a.stage](ctx, a)
+    res = {"count": stage_count, "cap": stage_cap, "top": stage_top, "classes": stage_classes, "simk": stage_simk}[a.stage](ctx, a)
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / f"threshold_sweep_{a.stage}.json").write_text(json.dumps({"args": vars(a), **res}, indent=1))
 

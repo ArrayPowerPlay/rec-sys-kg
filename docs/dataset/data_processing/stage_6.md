@@ -2,7 +2,7 @@
 
 - Script: `scripts/06_build_kg.py`
 - Đầu vào: bộ nhớ đệm giai đoạn 5 (ý nghĩa các cột `kind, key, status, payload, fetched_at` xem `stage_5.md`, mục "Các cột của bảng `cache`"), danh sách crawl giai đoạn 4
-- Tùy chọn (mọi ngưỡng ở dưới): `--top-tags`, `--min-tag-count`, `--min-tag-degree`, `--max-degree-frac`, `--common-degree-frac`, `--broad-degree-frac`, `--similar-top-k`, `--similar-min-match`, `--similar-max-in-frac`, `--cache`
+- Tùy chọn (mọi ngưỡng ở dưới): `--top-tags`, `--min-tag-count`, `--max-degree-frac`, `--common-degree-frac`, `--broad-degree-frac`, `--similar-top-k`, `--cache`
 - Thời gian chạy: ~15 giây. Quyết định liên quan: D7, D13, D14, D16, D18, D20, D29, D30, D31.
 
 ## File đầu ra
@@ -74,18 +74,16 @@ Mã bài trong `.inter` giống hệt mã bài trong KG (`t_<id>`), nên `.link`
 
 **Nguồn duy nhất cho ngưỡng: [`docs/dataset/THRESHOLD.md`](../THRESHOLD.md)** (định nghĩa từng tham số, quy trình chọn tag, cách đo hệ số tín hiệu, bảng số liệu và lý do chọn). Mục này chỉ tóm tắt.
 
-Quy trình (theo đúng thứ tự trong code): bỏ tag cá nhân và gộp cách viết (D29) → mỗi nghệ sĩ giữ tag `count ≥ --min-tag-count`, tối đa `--top-tags` tag → bỏ tag có bậc < `--min-tag-degree` hoặc tỉ lệ bậc > `--max-degree-frac` → chia tag còn lại thành ba lớp quan hệ. Tag bị bỏ không được thay bằng tag khác. "Bậc" của tag là số nghệ sĩ mang tag trong KG; "tỉ lệ bậc" là bậc chia tổng số nghệ sĩ của bản đó.
+Quy trình (theo đúng thứ tự trong code): bỏ tag cá nhân và gộp cách viết (D29) → mỗi nghệ sĩ giữ tag `count ≥ --min-tag-count`, tối đa `--top-tags` tag → bỏ tag chỉ gắn một nghệ sĩ (quy tắc cố định) hoặc có tỉ lệ bậc > `--max-degree-frac` → chia tag còn lại thành ba lớp quan hệ. Tag bị bỏ không được thay bằng tag khác. "Bậc" của tag là số nghệ sĩ mang tag trong KG; "tỉ lệ bậc" là bậc chia tổng số nghệ sĩ của bản đó.
 
 | Tham số | Giá trị (D31) |
 |---|---|
 | `--min-tag-count` | 10 |
 | `--max-degree-frac` | 0,10 |
 | `--top-tags` | 5 |
-| `--min-tag-degree` | 2 |
 | `--common-degree-frac` | 0,01 (dưới: `artist_tag_specific`) |
 | `--broad-degree-frac` | 0,05 (từ đây đến 0,10: `artist_tag_broad`; giữa 0,01 và 0,05: `artist_tag_common`; `0` để tắt lớp `broad`) |
-| `--similar-top-k` / `--similar-min-match` | 5 / 0,2 |
-| `--similar-max-in-frac` | 0,02 (`0` để tắt) |
+| `--similar-top-k` | 5 |
 
 Đổi tham số rồi chạy lại giai đoạn 6 mất khoảng 15 giây, không cần crawl lại. Giá trị mặc định nằm trong `scripts/common/config.py`.
 
@@ -97,11 +95,9 @@ Nguồn: `artist.getSimilar` ở giai đoạn 5. Với mỗi nghệ sĩ A trong 
 
 1. **Đổi tên thành mã.** Last.fm trả về tên (và MBID) của nghệ sĩ B. Script tìm xem B ứng với `artist_id` nào của ta: thử MBID trước, không có thì thử tên đã chuẩn hóa. Nếu không tìm thấy (nghệ sĩ B không hề có trong dữ liệu của ta) thì bỏ ứng viên này.
 2. **Chỉ giữ cặp có cả hai đầu trong KG.** Cạnh `A → B` chỉ được giữ nếu **cả A và B đều là nghệ sĩ của ít nhất một bài đang có trong KG này** (A khác B). Lý do: Last.fm hay gợi ý những nghệ sĩ nổi tiếng mà tập nghe của 992 người dùng không có bài nào của họ. Nếu giữ lại, ta phải tạo ra một nút nghệ sĩ B "mồ côi": không có bài nào nối vào (không có `performed_by`), không có tag, không nối tới bài nào trong `.inter`. Nút đó không đem thông tin gì cho mô hình mà chỉ làm KG lớn hơn và thêm nhiễu. Ví dụ A là nghệ sĩ có trong KG, Last.fm gợi ý B = "Nghệ sĩ nổi tiếng nhưng không ai trong 992 người dùng nghe": cặp này bị bỏ. Chú ý "trong KG" tính theo từng bản: bản eval chỉ tính nghệ sĩ của bài thuộc `T` cộng cold-item, bản full tính nghệ sĩ của bài thuộc `F` cộng cold-item.
-3. **Lọc theo điểm.** Chỉ giữ cặp có `match ≥ --similar-min-match` (mặc định 0,2). Cặp dưới ngưỡng bị coi là giống nhau quá yếu.
-4. **Giữ top-k.** Với mỗi nghệ sĩ A, trong các láng giềng còn lại, chỉ giữ `--similar-top-k` người có `match` cao nhất (mặc định 5). Vì bước 2 và 3 làm trước nên 5 người này là 5 người mạnh nhất **trong số hợp lệ**, không phải 5 người đầu của danh sách 50.
-5. **Chặn nút "trung tâm".** Đếm số cạnh `similar_to` đi **vào** mỗi nghệ sĩ B. Nếu số này lớn hơn `--similar-max-in-frac` × tổng số nghệ sĩ trong KG (mặc định 2%, D31; KG eval có 4.972 nghệ sĩ thì ngưỡng là 99,4) thì **bỏ toàn bộ** cạnh trỏ vào B. Đây là lưới an toàn: với cấu hình hiện tại bậc vào lớn nhất chỉ 52, nên không cạnh nào bị bỏ (THRESHOLD.md 5.5).
+3. **Giữ top-k.** Với mỗi nghệ sĩ A, trong các láng giềng còn lại, chỉ giữ `--similar-top-k` người có `match` cao nhất (mặc định 5). Vì bước 2 làm trước nên 5 người này là 5 người mạnh nhất **trong số hợp lệ**, không phải 5 người đầu của danh sách 50.
 
-Cạnh chỉ ghi **một chiều** (A → B): nếu cần cả chiều ngược lại thì B cũng phải tự có A trong top-k của mình, và LightKG tự thêm cạnh ngược khi huấn luyện. Thống kê từng bước (bao nhiêu cặp giữ lại, ngưỡng chặn, bao nhiêu cặp và nghệ sĩ bị chặn do nút trung tâm, phân vị bậc vào, 10 nghệ sĩ có bậc vào cao nhất, bao nhiêu nghệ sĩ có cạnh) nằm trong `reports/stage6_kg.json`, mục `similar_to`.
+Cạnh chỉ ghi **một chiều** (A → B): nếu cần cả chiều ngược lại thì B cũng phải tự có A trong top-k của mình, và LightKG tự thêm cạnh ngược khi huấn luyện. Thống kê từng bước (bao nhiêu cặp giữ lại, phân vị bậc vào, 10 nghệ sĩ có bậc vào cao nhất, bao nhiêu nghệ sĩ có cạnh) nằm trong `reports/stage6_kg.json`, mục `similar_to`.
 
 ## File phụ
 

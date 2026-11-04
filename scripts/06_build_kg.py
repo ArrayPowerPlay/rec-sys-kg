@@ -12,7 +12,7 @@ Relations (head -> tail)
     artist_tag_specific   artist -> tag               (rare tag, degree frac < --common-degree-frac)
     artist_tag_common     artist -> tag               (tag shared by many artists)
     artist_tag_broad      artist -> tag               (very broad tag, frac >= --broad-degree-frac, up to the cap)
-    similar_to            artist -> artist            (top-k, both ends in the KG)
+    similar_to            artist -> artist            (top-k by match, both ends in the KG)
 
 Entity tokens: ``t_<track_id>``, ``a_<artist_id>``, ``g_<tag_id>``. Users are not entities.
 
@@ -20,8 +20,8 @@ How tags are chosen (all thresholds are CLI options; the defaults were decided i
 docs/dataset/THRESHOLD.md):
  1. drop personal tags ("seen live", "my ...", "5 stars"), merge spelling variants (D29);
  2. keep tags with count >= ``--min-tag-count``, then the ``--top-tags`` strongest per entity;
- 3. per variant: drop tags linked to fewer than ``--min-tag-degree``
-    or more than ``--max-degree-frac`` of the entities (D14); the rest is "specific" below
+ 3. per variant: drop tags linked to fewer than ``KG_MIN_TAG_DEGREE`` (fixed at 2: a tag with one entity is a
+    dead end) or more than ``--max-degree-frac`` of the entities (D14); the rest is "specific" below
     ``--common-degree-frac``, "broad" at or above ``--broad-degree-frac``, else "common" (D18, D31).
 
 Outputs (``data/processed/<name>/``): ``<name>.kg``, ``<name>.link``, ``entities.tsv`` (token, type,
@@ -40,7 +40,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from common.config import (CRAWL_CACHE, EVAL_NAME, FULL_NAME, INTERIM, KG_COMMON_TAG_DEGREE_FRAC, KG_MAX_TAG_DEGREE_FRAC,
-                     KG_MIN_TAG_COUNT, KG_MIN_TAG_DEGREE, KG_SIMILAR_MAX_IN_FRAC, KG_SIMILAR_MIN_MATCH, KG_BROAD_TAG_DEGREE_FRAC,
+                     KG_MIN_TAG_COUNT, KG_MIN_TAG_DEGREE, KG_BROAD_TAG_DEGREE_FRAC,
                      KG_SIMILAR_TOP_K, KG_TOP_TAGS,
                      PROCESSED, REPORTS)
 from common.text_norm import is_personal_tag, normalize_artist, tag_key
@@ -94,7 +94,7 @@ def build_variant(name: str, track_ids: set[int], link_ids: set[int], ctx: dict,
         keep, drop_hi, drop_lo = {}, 0, 0
         for k, d in deg.items():
             frac = d / n_ent
-            if d < args.min_tag_degree:
+            if d < KG_MIN_TAG_DEGREE:
                 verdict, drop_lo = "dropped_low_degree", drop_lo + 1
             elif frac > args.max_degree_frac:
                 verdict, drop_hi = "dropped_high_degree", drop_hi + 1
@@ -118,24 +118,21 @@ def build_variant(name: str, track_ids: set[int], link_ids: set[int], ctx: dict,
             "kept_specific": sum(v == "specific" for v in keep.values()), "kept_broad": sum(v == "broad" for v in keep.values()),
             "dropped_high_degree": drop_hi, "dropped_low_degree": drop_lo}
 
-    # ---- similar_to (artist -> artist), both ends in this KG, capped by in-degree
+    # ---- similar_to (artist -> artist), both ends in this KG, top-k by match
     cand: dict[int, list[tuple[float, int]]] = defaultdict(list)
     for a in artist_ids:
         for sname, smbid, match in ctx["cache"]["artist_similar"].get(a, []):
             b = ctx["artist_by_mbid"].get(smbid) if smbid else None
             b = b if b is not None else ctx["artist_by_name"].get(normalize_artist(sname))
-            if b is not None and b != a and b in artist_ids and match >= args.similar_min_match:
+            if b is not None and b != a and b in artist_ids:
                 cand[a].append((match, b))
     picked = {(a, b) for a, lst in cand.items() for _, b in sorted(set(lst), key=lambda x: (-x[0], x[1]))[: args.similar_top_k]}
     indeg = Counter(b for _, b in picked)
-    cap = args.similar_max_in_frac * len(artist_ids) if args.similar_max_in_frac else float("inf")
-    sim = sorted((a, b) for a, b in picked if indeg[b] <= cap)
+    sim = sorted(picked)
     edges += [(f"a_{a}", "similar_to", f"a_{b}") for a, b in sim]
     ranked = sorted(indeg.values()) or [0]
     pct = lambda q: ranked[min(len(ranked) - 1, int(q * len(ranked)))]
-    stats["similar_to"] = {"candidates_kept_top_k": len(picked), "in_degree_cap": round(cap, 1) if cap != float("inf") else None,
-                           "dropped_hub_target": len(picked) - len(sim),
-                           "dropped_hub_artists": sum(d > cap for d in indeg.values()),
+    stats["similar_to"] = {"candidates_kept_top_k": len(picked),
                            "in_degree_pct": {"p50": pct(0.5), "p90": pct(0.9), "p99": pct(0.99), "max": ranked[-1]},
                            "top_in_degree": [[artists[b]["name"], d] for b, d in indeg.most_common(10)],
                            "artists_with_edge": len({a for a, _ in sim} | {b for _, b in sim})}
@@ -177,13 +174,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cache", type=Path, default=CRAWL_CACHE)
     ap.add_argument("--top-tags", type=int, default=KG_TOP_TAGS)
     ap.add_argument("--min-tag-count", type=int, default=KG_MIN_TAG_COUNT)
-    ap.add_argument("--min-tag-degree", type=int, default=KG_MIN_TAG_DEGREE)
     ap.add_argument("--max-degree-frac", type=float, default=KG_MAX_TAG_DEGREE_FRAC)
     ap.add_argument("--common-degree-frac", type=float, default=KG_COMMON_TAG_DEGREE_FRAC)
     ap.add_argument("--broad-degree-frac", type=float, default=KG_BROAD_TAG_DEGREE_FRAC, help="0 disables the broad class")
     ap.add_argument("--similar-top-k", type=int, default=KG_SIMILAR_TOP_K)
-    ap.add_argument("--similar-min-match", type=float, default=KG_SIMILAR_MIN_MATCH)
-    ap.add_argument("--similar-max-in-frac", type=float, default=KG_SIMILAR_MAX_IN_FRAC, help="0 disables the hub cap")
     args = ap.parse_args(argv)
     if not args.cache.exists() or not (INTERIM / "stage4_crawl_tracks.parquet").exists():
         sys.exit("Need the crawl cache (stage 5) and the crawl list (stage 4).")

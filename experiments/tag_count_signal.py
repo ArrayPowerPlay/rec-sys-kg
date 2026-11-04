@@ -11,7 +11,7 @@ Method (everything uses the TRAIN split of the eval variant only -> no leakage)
 -------------------------------------------------------------------------------
 1. For each threshold t, rebuild the tag part of the eval KG exactly like ``scripts/06_build_kg.py``:
    drop personal tags + merge spellings, keep ``count >= t``, keep the ``top_tags`` strongest per artist,
-   then drop tags with degree < ``min_tag_degree`` or degree / #artists > ``max_degree_frac``.
+   then drop tags with degree < ``KG_MIN_TAG_DEGREE`` (2) or degree / #artists > ``max_degree_frac``.
    The surviving (artist, tag) pairs are the tag edges; two artists are "linked" when they share a tag.
 2. Sample ``--sample`` tag edges (A, g) at random. For each, draw one other artist B that also carries g
    (both A and B passed the threshold, because both are in the graph for t).

@@ -24,7 +24,7 @@ Kết luận: **giữ cấu hình D31 làm mặc định** (đổi mặc định
 - Chọn trên tập **valid**; tập test chỉ chạy **một lần** cho cấu hình cuối cùng.
 - Chỉ số: Recall@K, NDCG@K, MRR (K theo `DECISION_LOG.md`); lấy NDCG@K chính để quyết, các chỉ số khác để kiểm.
 - **Luật hòa (đặt trước khi chạy):** chênh lệch trung bình nhỏ hơn một độ lệch chuẩn giữa các seed thì coi là hòa. Hòa giữa số lớp/số quan hệ khác nhau → chọn **phương án ít quan hệ hơn**; hòa giữa các giá trị ngưỡng của cùng một cấu trúc → **giữ mặc định**.
-- Chạy **tuần tự** theo thứ tự A0 → A2 → A3/A4 → A5/A6, mỗi bước chốt rồi mới sang bước sau; không quét lưới đầy đủ (quét nhiều cấu hình rồi chọn tốt nhất trên valid dễ chọn nhầm do nhiễu).
+- Chạy **tuần tự** theo thứ tự A0 → A2 → A3/A4 → A5/A6 → A7, mỗi bước chốt rồi mới sang bước sau; không quét lưới đầy đủ (quét nhiều cấu hình rồi chọn tốt nhất trên valid dễ chọn nhầm do nhiễu).
 - Mỗi lần dựng lại KG mất khoảng 15 giây (`06_build_kg.py`, rồi `07_export_recbole.py`); chi phí chính là thời gian huấn luyện.
 
 ---
@@ -138,14 +138,28 @@ Kết luận: **giữ cấu hình D31 làm mặc định** (đổi mặc định
 
 ---
 
+## A7. `--min-tag-count`: 10 so với tắt (ứng viên để bỏ tham số)
+
+- **Trạng thái:** chưa làm; ưu tiên thấp, nhưng rẻ và có thể giảm một tham số.
+- **Vì sao:** khi `top-tags` = 5 đã áp dụng, hệ số tín hiệu gần như phẳng (2,5–2,6) với mọi `min-tag-count` từ 1 đến 70, và chênh giữa 5 và 10 chỉ là 14.911 so với 16.046 cạnh (`THRESHOLD.md` 4.2). Tức hai bộ lọc chồng lên nhau và hệ số tín hiệu không cho thấy cần cả hai. Chưa bỏ ngay vì (i) chỉ có bằng chứng từ thước đo thay thế, (ii) bỏ nó cho thêm cạnh tag điểm thấp, nhất là ở nghệ sĩ có ít hơn 5 tag mạnh, và (iii) danh sách tag cá nhân dựa một phần vào ngưỡng này (`THRESHOLD.md` 4.1).
+- **Cấu hình:** 10 (mặc định) so với tắt (`--min-tag-count 0`), cùng `top-tags` 5.
+- **Luật quyết:** nếu tắt không kém hơn mặc định quá một độ lệch chuẩn thì bỏ tham số `--min-tag-count` (và xóa dấu tích trong tài liệu); nếu không thì giữ 10.
+- **Kết quả:** (chưa có)
+- **Kết luận:** (chưa có)
+
+---
+
 ## Số tham số: cái nào đem ra thử, cái nào đóng băng
 
-KG hiện có 9 tham số. Chúng không cùng mức quan trọng; chỉ nên tinh chỉnh những cái có ảnh hưởng đo được, vì mỗi tham số thêm vào là thêm một chỗ để chọn nhầm theo nhiễu và thêm tài liệu phải duy trì.
+Sau khi rút gọn (D32), KG còn 6 tham số, cộng một quy tắc cố định (tag chỉ gắn một nghệ sĩ luôn bị bỏ, `THRESHOLD.md` 4.5). Không phải tham số nào cũng có ảnh hưởng đo được; chỉ nên tinh chỉnh những cái có, vì mỗi tham số thêm vào là thêm một chỗ để chọn nhầm theo nhiễu và thêm tài liệu phải duy trì.
 
 | Nhóm | Tham số | Cách xử lý |
 |---|---|---|
 | **Đem ra thử bằng mô hình** | số lớp và ranh giới tag (`--common-degree-frac`, `--broad-degree-frac`), `--max-degree-frac`, `--similar-top-k`, `--top-tags` | A2–A6 ở trên |
-| **Đóng băng, không tinh chỉnh** | `--min-tag-count` = 10, `--min-tag-degree` = 2 | `min-tag-degree` 2 là quy tắc cấu trúc (tag bậc 1 là ngõ cụt, `THRESHOLD.md` 4.5), chỉ ảnh hưởng 2,6% cạnh |
-| **Gần như không có tác dụng trên dữ liệu hiện tại** | `--similar-min-match` = 0,2 (bỏ 3,9% cạnh, hệ số tín hiệu không đổi), `--similar-max-in-frac` = 0,02 (hiện chặn 0 cạnh) | để nguyên, không thử, không phân tích thêm; có thể bỏ khỏi tài liệu chính |
+| **Ứng viên để bỏ** | `--min-tag-count` | A7 |
 
-Nếu A2 cho thấy một lớp hoặc hai lớp đủ tốt thì số tham số giảm tiếp (bỏ `--broad-degree-frac` và/hoặc `--common-degree-frac`).
+Nếu A2 cho thấy một lớp hoặc hai lớp đủ tốt thì số tham số giảm tiếp (bỏ `--broad-degree-frac` và/hoặc `--common-degree-frac`). Nếu A7 cho thấy tắt `--min-tag-count` không kém thì còn 4 hoặc ít hơn.
+
+## Công cụ kiểm tra cục bộ
+
+`experiments/inspect_tag_classes.py` (E4 trong `experiments/EXPERIMENTS.md`) kiểm các giả định ở mục 0 bằng dữ liệu thật trước khi chạy mô hình: có điểm gãy nào theo bậc tag không, xu hướng có còn khi giữ cố định độ nổi tiếng của nghệ sĩ không, tag nào kéo lệch từng lớp, và bao nhiêu tag đổi lớp giữa bản eval và bản full. Nó **không** thay thế A2–A4 vì không đo Recall/NDCG.
