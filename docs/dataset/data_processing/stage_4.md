@@ -2,7 +2,7 @@
 
 - Script: `scripts/04_crawl_list.py`
 - Đầu vào: kết quả giai đoạn 1–3
-- Tùy chọn: `--cold-min-users` (mặc định 3), `--include-full-cold` (mặc định tắt)
+- Tùy chọn: `--cold-min-users` (mặc định 2), `--include-full-cold` (mặc định tắt)
 - Thời gian chạy: vài giây. Quyết định liên quan: D6, D12, D25, D26.
 
 ## File đầu ra
@@ -21,11 +21,11 @@ Crawl rất chậm (≈ 5–6 giờ), nên chỉ crawl **sau khi đã lọc**, v
 |---|---|---|
 | `T` | Catalog bản eval (K-core trên train) | 64.662 |
 | `F` | Catalog bản full (K-core trên toàn bộ cặp); 16.239 bài không thuộc `T` | 80.901 |
-| `C` | Cold-item (D12): bài **không thuộc `T`**, nghệ sĩ thuộc `T`, và có **≥ 3 người dùng eval** nghe lần đầu sau `t1` | 14.640 |
+| `C` | Cold-item (D12): bài **không thuộc `T`**, nghệ sĩ thuộc `T`, và có **≥ 2 người dùng eval** nghe lần đầu sau `t1` | 14.640 |
 
-Hợp: **88.844 bài, 6.326 nghệ sĩ**. Số lời gọi API = bài × 1 (`track.getTopTags`) + nghệ sĩ × 2 (`artist.getTopTags`, `artist.getSimilar`) = **101.496 lời gọi ≈ 5,6 giờ** ở 5 lời gọi/giây. (D25 ước lượng 101 nghìn lời gọi; chênh lệch nhỏ do chuẩn hóa tên bản đầy đủ.)
+Hợp: **88.844 bài, 6.326 nghệ sĩ**. Từ D30, bước 5 chỉ gọi API cho **nghệ sĩ**: nghệ sĩ × 2 (`artist.getTopTags`, `artist.getSimilar`) = **12.652 lời gọi ≈ 0,7 giờ** ở 5 lời gọi/giây. Danh sách bài vẫn dùng để quyết định bài nào vào KG (catalog và cold-item) nhưng không tốn lời gọi nào. (Con số 101.496 lời gọi ≈ 5,6 giờ của D25 là khi còn crawl tag bài.)
 
-`--include-full-cold` thêm cold-item của bản full (bài ngoài `F`, nghệ sĩ thuộc `F`, ≥ 3 người dùng). Mặc định **tắt** để khớp con số ở D25; hiện chưa chốt có cần không.
+`--include-full-cold` thêm cold-item của bản full (bài ngoài `F`, nghệ sĩ thuộc `F`, ≥ 2 người dùng). Mặc định **tắt** để khớp con số ở D25; hiện chưa chốt có cần không.
 
 ## Các bước
 

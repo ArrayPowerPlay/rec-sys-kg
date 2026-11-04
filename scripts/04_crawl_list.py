@@ -7,14 +7,15 @@ Implements D6, D12, D25, D26. The crawl list is the union of three track sets:
 
 * **T**  the eval catalog (K-core on train, stage 3);
 * **F**  the full catalog (K-core on all pairs, stage 3), needed for the final model (D24);
-* **C**  cold items (D12): tracks outside T whose artist is in T and that >= 3 distinct evaluation
+* **C**  cold items (D12): tracks outside T whose artist is in T and that >= 2 distinct evaluation
   users first heard after t1 (valid/test), so they can get KG edges and be recommended (D26).
 
 Optional ``--include-full-cold`` adds the same rule for the full variant (tracks outside F, artist
-in F, >= 3 users in F); off by default because D25's call count does not include it.
+in F, >= 2 users in F); off by default because D25's call count does not include it.
 
 Priority (crawled first): 0 = T, 1 = F only, 2 = cold only. Names and MBIDs from stage 1 are attached,
-so stage 5 needs nothing else.
+so stage 5 needs nothing else. Since D30 stage 5 calls the API for the artists of this list only; the
+track rows decide which tracks (catalog and cold items) enter the KG, not what is fetched.
 
 Outputs: ``data/interim/stage4_crawl_tracks.parquet``, ``stage4_crawl_artists.parquet``,
 ``reports/stage4_crawl_list.json``.
@@ -79,7 +80,9 @@ def main(argv: list[str] | None = None) -> int:
                       (SELECT count(*) FROM crawl) AS crawl_tracks, (SELECT count(DISTINCT artist_id) FROM crawl) AS crawl_artists""")
     rep["cold_min_users"] = args.cold_min_users
     rep["include_full_cold"] = args.include_full_cold
-    rep["api_calls"] = rep["crawl_tracks"] + 2 * rep["crawl_artists"]  # track tags + (artist tags, artist similar)
+    # D30: only artists are crawled (artist tags + artist similar); the track list still defines the KG
+    # catalog and the cold items, but needs no API calls of its own.
+    rep["api_calls"] = 2 * rep["crawl_artists"]
     rep["hours_at_5_calls_per_s"] = round(rep["api_calls"] / 5 / 3600, 1)
     rep["tracks_with_mbid_pct"] = round(100 * one(con, "SELECT avg((track_mbid IS NOT NULL)::int) AS x FROM crawl")["x"], 1)
     save_report("stage4_crawl_list", rep)

@@ -32,7 +32,7 @@ MIN_USER_TRACKS = 20  # a user needs >= 20 distinct tracks
 MIN_TRACK_USERS = 10  # a track needs >= 10 distinct users
 
 # --- D12: cold-item tracks worth crawling ---------------------------------------------------
-COLD_MIN_USERS = 3  # heard first after t1 by >= 3 distinct evaluation users
+COLD_MIN_USERS = 2  # heard first after t1 by >= 2 distinct evaluation users
 
 # --- C1: ID resolution ------------------------------------------------------------------------
 MBID_DOMINANCE = 0.8  # name -> MBID only if the top MBID covers >= 80% of that name's MBID rows

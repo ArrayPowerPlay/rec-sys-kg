@@ -3,8 +3,11 @@
 
 Purpose
 -------
-Implements D6, D17, D20, D25. For every artist: ``artist.getTopTags`` and ``artist.getSimilar``;
-for every track: ``track.getTopTags``. Nothing else is crawled (no MusicBrainz, no albums, D20).
+Implements D6, D17, D20, D25, D30. For every artist: ``artist.getTopTags`` and ``artist.getSimilar``.
+Track tags (``track.getTopTags``) are **not** crawled by default any more (D30: the KG has no track-tag
+relations, tracks and cold items get their information through their artist); the ``track_tags`` kind is
+kept only for experiments and must be requested with ``--kinds``. Nothing else is crawled (no MusicBrainz,
+no albums, D20).
 
 * The API key comes from the environment variable ``LASTFM_API_KEY``, or from a git-ignored ``.env``
   file at the repo root (loaded with python-dotenv; never stored in the repo).
@@ -45,6 +48,7 @@ API_URL = "https://ws.audioscrobbler.com/2.0/"
 FATAL_CODES = {2, 3, 4, 5, 9, 10, 13, 26}  # bad key / method: retrying cannot help
 NOT_FOUND_CODES = {6, 7}
 KINDS = ("artist_tags", "artist_similar", "track_tags")
+DEFAULT_KINDS = ("artist_tags", "artist_similar")  # D30: track tags are not used by the KG, so not crawled
 
 
 class FatalApiError(RuntimeError):
@@ -208,7 +212,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rps", type=float, default=4.5, help="max calls per second in total (Last.fm allows ~5)")
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--kinds", nargs="+", choices=KINDS, default=list(KINDS))
+    ap.add_argument("--kinds", nargs="+", choices=KINDS, default=list(DEFAULT_KINDS),
+                    help="what to crawl; default is the artist kinds only (D30: no track tags)")
     ap.add_argument("--limit", type=int, default=0, help="stop after this many calls (0 = all); for testing")
     ap.add_argument("--similar-limit", type=int, default=50, help="candidates requested from artist.getSimilar")
     ap.add_argument("--refetch-empty", action="store_true",

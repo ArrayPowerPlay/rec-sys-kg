@@ -2,13 +2,13 @@
   "eval_catalog_tracks": 64662,
   "full_catalog_tracks": 80901,
   "full_not_in_eval": 16239,
-  "cold_tracks": 14640,
+  "cold_tracks": 36222,
   "cold_full_tracks": 0,
-  "crawl_tracks": 88844,
+  "crawl_tracks": 106813,
   "crawl_artists": 6326,
-  "cold_min_users": 3,
+  "cold_min_users": 2,
   "include_full_cold": false,
-  "api_calls": 101496,
-  "hours_at_5_calls_per_s": 5.6,
-  "tracks_with_mbid_pct": 98.3
+  "api_calls": 12652,
+  "hours_at_5_calls_per_s": 0.7,
+  "tracks_with_mbid_pct": 97.6
 }

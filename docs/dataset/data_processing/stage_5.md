@@ -13,13 +13,13 @@
 
 ## Mục đích
 
-Lấy thông tin làm cạnh cho KG. Theo D20 chỉ gọi 3 phương thức Last.fm (không MusicBrainz, không album, không `duration`):
+Lấy thông tin làm cạnh cho KG. Theo D20 và D30, mặc định chỉ gọi 2 phương thức Last.fm cho nghệ sĩ (không MusicBrainz, không album, không `duration`, không tag bài). Loại `track_tags` còn trong code nhưng phải bật bằng `--kinds`:
 
 | Loại (`kind`) | Phương thức API | Gọi cho | Số lời gọi |
 |---|---|---|---|
 | `artist_tags` | `artist.getTopTags` | mỗi nghệ sĩ | 6.326 |
 | `artist_similar` | `artist.getSimilar` (`limit=50`) | mỗi nghệ sĩ | 6.326 |
-| `track_tags` | `track.getTopTags` | mỗi bài | 88.844 |
+| `track_tags` (tắt mặc định, D30) | `track.getTopTags` | mỗi bài | 88.844 nếu bật |
 
 ## Cách hoạt động
 
