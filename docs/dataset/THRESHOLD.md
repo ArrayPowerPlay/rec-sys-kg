@@ -13,7 +13,7 @@ Quyết định liên quan: D14, D16, D18, D20, D29, D30, D31 (DECISION_LOG).
 | Tham số | Ý nghĩa | Giá trị chốt | Vì sao (một dòng) | Chi tiết |
 |---|---|---|---|---|
 | 1. `--min-tag-count` | Last.fm chấm mỗi tag của một nghệ sĩ từ 0 đến 100 (tag số một luôn là 100). Tag có điểm thấp hơn ngưỡng coi là nhiễu và bỏ. Ví dụ nghệ sĩ có `rock` (87) và `chill` (4): `chill` bị bỏ | **10** | Khi chưa có bộ lọc nào khác, hệ số tăng theo ngưỡng rồi bão hòa từ 10 (2,22 ở 10 so với 2,05 không lọc; 2,22–2,26 ở 10–30) và độ phủ không đổi; ngưỡng 10 bỏ 51% cạnh, đều là cạnh yếu nhất | 4.2 |
-| 2. `--max-degree-frac` | Tag gắn với nhiều hơn chừng này phần số nghệ sĩ thì bỏ, vì quá chung chung. Ví dụ KG có 5.000 nghệ sĩ, ngưỡng 0,10: tag gắn với hơn 500 nghệ sĩ (như `rock`) bị bỏ | **0,10** | Nhóm tag trên 10% nghệ sĩ có hệ số 1,39 (dưới 1,5, gần như ngẫu nhiên); nhóm 5–10% còn 1,73 nên giữ; hạ xuống 0,075 làm phủ cặp train tụt từ 97,4% xuống 94,3% | 4.3 |
+| 2. `--max-degree-frac` | Tag gắn với nhiều hơn chừng này phần số nghệ sĩ thì bỏ, vì quá chung chung. Ví dụ KG có 5.000 nghệ sĩ, ngưỡng 0,10: tag gắn với hơn 500 nghệ sĩ (như `rock`) bị bỏ | **0,10** | So 0,075 / 0,10 / 0,15 thì hệ số tín hiệu như nhau (2,51 / 2,52 / 2,51); 0,075 mất 3,1 điểm phủ cặp train vô ích; 0,15 cho hai bản KG (eval, full) bộ tag khác nhau và kéo thêm tag chạm 22% cặp train; 0,10 nằm giữa một khoảng trống trong phân bố bậc nên cả hai bản bỏ đúng cùng 7 tag. Chưa phân thắng thua với ~0,13, sẽ thử ở `docs/EXPERIMENTS.md` | 4.3 |
 | 3. `--top-tags` | Mỗi nghệ sĩ chỉ giữ tối đa chừng này tag, lấy các tag có điểm cao nhất. Ví dụ nghệ sĩ còn 7 tag sau bước trên thì chỉ giữ 5 tag điểm cao nhất | **5** | Hệ số phẳng (2,5–2,7) với mọi N; từ 5 lên 6 chỉ thêm 2,6% cạnh và từ 6 trở đi độ phủ không đổi; xuống 3 mất 25% cạnh | 4.4 |
 | 4. `--min-tag-degree` | Một tag phải gắn với ít nhất chừng này nghệ sĩ mới được giữ. Tag chỉ gắn một nghệ sĩ thì không nối được ai với ai nên bỏ | **2** | Tag bậc 1 không nối được ai (bỏ 402 tag, 2,6% cạnh); tag bậc 2–4 có hệ số cao nhất (4,5–4,8); nâng lên 3 hoặc hơn chỉ làm hệ số cộng dồn giảm (2,54 → 2,48 → 2,37) | 4.5 |
 | 5. `--common-degree-frac` | Chia các tag còn lại thành hai nhóm: tag gắn với **dưới** chừng này phần nghệ sĩ là *hiếm* (`artist_tag_specific`), từ đó trở lên là *phổ biến vừa* (`artist_tag_common`). Không bỏ thêm tag nào. Cần chia vì mô hình chỉ học một mức quan trọng cho mỗi loại quan hệ | **0,01** | Ranh giới giữa vùng hệ số 3,6 (dưới 1%) và 2,2 (1–5%) | 4.6 |
@@ -198,13 +198,47 @@ Hệ số **giảm đều khi bậc tăng**, không có "vách đá". Bảy tag 
 | `british` | 7,0 | 7,4 | 9,1 |
 | `soul` | 5,2 | 3,1 | 2,4 |
 
-Một tag chiếm 10% nghệ sĩ có thể đã chạm 15–20% số cặp train. Không đổi cách đo bậc (giữ đơn giản, D19), nhưng đây là lý do không nên nới cap quá 0,10.
+Một tag chiếm 10% nghệ sĩ có thể đã chạm 15–20% số cặp train. Không đổi cách đo bậc (giữ đơn giản, D19), nhưng đây là lý do phải cẩn thận khi nới cap.
 
-**Vì sao 0,10** (quy tắc: cap nằm ở chỗ nhóm bậc có hệ số tụt xuống dưới 1,5, tức gần như không hơn ngẫu nhiên):
-- Tag bậc trên 10% có hệ số 1,39 (< 1,5) nên bỏ; tag 5–10% còn 1,73 nên *giữ* và tách lớp riêng (4.6) thay vì bỏ.
-- Phủ cặp train có một "vách" dưới 0,10: 0,075 chỉ phủ 94,3%, 0,05 chỉ 83,0%, trong khi 0,10 phủ 97,4% (không chặn: 98,4%). Nghệ sĩ nổi tiếng thường chỉ mang tag rộng nên mất tag nhiều nhất khi hạ cap. Nhờ `similar_to` mà tổng thể "có tag hoặc có `similar_to`" vẫn cao (mục 6), nên đây là mất *thông tin tag*, không phải mất độ phủ tuyệt đối.
-- Nới lên 0,15 chỉ thêm 585 cạnh (+3,7%, đúng bậc của `indie rock`), hệ số cộng dồn như nhau (2,51 so với 2,52) và phủ cặp train tăng 0,9 điểm phần trăm; 0,20 kéo hệ số xuống 2,33.
-- **Hạn chế:** mốc 10% là phán đoán (hệ số giảm đều, không có điểm gãy); 0,15 cũng chấp nhận được. Hệ số cộng dồn cao hơn ở cap thấp (2,94 ở 0,03) chỉ vì loại hết nhóm yếu; cái giá là phủ.
+**Các tag nằm quanh cap** (bậc đo ở KG cuối, `top-tags` 5; hệ số riêng từng tag đo ở bảng 2, không chặn):
+
+| Tag | % nghệ sĩ, bản eval | % nghệ sĩ, bản full | Hệ số riêng | Với cap 0,10 |
+|---|---|---|---|---|
+| `singer-songwriter` | 9,7 | 9,3 | nhóm 5–10%: 1,73 | giữ |
+| `indie rock` | 11,5 | 10,6 | 1,64 | bỏ |
+| `pop` | 14,9 | 14,6 | 1,60 | bỏ |
+| `female vocalists` | 15,4 | 14,9 | 1,25 | bỏ |
+| `alternative` | 19,6 | 17,5 | 1,17 | bỏ |
+| `electronic` | 21,1 | 22,0 | 1,51 | bỏ |
+| `indie` | 23,6 | 22,4 | 1,52 | bỏ |
+| `rock` | 26,9 | 24,3 | 1,19 | bỏ |
+
+Chọn cap thực chất là chọn giữ hay bỏ vài tag trong bảng này.
+
+**So sánh ba giá trị 0,075 / 0,10 / 0,15** (số của bảng 1):
+
+| | 0,075 | **0,10 (chốt)** | 0,15 |
+|---|---|---|---|
+| Cạnh tag | 14.930 | 15.818 | 16.403 |
+| Phủ cặp train | 94,3% | 97,4% | 98,3% |
+| Hệ số tín hiệu | 2,51 | 2,52 | 2,51 |
+| So với 0,10 | bỏ thêm `singer-songwriter` | (mốc) | giữ thêm `indie rock` và `pop` (ở KG cuối) |
+| Hai bản KG có cùng bộ tag? | có | có | **không** |
+
+- **0,075 loại:** hệ số không hơn (2,51 so với 2,52, trong sai số), nhưng phủ cặp train mất 3,1 điểm phần trăm. Mất này do đúng một tag, `singer-songwriter`, thuộc nhóm 5–10% có hệ số 1,73 (không phải nhiễu). Nghệ sĩ nổi tiếng thường chỉ mang tag rộng nên mất tag nhiều nhất. Bỏ nó là mất thông tin mà không được gì.
+- **0,15 loại:** hệ số cũng như nhau, phủ chỉ hơn 0,9 điểm. Hai vấn đề:
+  1. Tỉ lệ bậc tính theo số nghệ sĩ của từng bản KG (4.972 ở eval, 6.326 ở full) nên cùng một cap cho hai bộ tag khác nhau: `female vocalists` là 15,4% ở eval (bị bỏ) nhưng 14,9% ở full (lọt vào), mà hệ số của nó chỉ 1,25. Tham số chọn trên bản eval sẽ không còn đúng với bản full, là bản dùng thật. `pop` nằm sát mốc (14,9%) nên chỉ lệch một nghệ sĩ là đổi.
+  2. Tag được thêm vào (`indie rock`) chạm khoảng 22% số cặp train, cao hơn mọi tag đang giữ (tối đa khoảng 14%; số từ bảng "tầm với" bên dưới).
+- **0,10 chọn:** nằm giữa một khoảng trống trong phân bố bậc (không tag nào có tỉ lệ từ 9,7% đến 10,6% ở cả hai bản), nên cả hai bản đều giữ `singer-songwriter` và bỏ đúng 7 tag trên.
+
+**Vì sao không còn quy tắc "hệ số dưới 1,5 thì bỏ"** (bản trước của mục này dùng quy tắc đó): hệ số không giảm đều theo bậc. `indie rock` (1,64), `pop` (1,60), `indie` (1,52), `electronic` (1,51) đều trên 1,5 trong khi `rock`, `alternative`, `female vocalists` (1,17–1,25) thấp. Cap theo bậc không tách được hai nhóm này, và áp quy tắc cho từng tag sẽ giữ bốn tag lớn.
+
+**Vì sao không chỉ dựa vào bảng 1:** hệ số ở bảng 1 là số cộng dồn, nên phần thêm giữa hai hàng chỉ suy ra được từ hiệu của chúng, mà phần thêm nhỏ so với sai số. Ước lượng thô cho đoạn 0,10 → 0,15 là 2,3 ± 1,9, trong khi đo riêng `indie rock` cho 1,64. Vì vậy việc "hệ số đi ngang từ 0,075 đến 0,15" chỉ cho biết bảng không phân biệt được các mức này; phải dùng thêm bảng 2 và hệ số riêng từng tag.
+
+**Hạn chế:**
+- Không tag nào trên cap là nhiễu thuần (cả 7 tag đều có hệ số > 1); lý do bỏ chúng là rủi ro cấu trúc của mô hình kiểu LightGCN (D14), mà hệ số tín hiệu không đo được.
+- Bảng 1 đo khi `top-tags` = 10 (chưa chốt); KG cuối dùng 5 nên bậc các tag thấp hơn một chút (ví dụ `pop` 750 so với 742).
+- **Chưa phân thắng thua giữa 0,10 và ~0,13** (cap trong khoảng 0,12–0,14 cho cùng bộ tag ở cả hai bản và chỉ khác 0,10 ở chỗ giữ thêm `indie rock`). Cách duy nhất là chạy mô hình; xem `docs/EXPERIMENTS.md`.
 
 ### 4.4 `--top-tags` = 5
 
