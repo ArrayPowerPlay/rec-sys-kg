@@ -1,0 +1,34 @@
+{
+  "rows": {
+    "train": 1655786,
+    "valid": 140650,
+    "test": 104005,
+    "full": 2165206
+  },
+  "cold_eval_pairs": 114659,
+  "lastfm1k": {
+    "triples": 140142,
+    "distinct_triples": 140142,
+    "relations": 5,
+    "linked_items": 64662,
+    "min_user_items": 20,
+    "min_item_users": 10,
+    "train_users": 884,
+    "train_items": 64662
+  },
+  "lastfm1k_full": {
+    "triples": 157045,
+    "distinct_triples": 157045,
+    "relations": 5,
+    "linked_items": 80901,
+    "users": 980,
+    "items": 80901
+  },
+  "problems": [],
+  "split": {
+    "t1": 1223295225.6,
+    "t2": 1233211739.2,
+    "t1_date": "2008-10-06",
+    "t2_date": "2009-01-29"
+  }
+}

@@ -6,64 +6,161 @@
   "options": {
     "top_tags": 5,
     "min_tag_count": 10,
-    "min_tag_degree": 2,
     "max_degree_frac": 0.1,
     "common_degree_frac": 0.01,
-    "similar_top_k": 5,
-    "similar_min_match": 0.2
+    "broad_degree_frac": 0.05,
+    "similar_top_k": 5
   },
   "lastfm1k": {
-    "tracks": 79302,
+    "tracks": 100884,
     "artists": 4972,
     "linked_items": 64662,
     "artist_tags": {
       "entities": 4972,
-      "entities_with_tag_edge": 4751,
-      "candidate_tags": 938,
-      "kept_common": 70,
-      "kept_specific": 455,
+      "entities_with_tag_edge": 4893,
+      "candidate_tags": 949,
+      "kept_common": 59,
+      "kept_specific": 462,
+      "kept_broad": 13,
       "dropped_high_degree": 7,
-      "dropped_low_degree": 406
+      "dropped_low_degree": 408
     },
     "similar_to": {
-      "candidates_kept_top_k": 22448,
-      "dropped_hub_target": 0,
-      "artists_with_edge": 4833
+      "candidates_kept_top_k": 23838,
+      "in_degree_pct": {
+        "p50": 4,
+        "p90": 11,
+        "p99": 19,
+        "max": 52
+      },
+      "top_in_degree": [
+        [
+          "The Funky Lowlives",
+          52
+        ],
+        [
+          "Nuspirit Helsinki",
+          46
+        ],
+        [
+          "Slow Train Soul",
+          45
+        ],
+        [
+          "Les Gammas",
+          43
+        ],
+        [
+          "Hird",
+          37
+        ],
+        [
+          "The Rakes",
+          35
+        ],
+        [
+          "Afterlife",
+          32
+        ],
+        [
+          "Thompson Twins",
+          28
+        ],
+        [
+          "The Pigeon Detectives",
+          27
+        ],
+        [
+          "Howard Jones",
+          27
+        ]
+      ],
+      "artists_with_edge": 4905
     },
     "triples_per_relation": {
-      "performed_by": 79302,
-      "artist_tag_specific": 4513,
-      "artist_tag_common": 10424,
-      "similar_to": 22448
+      "performed_by": 100884,
+      "artist_tag_specific": 4568,
+      "artist_tag_common": 6698,
+      "artist_tag_broad": 4154,
+      "similar_to": 23838
     },
-    "entities_total": 84799,
-    "tags_used": 525
+    "entities_total": 106390,
+    "tags_used": 534
   },
   "lastfm1k_full": {
-    "tracks": 88844,
+    "tracks": 106813,
     "artists": 6326,
     "linked_items": 80901,
     "artist_tags": {
       "entities": 6326,
-      "entities_with_tag_edge": 6045,
-      "candidate_tags": 1126,
-      "kept_common": 70,
-      "kept_specific": 536,
+      "entities_with_tag_edge": 6222,
+      "candidate_tags": 1139,
+      "kept_common": 61,
+      "kept_specific": 542,
+      "kept_broad": 13,
       "dropped_high_degree": 7,
-      "dropped_low_degree": 513
+      "dropped_low_degree": 516
     },
     "similar_to": {
-      "candidates_kept_top_k": 28564,
-      "dropped_hub_target": 0,
-      "artists_with_edge": 6133
+      "candidates_kept_top_k": 30427,
+      "in_degree_pct": {
+        "p50": 5,
+        "p90": 11,
+        "p99": 20,
+        "max": 60
+      },
+      "top_in_degree": [
+        [
+          "The Funky Lowlives",
+          60
+        ],
+        [
+          "Slow Train Soul",
+          52
+        ],
+        [
+          "Žofka",
+          42
+        ],
+        [
+          "Bobby Hughes Combination",
+          41
+        ],
+        [
+          "Afterlife",
+          39
+        ],
+        [
+          "The Rakes",
+          36
+        ],
+        [
+          "Thompson Twins",
+          30
+        ],
+        [
+          "Caspian",
+          28
+        ],
+        [
+          "Nuspirit Helsinki",
+          28
+        ],
+        [
+          "Rank 1",
+          27
+        ]
+      ],
+      "artists_with_edge": 6236
     },
     "triples_per_relation": {
-      "performed_by": 88844,
-      "artist_tag_specific": 6093,
-      "artist_tag_common": 13107,
-      "similar_to": 28564
+      "performed_by": 106813,
+      "artist_tag_specific": 6050,
+      "artist_tag_common": 8581,
+      "artist_tag_broad": 5174,
+      "similar_to": 30427
     },
-    "entities_total": 95776,
-    "tags_used": 606
+    "entities_total": 113755,
+    "tags_used": 616
   }
 }

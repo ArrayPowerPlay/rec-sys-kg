@@ -1,0 +1,1237 @@
+{
+ "args": {
+  "sections": [
+   "bands",
+   "strata",
+   "tags",
+   "grid",
+   "stability"
+  ],
+  "sample": 3000,
+  "repeats": 5,
+  "min_count": 10,
+  "top": 5,
+  "cap": 0.1,
+  "tag_min_frac": 0.02,
+  "near": 0.15
+ },
+ "bands": [
+  {
+   "lo": 0.0,
+   "hi": 0.0005,
+   "tags": 102,
+   "edges": 204,
+   "factor": 4.347208619995187,
+   "std": 0.21958093020369773
+  },
+  {
+   "lo": 0.0005,
+   "hi": 0.001,
+   "tags": 105,
+   "edges": 360,
+   "factor": 4.658901344329486,
+   "std": 0.14225081646939094
+  },
+  {
+   "lo": 0.001,
+   "hi": 0.002,
+   "tags": 103,
+   "edges": 679,
+   "factor": 3.9172275251321382,
+   "std": 0.16896112532362492
+  },
+  {
+   "lo": 0.002,
+   "hi": 0.005,
+   "tags": 91,
+   "edges": 1393,
+   "factor": 3.822464236674731,
+   "std": 0.13761736903658175
+  },
+  {
+   "lo": 0.005,
+   "hi": 0.01,
+   "tags": 54,
+   "edges": 1877,
+   "factor": 3.0582009477544743,
+   "std": 0.05827469931551631
+  },
+  {
+   "lo": 0.01,
+   "hi": 0.02,
+   "tags": 25,
+   "edges": 1701,
+   "factor": 2.5818501471883666,
+   "std": 0.1011512969664708
+  },
+  {
+   "lo": 0.02,
+   "hi": 0.03,
+   "tags": 21,
+   "edges": 2597,
+   "factor": 2.0689500950737285,
+   "std": 0.014119550324892536
+  },
+  {
+   "lo": 0.03,
+   "hi": 0.05,
+   "tags": 12,
+   "edges": 2337,
+   "factor": 2.155226269652654,
+   "std": 0.08509183401126881
+  },
+  {
+   "lo": 0.05,
+   "hi": 0.07,
+   "tags": 9,
+   "edges": 2589,
+   "factor": 1.8056361733231867,
+   "std": 0.05145213667600472
+  },
+  {
+   "lo": 0.07,
+   "hi": 0.1,
+   "tags": 3,
+   "edges": 1200,
+   "factor": 1.7413303646201825,
+   "std": 0.0931455071545537
+  },
+  {
+   "lo": 0.1,
+   "hi": 0.15,
+   "tags": 2,
+   "edges": 1315,
+   "factor": 1.63477810519419,
+   "std": 0.061487520446496635
+  },
+  {
+   "lo": 0.15,
+   "hi": 1.0,
+   "tags": 5,
+   "edges": 5296,
+   "factor": 1.331138500884404,
+   "std": 0.008461069990902546
+  }
+ ],
+ "strata": [
+  {
+   "band": [
+    0.0,
+    0.01
+   ],
+   "stratum": "low (deciles 0-2)",
+   "edges": 1633,
+   "factor": 4.331818237922337,
+   "std": 0.14323954355879145
+  },
+  {
+   "band": [
+    0.0,
+    0.01
+   ],
+   "stratum": "mid (3-6)",
+   "edges": 1930,
+   "factor": 3.4812524137525274,
+   "std": 0.03949321618671653
+  },
+  {
+   "band": [
+    0.0,
+    0.01
+   ],
+   "stratum": "high (7-9)",
+   "edges": 950,
+   "factor": 2.3066370536875462,
+   "std": 0.05350131616268545
+  },
+  {
+   "band": [
+    0.01,
+    0.05
+   ],
+   "stratum": "low (deciles 0-2)",
+   "edges": 2015,
+   "factor": 2.539376733090293,
+   "std": 0.04195296988763752
+  },
+  {
+   "band": [
+    0.01,
+    0.05
+   ],
+   "stratum": "mid (3-6)",
+   "edges": 2718,
+   "factor": 2.2322128577547984,
+   "std": 0.05265880954855283
+  },
+  {
+   "band": [
+    0.01,
+    0.05
+   ],
+   "stratum": "high (7-9)",
+   "edges": 1902,
+   "factor": 1.7336022007845575,
+   "std": 0.024878935867740457
+  },
+  {
+   "band": [
+    0.05,
+    0.1
+   ],
+   "stratum": "low (deciles 0-2)",
+   "edges": 967,
+   "factor": 2.0155852089893007,
+   "std": 0.10796843595702077
+  },
+  {
+   "band": [
+    0.05,
+    0.1
+   ],
+   "stratum": "mid (3-6)",
+   "edges": 1504,
+   "factor": 1.8066375753328472,
+   "std": 0.026022716817573018
+  },
+  {
+   "band": [
+    0.05,
+    0.1
+   ],
+   "stratum": "high (7-9)",
+   "edges": 1318,
+   "factor": 1.4661459610801202,
+   "std": 0.032326592205518534
+  },
+  {
+   "band": [
+    0.1,
+    1.0
+   ],
+   "stratum": "low (deciles 0-2)",
+   "edges": 1505,
+   "factor": 1.5256635197016641,
+   "std": 0.045032853942039694
+  },
+  {
+   "band": [
+    0.1,
+    1.0
+   ],
+   "stratum": "mid (3-6)",
+   "edges": 2463,
+   "factor": 1.4366818579670846,
+   "std": 0.03183681477482984
+  },
+  {
+   "band": [
+    0.1,
+    1.0
+   ],
+   "stratum": "high (7-9)",
+   "edges": 2643,
+   "factor": 1.2806522124567958,
+   "std": 0.016426442789572844
+  }
+ ],
+ "tags": [
+  {
+   "tag": "rock",
+   "degree": 1337,
+   "frac": 0.26890587288817375,
+   "factor": 1.1641431799331423,
+   "std": 0.043874686625775164
+  },
+  {
+   "tag": "indie",
+   "degree": 1174,
+   "frac": 0.23612228479485117,
+   "factor": 1.5131508141716,
+   "std": 0.04763008501207068
+  },
+  {
+   "tag": "electronic",
+   "degree": 1048,
+   "frac": 0.21078037007240547,
+   "factor": 1.495616852585254,
+   "std": 0.07011415612007024
+  },
+  {
+   "tag": "alternative",
+   "degree": 973,
+   "frac": 0.19569589702333065,
+   "factor": 1.174649613451965,
+   "std": 0.02277571020138348
+  },
+  {
+   "tag": "femalevocalists",
+   "degree": 764,
+   "frac": 0.15366049879324215,
+   "factor": 1.216637292703799,
+   "std": 0.044893607399435195
+  },
+  {
+   "tag": "pop",
+   "degree": 742,
+   "frac": 0.14923572003218022,
+   "factor": 1.6595515660129583,
+   "std": 0.10959869795841777
+  },
+  {
+   "tag": "indierock",
+   "degree": 573,
+   "frac": 0.11524537409493162,
+   "factor": 1.665331546508294,
+   "std": 0.04996331276034703
+  },
+  {
+   "tag": "singersongwriter",
+   "degree": 481,
+   "frac": 0.09674175382139984,
+   "factor": 1.4320955793569747,
+   "std": 0.13648010445957443
+  },
+  {
+   "tag": "dance",
+   "degree": 364,
+   "frac": 0.07320997586484312,
+   "factor": 1.9817032919550694,
+   "std": 0.13459967800195052
+  },
+  {
+   "tag": "80s",
+   "degree": 355,
+   "frac": 0.07139983909895414,
+   "factor": 1.9772875033755135,
+   "std": 0.08144014134296654
+  },
+  {
+   "tag": "british",
+   "degree": 346,
+   "frac": 0.06958970233306516,
+   "factor": 1.5491372118490365,
+   "std": 0.11320427823670065
+  },
+  {
+   "tag": "classicrock",
+   "degree": 329,
+   "frac": 0.06617055510860821,
+   "factor": 1.6205896792137733,
+   "std": 0.1442185387161933
+  },
+  {
+   "tag": "folk",
+   "degree": 306,
+   "frac": 0.06154465004022526,
+   "factor": 1.628293854687724,
+   "std": 0.10990074910096455
+  },
+  {
+   "tag": "alternativerock",
+   "degree": 287,
+   "frac": 0.05772325020112631,
+   "factor": 1.270208709146147,
+   "std": 0.05302079244057447
+  },
+  {
+   "tag": "hiphop",
+   "degree": 277,
+   "frac": 0.055711987127916335,
+   "factor": 1.638324601697067,
+   "std": 0.0928779643793211
+  },
+  {
+   "tag": "indiepop",
+   "degree": 271,
+   "frac": 0.05450522928399035,
+   "factor": 1.972177838558962,
+   "std": 0.12529551962710594
+  },
+  {
+   "tag": "soul",
+   "degree": 261,
+   "frac": 0.05249396621078037,
+   "factor": 1.8647117533644029,
+   "std": 0.11963637041010634
+  },
+  {
+   "tag": "chillout",
+   "degree": 258,
+   "frac": 0.051890587288817375,
+   "factor": 2.816503391502599,
+   "std": 0.15641715045587162
+  },
+  {
+   "tag": "experimental",
+   "degree": 254,
+   "frac": 0.05108608205953339,
+   "factor": 1.7508206695652468,
+   "std": 0.1704417567773524
+  },
+  {
+   "tag": "jazz",
+   "degree": 237,
+   "frac": 0.047666934835076426,
+   "factor": 2.2091493783627847,
+   "std": 0.1758986954385416
+  },
+  {
+   "tag": "punk",
+   "degree": 226,
+   "frac": 0.045454545454545456,
+   "factor": 1.6645477250960297,
+   "std": 0.25928131422234924
+  },
+  {
+   "tag": "ambient",
+   "degree": 214,
+   "frac": 0.04304102976669348,
+   "factor": 2.0562445724811016,
+   "std": 0.25412750843523907
+  },
+  {
+   "tag": "metal",
+   "degree": 210,
+   "frac": 0.042236524537409496,
+   "factor": 3.4493416881514527,
+   "std": 0.3654491665460366
+  },
+  {
+   "tag": "newwave",
+   "degree": 210,
+   "frac": 0.042236524537409496,
+   "factor": 2.1121704041554765,
+   "std": 0.1043560977341896
+  },
+  {
+   "tag": "electronica",
+   "degree": 203,
+   "frac": 0.04082864038616251,
+   "factor": 1.539245720563331,
+   "std": 0.1662233584057542
+  },
+  {
+   "tag": "rap",
+   "degree": 182,
+   "frac": 0.03660498793242156,
+   "factor": 2.093086247159149,
+   "std": 0.24982363348793502
+  },
+  {
+   "tag": "60s",
+   "degree": 180,
+   "frac": 0.036202735317779566,
+   "factor": 2.4411196031415643,
+   "std": 0.18782518514761357
+  },
+  {
+   "tag": "downtempo",
+   "degree": 174,
+   "frac": 0.03499597747385358,
+   "factor": 3.0606260840128034,
+   "std": 0.2053488599349282
+  },
+  {
+   "tag": "house",
+   "degree": 172,
+   "frac": 0.03459372485921158,
+   "factor": 2.5208940241489746,
+   "std": 0.16374311541013173
+  },
+  {
+   "tag": "hardrock",
+   "degree": 172,
+   "frac": 0.03459372485921158,
+   "factor": 1.6299952570355785,
+   "std": 0.09682845616013869
+  },
+  {
+   "tag": "funk",
+   "degree": 157,
+   "frac": 0.03157683024939662,
+   "factor": 1.6392501822973107,
+   "std": 0.19411402511992357
+  },
+  {
+   "tag": "postpunk",
+   "degree": 147,
+   "frac": 0.029565567176186646,
+   "factor": 2.0889946340543637,
+   "std": 0.15511592481961073
+  },
+  {
+   "tag": "oldies",
+   "degree": 147,
+   "frac": 0.029565567176186646,
+   "factor": 2.629173554558963,
+   "std": 0.15641007957257969
+  },
+  {
+   "tag": "90s",
+   "degree": 146,
+   "frac": 0.029364440868865648,
+   "factor": 1.8725897841193675,
+   "std": 0.22179531699996594
+  },
+  {
+   "tag": "triphop",
+   "degree": 146,
+   "frac": 0.029364440868865648,
+   "factor": 2.0107910080926485,
+   "std": 0.20431290197131563
+  },
+  {
+   "tag": "instrumental",
+   "degree": 139,
+   "frac": 0.027956556717618663,
+   "factor": 1.319739551031135,
+   "std": 0.047329557985898094
+  },
+  {
+   "tag": "swedish",
+   "degree": 131,
+   "frac": 0.026347546259050683,
+   "factor": 1.147923565527257,
+   "std": 0.15792528746711998
+  },
+  {
+   "tag": "punkrock",
+   "degree": 128,
+   "frac": 0.02574416733708769,
+   "factor": 1.5790054508642095,
+   "std": 0.062353314165459035
+  },
+  {
+   "tag": "psychedelic",
+   "degree": 125,
+   "frac": 0.0251407884151247,
+   "factor": 1.865147763751049,
+   "std": 0.2543582495686631
+  },
+  {
+   "tag": "70s",
+   "degree": 125,
+   "frac": 0.0251407884151247,
+   "factor": 1.9606913912281008,
+   "std": 0.21991124367993217
+  },
+  {
+   "tag": "electro",
+   "degree": 124,
+   "frac": 0.0249396621078037,
+   "factor": 2.626669827913331,
+   "std": 0.3715500026315796
+  },
+  {
+   "tag": "acoustic",
+   "degree": 122,
+   "frac": 0.024537409493161706,
+   "factor": 1.638243213299019,
+   "std": 0.043084039043405145
+  },
+  {
+   "tag": "rnb",
+   "degree": 122,
+   "frac": 0.024537409493161706,
+   "factor": 2.116526150645776,
+   "std": 0.33493660655998436
+  },
+  {
+   "tag": "soundtrack",
+   "degree": 122,
+   "frac": 0.024537409493161706,
+   "factor": 1.5242699175884713,
+   "std": 0.2158056137917596
+  },
+  {
+   "tag": "techno",
+   "degree": 120,
+   "frac": 0.02413515687851971,
+   "factor": 2.029602079282113,
+   "std": 0.10176575621403565
+  },
+  {
+   "tag": "blues",
+   "degree": 117,
+   "frac": 0.023531777956556716,
+   "factor": 1.7375983691836452,
+   "std": 0.16441877698832166
+  },
+  {
+   "tag": "canadian",
+   "degree": 115,
+   "frac": 0.023129525341914724,
+   "factor": 1.3773989952393073,
+   "std": 0.21894119099474502
+  },
+  {
+   "tag": "britpop",
+   "degree": 110,
+   "frac": 0.022123893805309734,
+   "factor": 1.7222653840317381,
+   "std": 0.12676098801416974
+  },
+  {
+   "tag": "synthpop",
+   "degree": 105,
+   "frac": 0.021118262268704748,
+   "factor": 1.997068139467056,
+   "std": 0.17395984364564943
+  },
+  {
+   "tag": "french",
+   "degree": 104,
+   "frac": 0.02091713596138375,
+   "factor": 1.694000414855464,
+   "std": 0.2018344863157498
+  },
+  {
+   "tag": "trance",
+   "degree": 102,
+   "frac": 0.020514883346741754,
+   "factor": 4.734532117363379,
+   "std": 0.5646536189574842
+  },
+  {
+   "tag": "lounge",
+   "degree": 100,
+   "frac": 0.02011263073209976,
+   "factor": 4.058587611960621,
+   "std": 0.5452266881200245
+  }
+ ],
+ "grid": [
+  {
+   "common": null,
+   "broad": null,
+   "classes": [
+    {
+     "class": "all",
+     "tags": 525,
+     "edges": 14937,
+     "factor": 2.5564040944882893,
+     "std": 0.017134254448297345
+    }
+   ],
+   "between_sd": 0.0,
+   "between_sd_std": 0.0
+  },
+  {
+   "common": 0.01,
+   "broad": null,
+   "classes": [
+    {
+     "class": "common",
+     "tags": 70,
+     "edges": 10424,
+     "factor": 2.0986311917921627,
+     "std": 0.08305809289360311
+    },
+    {
+     "class": "specific",
+     "tags": 455,
+     "edges": 4513,
+     "factor": 3.611548250252116,
+     "std": 0.07232452173837332
+    }
+   ],
+   "between_sd": 0.6954284157416871,
+   "between_sd_std": 0.05137412230705732
+  },
+  {
+   "common": 0.02,
+   "broad": null,
+   "classes": [
+    {
+     "class": "common",
+     "tags": 45,
+     "edges": 8723,
+     "factor": 1.9749132314384792,
+     "std": 0.04317040976340684
+    },
+    {
+     "class": "specific",
+     "tags": 480,
+     "edges": 6214,
+     "factor": 3.27980027202061,
+     "std": 0.06473718395358168
+    }
+   ],
+   "between_sd": 0.6434952699508423,
+   "between_sd_std": 0.03884082730066199
+  },
+  {
+   "common": 0.005,
+   "broad": null,
+   "classes": [
+    {
+     "class": "common",
+     "tags": 124,
+     "edges": 12301,
+     "factor": 2.2127003568835546,
+     "std": 0.07554446497864584
+    },
+    {
+     "class": "specific",
+     "tags": 401,
+     "edges": 2636,
+     "factor": 4.039700896864912,
+     "std": 0.0712652859647183
+    }
+   ],
+   "between_sd": 0.6970275510699304,
+   "between_sd_std": 0.04021319168901357
+  },
+  {
+   "common": 0.01,
+   "broad": 0.05,
+   "classes": [
+    {
+     "class": "broad",
+     "tags": 12,
+     "edges": 3789,
+     "factor": 1.7703966802113267,
+     "std": 0.05065868647045799
+    },
+    {
+     "class": "common",
+     "tags": 58,
+     "edges": 6635,
+     "factor": 2.2474485731475466,
+     "std": 0.05225173211853848
+    },
+    {
+     "class": "specific",
+     "tags": 455,
+     "edges": 4513,
+     "factor": 3.611548250252116,
+     "std": 0.07232452173837332
+    }
+   ],
+   "between_sd": 0.7328118551049301,
+   "between_sd_std": 0.03550537635226512
+  },
+  {
+   "common": 0.005,
+   "broad": 0.03,
+   "classes": [
+    {
+     "class": "broad",
+     "tags": 24,
+     "edges": 6126,
+     "factor": 1.9065795452006733,
+     "std": 0.05675110040494295
+    },
+    {
+     "class": "common",
+     "tags": 100,
+     "edges": 6175,
+     "factor": 2.5637579124226724,
+     "std": 0.08838758166733292
+    },
+    {
+     "class": "specific",
+     "tags": 401,
+     "edges": 2636,
+     "factor": 4.039700896864912,
+     "std": 0.0712652859647183
+    }
+   ],
+   "between_sd": 0.7518705683554271,
+   "between_sd_std": 0.031465186054978264
+  },
+  {
+   "common": 0.01,
+   "broad": 0.03,
+   "classes": [
+    {
+     "class": "broad",
+     "tags": 24,
+     "edges": 6126,
+     "factor": 1.9065795452006733,
+     "std": 0.05675110040494295
+    },
+    {
+     "class": "common",
+     "tags": 46,
+     "edges": 4298,
+     "factor": 2.28547169008851,
+     "std": 0.04720435791978314
+    },
+    {
+     "class": "specific",
+     "tags": 455,
+     "edges": 4513,
+     "factor": 3.611548250252116,
+     "std": 0.07232452173837332
+    }
+   ],
+   "between_sd": 0.7295595573853387,
+   "between_sd_std": 0.0377373049306546
+  },
+  {
+   "common": 0.02,
+   "broad": 0.05,
+   "classes": [
+    {
+     "class": "broad",
+     "tags": 12,
+     "edges": 3789,
+     "factor": 1.7703966802113267,
+     "std": 0.05065868647045799
+    },
+    {
+     "class": "common",
+     "tags": 33,
+     "edges": 4934,
+     "factor": 2.129618712599855,
+     "std": 0.041569367128499755
+    },
+    {
+     "class": "specific",
+     "tags": 480,
+     "edges": 6214,
+     "factor": 3.27980027202061,
+     "std": 0.06473718395358168
+    }
+   ],
+   "between_sd": 0.6591832555077941,
+   "between_sd_std": 0.034907206497434326
+  },
+  {
+   "common": 0.01,
+   "broad": 0.07,
+   "classes": [
+    {
+     "class": "broad",
+     "tags": 3,
+     "edges": 1200,
+     "factor": 1.7413303646201825,
+     "std": 0.0931455071545537
+    },
+    {
+     "class": "common",
+     "tags": 67,
+     "edges": 9224,
+     "factor": 2.111180514558815,
+     "std": 0.02270140978784051
+    },
+    {
+     "class": "specific",
+     "tags": 455,
+     "edges": 4513,
+     "factor": 3.611548250252116,
+     "std": 0.07232452173837332
+    }
+   ],
+   "between_sd": 0.7162160062750889,
+   "between_sd_std": 0.03465047544178103
+  },
+  {
+   "common": 0.02,
+   "broad": 0.07,
+   "classes": [
+    {
+     "class": "broad",
+     "tags": 3,
+     "edges": 1200,
+     "factor": 1.7413303646201825,
+     "std": 0.0931455071545537
+    },
+    {
+     "class": "common",
+     "tags": 42,
+     "edges": 7523,
+     "factor": 2.0031010110997896,
+     "std": 0.05272156857432141
+    },
+    {
+     "class": "specific",
+     "tags": 480,
+     "edges": 6214,
+     "factor": 3.27980027202061,
+     "std": 0.06473718395358168
+    }
+   ],
+   "between_sd": 0.6514979101984486,
+   "between_sd_std": 0.03863222954464742
+  }
+ ],
+ "stability": [
+  {
+   "common": 0.01,
+   "broad": null,
+   "changed": [
+    "lo-fi",
+    "pop punk"
+   ],
+   "near": [
+    "acid jazz",
+    "classical",
+    "dream pop",
+    "finnish",
+    "garage rock",
+    "indie rock",
+    "japanese",
+    "latin",
+    "lo-fi",
+    "minimal",
+    "norwegian",
+    "nu jazz",
+    "piano",
+    "pop punk",
+    "progressive metal",
+    "psychedelic rock",
+    "rhythm and blues",
+    "scottish",
+    "singer-songwriter",
+    "ska",
+    "twee",
+    "underground hip-hop",
+    "world"
+   ]
+  },
+  {
+   "common": 0.02,
+   "broad": null,
+   "changed": [
+    "britpop",
+    "post-rock"
+   ],
+   "near": [
+    "britpop",
+    "canadian",
+    "emo",
+    "french",
+    "idm",
+    "indie rock",
+    "industrial",
+    "lounge",
+    "post-rock",
+    "progressive rock",
+    "punk rock",
+    "singer-songwriter",
+    "synthpop",
+    "trance"
+   ]
+  },
+  {
+   "common": 0.005,
+   "broad": null,
+   "changed": [
+    "bossa nova",
+    "club",
+    "darkwave",
+    "folk rock",
+    "minimal techno",
+    "new age",
+    "progressive trance",
+    "rock n roll",
+    "spanish",
+    "symphonic metal"
+   ],
+   "near": [
+    "american",
+    "bossa nova",
+    "chanson francaise",
+    "club",
+    "comedy",
+    "darkwave",
+    "dirty south",
+    "dnb",
+    "doom metal",
+    "easy listening",
+    "electroclash",
+    "electropop",
+    "folk metal",
+    "folk rock",
+    "glam rock",
+    "gothic metal",
+    "gothic rock",
+    "hardcore punk",
+    "indie rock",
+    "industrial metal",
+    "minimal techno",
+    "musical",
+    "new age",
+    "new rave",
+    "ninja tune",
+    "noise",
+    "polish",
+    "power pop",
+    "progressive trance",
+    "rock and roll",
+    "rock n roll",
+    "rockabilly",
+    "roots reggae",
+    "singer-songwriter",
+    "spanish",
+    "stoner rock",
+    "swing",
+    "symphonic metal"
+   ]
+  },
+  {
+   "common": 0.01,
+   "broad": 0.05,
+   "changed": [
+    "jazz",
+    "lo-fi",
+    "pop punk"
+   ],
+   "near": [
+    "acid jazz",
+    "alternative rock",
+    "ambient",
+    "chillout",
+    "classical",
+    "dream pop",
+    "experimental",
+    "finnish",
+    "garage rock",
+    "hip-hop",
+    "indie pop",
+    "indie rock",
+    "japanese",
+    "jazz",
+    "latin",
+    "lo-fi",
+    "minimal",
+    "norwegian",
+    "nu jazz",
+    "piano",
+    "pop punk",
+    "progressive metal",
+    "psychedelic rock",
+    "punk",
+    "rhythm and blues",
+    "scottish",
+    "singer-songwriter",
+    "ska",
+    "soul",
+    "twee",
+    "underground hip-hop",
+    "world"
+   ]
+  },
+  {
+   "common": 0.005,
+   "broad": 0.03,
+   "changed": [
+    "bossa nova",
+    "club",
+    "darkwave",
+    "folk rock",
+    "minimal techno",
+    "new age",
+    "progressive trance",
+    "rock n roll",
+    "spanish",
+    "symphonic metal"
+   ],
+   "near": [
+    "90s",
+    "american",
+    "bossa nova",
+    "chanson francaise",
+    "club",
+    "comedy",
+    "darkwave",
+    "dirty south",
+    "dnb",
+    "doom metal",
+    "downtempo",
+    "easy listening",
+    "electro",
+    "electroclash",
+    "electropop",
+    "folk metal",
+    "folk rock",
+    "funk",
+    "glam rock",
+    "gothic metal",
+    "gothic rock",
+    "hard rock",
+    "hardcore punk",
+    "indie rock",
+    "industrial metal",
+    "instrumental",
+    "minimal techno",
+    "musical",
+    "new age",
+    "new rave",
+    "ninja tune",
+    "noise",
+    "oldies",
+    "polish",
+    "post-punk",
+    "power pop",
+    "progressive trance",
+    "punk rock",
+    "rock and roll",
+    "rock n roll",
+    "rockabilly",
+    "roots reggae",
+    "singer-songwriter",
+    "soundtrack",
+    "spanish",
+    "stoner rock",
+    "swedish",
+    "swing",
+    "symphonic metal",
+    "techno",
+    "trip-hop"
+   ]
+  },
+  {
+   "common": 0.01,
+   "broad": 0.03,
+   "changed": [
+    "lo-fi",
+    "pop punk"
+   ],
+   "near": [
+    "90s",
+    "acid jazz",
+    "classical",
+    "downtempo",
+    "dream pop",
+    "electro",
+    "finnish",
+    "funk",
+    "garage rock",
+    "hard rock",
+    "indie rock",
+    "instrumental",
+    "japanese",
+    "latin",
+    "lo-fi",
+    "minimal",
+    "norwegian",
+    "nu jazz",
+    "oldies",
+    "piano",
+    "pop punk",
+    "post-punk",
+    "progressive metal",
+    "psychedelic rock",
+    "punk rock",
+    "rhythm and blues",
+    "scottish",
+    "singer-songwriter",
+    "ska",
+    "soundtrack",
+    "swedish",
+    "techno",
+    "trip-hop",
+    "twee",
+    "underground hip-hop",
+    "world"
+   ]
+  },
+  {
+   "common": 0.02,
+   "broad": 0.05,
+   "changed": [
+    "britpop",
+    "jazz",
+    "post-rock"
+   ],
+   "near": [
+    "alternative rock",
+    "ambient",
+    "britpop",
+    "canadian",
+    "chillout",
+    "emo",
+    "experimental",
+    "french",
+    "hip-hop",
+    "idm",
+    "indie pop",
+    "indie rock",
+    "industrial",
+    "jazz",
+    "lounge",
+    "post-rock",
+    "progressive rock",
+    "punk",
+    "punk rock",
+    "singer-songwriter",
+    "soul",
+    "synthpop",
+    "trance"
+   ]
+  },
+  {
+   "common": 0.01,
+   "broad": 0.07,
+   "changed": [
+    "80s",
+    "lo-fi",
+    "pop punk"
+   ],
+   "near": [
+    "80s",
+    "acid jazz",
+    "british",
+    "classic rock",
+    "classical",
+    "dance",
+    "dream pop",
+    "finnish",
+    "folk",
+    "garage rock",
+    "indie rock",
+    "japanese",
+    "latin",
+    "lo-fi",
+    "minimal",
+    "norwegian",
+    "nu jazz",
+    "piano",
+    "pop punk",
+    "progressive metal",
+    "psychedelic rock",
+    "rhythm and blues",
+    "scottish",
+    "singer-songwriter",
+    "ska",
+    "twee",
+    "underground hip-hop",
+    "world"
+   ]
+  },
+  {
+   "common": 0.02,
+   "broad": 0.07,
+   "changed": [
+    "80s",
+    "britpop",
+    "post-rock"
+   ],
+   "near": [
+    "80s",
+    "british",
+    "britpop",
+    "canadian",
+    "classic rock",
+    "dance",
+    "emo",
+    "folk",
+    "french",
+    "idm",
+    "indie rock",
+    "industrial",
+    "lounge",
+    "post-rock",
+    "progressive rock",
+    "punk rock",
+    "singer-songwriter",
+    "synthpop",
+    "trance"
+   ]
+  }
+ ]
+}
