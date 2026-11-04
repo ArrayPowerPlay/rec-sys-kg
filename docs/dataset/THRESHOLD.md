@@ -17,7 +17,7 @@ Quyết định liên quan: D14, D16, D18, D20, D29, D30, D31 (DECISION_LOG).
 | 3. `--top-tags` | Mỗi nghệ sĩ chỉ giữ tối đa chừng này tag, lấy các tag có điểm cao nhất. Ví dụ nghệ sĩ còn 7 tag sau bước trên thì chỉ giữ 5 tag điểm cao nhất | **5** | Hệ số phẳng (2,5–2,7) với mọi N; từ 5 lên 6 chỉ thêm 2,6% cạnh và từ 6 trở đi độ phủ không đổi; xuống 3 mất 25% cạnh | 4.4 |
 | 4. `--common-degree-frac` | Chia các tag còn lại thành hai nhóm: tag gắn với **dưới** chừng này phần nghệ sĩ là *hiếm* (`artist_tag_specific`), từ đó trở lên là *phổ biến vừa* (`artist_tag_common`). Không bỏ thêm tag nào. Cần chia vì mô hình chỉ học một mức quan trọng cho mỗi loại quan hệ | **0,01** | Ranh giới giữa vùng hệ số 3,6 (dưới 1%) và 2,2 (1–5%) | 4.6 |
 | 5. `--broad-degree-frac` (**mới**) | Chia tiếp nhóm phổ biến: tag gắn với từ chừng này phần nghệ sĩ trở lên (đến hết ngưỡng `--max-degree-frac`) là *rộng* (`artist_tag_broad`, ví dụ `british`, `folk`). Tách riêng để mô hình tự giảm tầm quan trọng của chúng. Không bỏ thêm tag nào | **0,05** | Ranh giới giữa vùng hệ số 2,2 (1–5%) và 1,75 (5–10%); mỗi lớp có ít nhất 3,8 nghìn cạnh (4,5 / 6,6 / 3,8 nghìn); `broad` là phán đoán, chờ thí nghiệm mô hình | 4.6 |
-| 6. `--similar-top-k` | Mỗi nghệ sĩ chỉ được nối với chừng này nghệ sĩ giống nó nhất (chỉ tính nghệ sĩ có trong dữ liệu của ta). Ví dụ 5: nghệ sĩ A nối với 5 nghệ sĩ giống A nhất | **5** | Từ k = 3 phủ ~98% nghệ sĩ nên tăng k chỉ làm KG dày thêm và hệ số giảm dần (3,70 ở k = 5, 3,46 ở k = 10); giữ KG gọn (D19). Dữ liệu không phân biệt được k = 3 và 5; chọn 5 là phán đoán | 5.3 |
+| 6. `--similar-top-k` | Mỗi nghệ sĩ chỉ được nối với chừng này nghệ sĩ giống nó nhất (chỉ tính nghệ sĩ có trong dữ liệu của ta). Ví dụ 5: nghệ sĩ A nối với 5 nghệ sĩ giống A nhất | **5** (mặc định tạm, **chưa chốt**) | Dữ liệu không phân biệt được k = 3, 5, 10: độ phủ gần như bằng nhau từ k = 1, hệ số cộng dồn luôn giảm khi k tăng (nên không chọn ra được 5), còn hệ số theo hạng vẫn cao ở hạng 6–10 (3,17). 5 là phán đoán; giá trị cuối do mô hình quyết (`docs/EXPERIMENTS.md` A5) | 5.3 |
 
 **Quy tắc cố định (không phải tham số):** tag chỉ gắn một nghệ sĩ luôn bị bỏ, xem mục 4.5.
 
@@ -29,7 +29,7 @@ Quyết định liên quan: D14, D16, D18, D20, D29, D30, D31 (DECISION_LOG).
 | 2 | `--max-degree-frac` | min-tag-count = 10 | 0,10 |
 | 3 | `--top-tags` | min-tag-count = 10, max-degree-frac = 0,10 | 5 |
 | 4–5 | `--common-degree-frac`, `--broad-degree-frac` | + top-tags = 5 (tag bậc 1 đã bị bỏ) | 0,01 và 0,05 |
-| 6 | `--similar-top-k` | toàn bộ ngưỡng tag | 5 |
+| 6 | `--similar-top-k` | toàn bộ ngưỡng tag | 5 (mặc định tạm, chờ A5) |
 
 Quy tắc chọn trong từng mục: ưu tiên hệ số tín hiệu và độ phủ; khi hệ số phẳng thì chọn giá trị nhỏ nhất mà phần cạnh thêm hoặc độ phủ thêm của bước kế tiếp không đáng kể (D19). Các chỗ là phán đoán được ghi rõ. Đã chốt (D31); các núm còn để phiên mô hình thử nằm ở mục 8 và `docs/EXPERIMENTS.md`.
 
@@ -283,21 +283,42 @@ Ghi chú chất lượng (không phải ngưỡng): nhóm tag hiếm có lẫn t
 
 ### 4.6 `--common-degree-frac` = 0,01 và `--broad-degree-frac` = 0,05 (ba lớp)
 
-**Thứ tự chốt: tham số này là cái bốn và năm.** Đã chốt trước đó: toàn bộ ngưỡng lọc tag: `--min-tag-count` = 10, `--max-degree-frac` = 0,10, `--top-tags` = 5 (và tag bậc 1 đã bị bỏ theo quy tắc cố định). Các tham số chưa chốt đều ở trạng thái **tắt** (không lọc) khi đo: không có; hai ngưỡng này được đo cùng nhau, cặp nào đang xét thì nằm trong bảng.
+**Chốt cố định:** chia tag còn lại thành 3 lớp theo tỉ lệ nghệ sĩ gắn với tag (không bỏ thêm tag nào):
 
-**Định nghĩa:** hai tỉ lệ dùng để *phân loại* tag đã sống sót, không bỏ thêm tag nào (mục 4.1, bước 3).
-
-**Hệ số tín hiệu ở bảng này** là hệ số tín hiệu theo cách (b) của mục 3, tính cho các cạnh tag của từng lớp quan hệ (mỗi lớp tính riêng cho các cạnh của nó): nó cho biết hai nghệ sĩ cùng có cạnh được nghe chung nhiều gấp bao nhiêu lần so với cặp ngẫu nhiên cùng độ nổi tiếng (1,0 là không hơn ngẫu nhiên, càng cao càng tốt). Cách tính xem mục 3; đo bằng `experiments/threshold_sweep.py` (E3).
-
-**Kết quả với cấu hình chốt (bản eval):**
-
-| Lớp | Tỉ lệ bậc | Hệ số tín hiệu | Cạnh | Tag |
+| Lớp | Tỉ lệ nghệ sĩ gắn tag | Hệ số tín hiệu | Cạnh | Tag |
 |---|---|---|---|---|
-| `artist_tag_specific` | < 1% | 3,61 ± 0,09 | 4.485 | 446 |
-| `artist_tag_common` | 1% đến < 5% | 2,18 ± 0,07 | 6.636 | 58 |
-| `artist_tag_broad` | 5% đến 10% | 1,75 ± 0,05 | 3.790 | 12 |
+| `artist_tag_specific` (hiếm) | dưới 1% | 3,61 ± 0,07 | 4.513 | 455 |
+| `artist_tag_common` (phổ biến vừa) | 1% đến dưới 5% | 2,25 ± 0,05 | 6.635 | 58 |
+| `artist_tag_broad` (rộng, vd `british`, `folk`) | 5% đến 10% (cap) | 1,77 ± 0,05 | 3.789 | 12 |
 
-Số tag và số cạnh của bản full (đo ở lần phân tích cũ, cùng `min-tag-count` 10): 6.093 / 8.088 / 5.019 cạnh; 536 / 57 / 13 tag. Chưa đo lại hệ số cho bản full.
+(Bản eval, đo bằng `experiments/inspect_tag_classes.py`. Hệ số tín hiệu: xem mục 3; càng cao thì hai nghệ sĩ chung tag càng hay được nghe chung.)
+
+**Vì sao giữ cả `broad`, không chỉ `common`:**
+- Nếu không có `broad`, lớp `common` phải chứa mọi tag từ 1% đến 10%: 10.426 cạnh (70% tổng số), hệ số trung bình 2,07 nhưng bên trong lẫn tag mạnh (khoảng 2,2) với tag yếu (khoảng 1,75). Mô hình chỉ học một mức quan trọng cho cả lớp, nên không thể vừa tin tag 2% (như `jazz`) vừa giảm tầm quan trọng của tag 8% (như `dance`, `british`).
+- Mô hình giống LightGCN (lan truyền tuyến tính, chuẩn hóa theo bậc) nên tag rộng là nguồn nhiễu đã biết. Có lớp riêng thì mô hình tự hạ hệ số của lớp `broad` về gần 0 mà không ảnh hưởng lớp `common`.
+- Bỏ hẳn tag trên 5% (hạ cap xuống 0,05) thì mất 3.789 cạnh mà chúng vẫn hơn ngẫu nhiên rõ rệt (1,77, so với 1,0 là không hơn ngẫu nhiên). Tách ra thì giữ được chúng, chi phí chỉ là thêm đúng một loại quan hệ.
+- **Nhưng đây mới là giả thuyết.** Số đo cho thấy `broad` chỉ nâng độ phân biệt từ 0,70 lên 0,73, nằm trong nhiễu. Nên mặc định giữ `broad`, và để mô hình quyết (A2, A4 bên dưới).
+
+**Kế hoạch thử nghiệm** (chi tiết và luật quyết ở `docs/EXPERIMENTS.md`). Mỗi bước chốt xong mới sang bước sau; ít nhất 3 seed, chọn trên tập valid, so NDCG@K:
+
+| Bước | Gom các cấu hình | Câu hỏi | Cách quyết |
+|---|---|---|---|
+| A2 | 1 lớp, 2 lớp (1%), **3 lớp (1% / 5%, mặc định)** | Có cần chia lớp, và có cần `broad` không | 3 lớp chỉ giữ nếu hơn 2 lớp quá một độ lệch chuẩn giữa các seed; 2 lớp chỉ giữ nếu hơn 1 lớp quá một độ lệch chuẩn. Hòa thì chọn phương án ít quan hệ hơn |
+| A3 | Chỉ làm nếu A2 giữ 3 lớp: **1% / 5%**, 0,5% / 3%, 1% / 3%, 2% / 5% | Mốc nằm ở đâu | Mốc khác chỉ thắng nếu hơn mặc định quá một độ lệch chuẩn, ngược lại giữ mặc định. Với 0,5% / 3% phải dựng KG hai bản kiểm trước (10 tag đổi lớp, nhiều hơn mặc định). Không thử 7% vì lớp `broad` chỉ 3 tag |
+| A4 | `broad` riêng (mặc định), gộp vào `common` (cap 10%), bỏ (cap 5%) | Tag 5–10% nên giữ riêng, gộp hay bỏ | Hàng "gộp" trùng với "2 lớp" của A2 nên chạy một lần dùng cho cả hai |
+
+**Cấu hình mặc định: 1% / 5% (3 lớp, cap 10%).** Mốc khác chỉ thay mặc định khi mô hình cho thấy rõ hơn. Nếu A2 cho thấy 1 hoặc 2 lớp đủ tốt, ta bỏ luôn tham số `--broad-degree-frac` và/hoặc `--common-degree-frac`.
+
+**Vì sao phải chia lớp:** mô hình chỉ học một mức quan trọng cho mỗi loại quan hệ. Nếu gộp tất cả vào một lớp, tag hiếm (rất có ích) và tag rộng (gần như vô dụng) bị coi như nhau.
+
+**Vì sao chọn các mốc này:**
+- **Việc tách `specific` ra thì chắc, còn vị trí chính xác của mốc thì không.** Một lớp duy nhất cho độ phân biệt giữa các lớp bằng 0; tách ở 0,5%, 1% hoặc 2% đều lên khoảng 0,65–0,70, ngang nhau trong sai số. Nghĩa là "nên tách quanh 1%" có căn cứ, nhưng 1% không hơn 0,5% hay 2% bằng số liệu. Ta chọn 1% vì nó nằm giữa hai mốc kia và là mốc tròn; 0,5% và 2% được giữ lại để thử bằng mô hình.
+- **Hệ số giảm đều theo độ phổ biến, không có điểm gãy** nên không có mốc "đúng" duy nhất. Giảm này không phải do nghệ sĩ nổi tiếng: trong từng nhóm độ nổi tiếng (thấp, vừa, cao) hệ số vẫn giảm khi tag phổ biến hơn.
+- **Mốc 5% (tách `broad`): là phán đoán.** Đây là một mốc tròn, ở đó hệ số rơi xuống dưới 2 (còn 1,77), vẫn hơn ngẫu nhiên nên không bỏ. Tách ra chỉ tốn thêm một loại quan hệ. Lợi ích đo được rất nhỏ (độ phân biệt 0,73 so với 0,70 khi không có `broad`, nằm trong nhiễu).
+- **Mỗi lớp có ít nhất 3,8 nghìn cạnh**, đủ để mô hình học một mức quan trọng.
+- **Ổn định:** khi đổi từ dữ liệu bản eval sang bản full, chỉ 3 tag đổi lớp (`jazz`, `lo-fi`, `pop punk`). Cũng không có tag nào bị loại hẳn hoặc được thêm vào chỉ vì vượt hay lọt ngưỡng 10% (`--max-degree-frac`). Nói cách khác, cách chia lớp gần như giống nhau ở hai bản.
+
+**Giới hạn cần biết:** độ phổ biến của tag chỉ là thước đo thô. Trong cùng một lớp, hệ số từng tag chênh rất xa (vd trong 2–5%: `trance` 4,73, `lounge` 4,06, `swedish` 1,15). Số đo không đủ để phân biệt các bộ ranh giới gần nhau, nên chọn tiếp phải dựa vào mô hình.
 
 **Các ranh giới đã thử** (bản eval; "—" nghĩa là không có lớp đó):
 
@@ -314,22 +335,7 @@ Số tag và số cạnh của bản full (đo ở lần phân tích cũ, cùng 
 | 0,005 | 0,03 | 2.608 / 4,07 | 6.175 / 2,56 | 6.128 / 1,92 |
 | 0,02 | 0,07 | 6.186 / 3,38 | 7.524 / 1,97 | 1.201 / 1,73 |
 
-**Vì sao các ranh giới này:**
-
-Hệ số tín hiệu theo bậc (bảng 2 mục 4.3) giảm đều, mỗi lần qua một mốc chỉ giảm cỡ 1,2 lần, **không có điểm gãy tự nhiên**:
-
-| Mốc | Hệ số hai bên mốc (bảng 2, mục 4.3) | Tỉ lệ |
-|---|---|---|
-| 0,5% | 3,82 → 3,04 | ×1,26 |
-| 1% | 3,04 → 2,53 | ×1,20 |
-| 2% | 2,53 → 2,07 | ×1,22 |
-| 5% | 2,07 → 1,73 | ×1,20 |
-| 10% (cap) | 1,73 → 1,39 | ×1,24 |
-
-Nên mọi ranh giới đều là phán đoán, và ta chọn theo hai tiêu chí. Mỗi tiêu chí có vai trò khác nhau:
-
-1. **Hệ số phân biệt giữa các lớp** (tiêu chí chính; lý do ở mục 3): các lớp phải có hệ số tín hiệu khác nhau đủ rõ để việc tách có ý nghĩa. Thước đo thô dùng ở đây: độ lệch chuẩn của hệ số tín hiệu giữa các lớp, có trọng số theo số cạnh (số tự tính từ bảng ranh giới trên, chưa kiểm định thống kê); càng lớn thì các lớp càng khác nhau.
-2. **Số cạnh mỗi lớp là ngưỡng sàn, không phải mục tiêu cân bằng.** Lớp quá nhỏ ít ảnh hưởng đến lan truyền nên tách ra cũng vô ích, và số đo của nó nhiễu hơn (lớp 1.201 cạnh có độ lệch chuẩn ±0,09, lớp 3.790 cạnh chỉ ±0,05). Một hệ số quan hệ chỉ cần vài nghìn cạnh là học được; chia đều ba lớp không làm mô hình tốt hơn. Vì vậy chỉ loại phương án có lớp quá nhỏ (ranh giới `broad` 7%: 3 tag, 1.201 cạnh).
+Độ phân biệt giữa các lớp (độ lệch chuẩn của hệ số giữa các lớp, có trọng số theo số cạnh; số tự tính, chưa kiểm định):
 
 | `common` / `broad` | Hệ số tín hiệu 3 lớp | Cạnh nhỏ nhất | Độ lệch chuẩn giữa các lớp |
 |---|---|---|---|
@@ -342,20 +348,7 @@ Nên mọi ranh giới đều là phán đoán, và ta chọn theo hai tiêu ch�
 | 0,01 / 0,07 | 3,61 / 2,10 / 1,73 | 1.201 | 0,72 |
 | 0,02 / 0,07 | 3,38 / 1,97 / 1,73 | 1.201 | 0,71 |
 
-- **Tách `specific` ra (ranh giới quanh 1%) là quyết định có căn cứ chắc.** Hai lớp với ranh giới 0,5%, 1% hoặc 2% đã đạt 0,70–0,71, còn mức 0,46 khi ranh giới ở 5% cho thấy lớp `common` trộn tag mạnh với tag yếu thì mất phần lớn lợi ích. Hệ số 3,61 so với 2,18 khác nhau gấp 1,66 lần, lớn hơn sai số (±0,05 đến ±0,09) rất nhiều.
-- **Thêm lớp `broad` chỉ nâng độ phân biệt từ 0,71 lên 0,75 (khoảng 5%).** Chênh giữa `common` và `broad` chỉ 2,18 so với 1,75 (gấp 1,25 lần), và 1,75 vẫn hơn ngẫu nhiên rõ rệt nên không có lý do để mô hình đưa hệ số quan hệ của nó về gần 0. Thêm lớp này chỉ tốn một loại quan hệ, nên giữ, nhưng đây là **phán đoán cần kiểm bằng mô hình** (bật so với tắt `broad`, mục 8), không phải kết luận từ số đo. Phương án dự phòng 0,02 / tắt `broad` ở dưới có độ phân biệt 0,70.
-
-**Vì sao 1% / 5% mà không phải 0,5% / 3%:** về số liệu, **hai bộ ngang nhau**: cùng độ phân biệt 0,75, lớp nhỏ nhất của 0,5% / 3% vẫn 2.608 cạnh (đủ), và khoảng cách giữa `common` và `broad` còn rộng hơn một chút (2,56 so với 1,92, gấp 1,33 lần; bộ chốt gấp 1,25 lần). Bản trước của mục này loại bộ đó vì "lệch hơn" về số cạnh, nhưng theo tiêu chí 2 ở trên thì đó không phải lý do. Những gì còn lại để giữ 1% / 5%:
-- Đã chốt ở D31 và code, các tài liệu khác đã theo ba lớp 1% / 5%; đổi chỉ nên làm khi có lý do.
-- Phép kiểm ổn định giữa hai bản (dòng dưới) mới làm cho 1% / 5%; chưa làm cho 0,5% / 3%.
-- 3% rơi vào giữa khoảng bậc 2–5% mà bảng 2 mục 4.3 cho là một mức (2,07), còn 5% là mốc của bảng đó; đây là lý do yếu vì 0,5% cũng là mốc.
-
-Vậy nên 0,5% / 3% là một **ứng viên hợp lệ**, chưa bị loại bằng số liệu; nên đưa vào phiên mô hình cùng núm bật/tắt `broad` nếu có thời gian.
-
-- **Dùng hai lớp thì mất gì:** một lớp `common` trộn tag có hệ số 2,2 với tag 1,75 (ví dụ ranh giới 0,01: lớp `common` 10.426 cạnh, 70% tổng số, hệ số 2,07). Tách `broad` ra thì không phải bỏ hẳn 3.790 cạnh như khi hạ cap xuống 0,05. Chi phí: thêm đúng một loại quan hệ.
-- Ổn định giữa hai bản (số cũ, cùng `min-tag-count` 10): cả 525 tag của eval có trong full, chỉ 2–3 tag đổi lớp; full có thêm 81 tag riêng.
-
-**Phương án dự phòng nếu không muốn thêm quan hệ:** chạy với `--broad-degree-frac 0` (tắt lớp `broad`) và `--common-degree-frac 0,02` (vẫn 4 quan hệ): `specific` 6.186 cạnh (3,38), `common` 8.725 cạnh (1,96). Kém hơn một chút vì lớp `common` trộn tag mạnh và yếu.
+(Hai bảng trên từ lần đo cũ bằng `threshold_sweep.py`; lần chạy `inspect_tag_classes.py` mới cho số lệch nhẹ, vd 1% / 5%: 0,73 ± 0,04. Chênh nhỏ hơn hai lần sai số thì không tách được hai bộ.)
 
 ### 4.7 Dữ liệu nền về tag nghệ sĩ
 
@@ -380,7 +373,7 @@ Cạnh chỉ ghi một chiều (A → B); LightKG tự thêm chiều ngược. T
 - Trung vị 25 ứng viên hợp lệ mỗi nghệ sĩ; 3,7% nghệ sĩ không có ứng viên nào.
 - `match` của ứng viên hợp lệ: trung vị 0,41.
 
-### 5.3 `--similar-top-k` = 5
+### 5.3 `--similar-top-k`: mặc định tạm 5, chờ thí nghiệm mô hình
 
 **Thứ tự chốt: tham số này là cái sáu.** Đã chốt trước đó: toàn bộ ngưỡng tag (4.2–4.6). Cách đo và hệ số tín hiệu: xem mục 3 (cặp có cạnh là A → B; cặp đối chứng là A với B' cùng nhóm độ nổi tiếng với B và B' không nằm trong danh sách ứng viên giống A); đo bằng `experiments/threshold_sweep.py --stage simk` (E3).
 
@@ -397,13 +390,58 @@ Bản eval, hai đầu trong KG:
 
 Hệ số theo hạng của ứng viên (khoảng loại trừ nhau): hạng 1: 4,19; hạng 2: 3,77; hạng 3: 3,64; hạng 4–5: 3,47; hạng 6–10: 3,17; hạng 11–20: 2,80; hạng 21–50: 2,26 (sai số ≤ 0,07).
 
-**Vì sao 5:** số cạnh gần gấp đôi mỗi khi tăng k nhưng độ phủ gần như không đổi từ k = 3 (97,8% → 98,3% nghệ sĩ), nên tăng k chỉ làm KG dày hơn mà không phủ thêm; hệ số cộng dồn giảm đều (4,19 → 2,93). Chất lượng cạnh giảm chậm theo hạng (hạng 6–10 vẫn 3,2, cao hơn mọi lớp tag trừ `specific`), nên `k = 10` không phải lựa chọn tồi. **Dữ liệu không phân biệt rõ k = 3, 5 và 10**; chọn 5 là phán đoán (KG gọn, D19; trung bình 4,7 cạnh mỗi nghệ sĩ). Nếu mô hình KG không hơn LightGCN thì `k = 10` là thay đổi đầu tiên đáng thử (chạy lại giai đoạn 6 mất 15 giây).
+**Đây là mặc định tạm, không phải giá trị đã chốt bằng chứng cứ.** Dữ liệu cho biết ba điều và không điều nào chọn ra được 5:
+
+1. **Độ phủ không phân biệt k.** Nghệ sĩ được chạm tới là 97,2% ở k = 1 và 98,0% ở k = 5, gần như bằng nhau. Dùng độ phủ làm lý do thì k = 1 hay 3 cũng đạt.
+2. **Hệ số cộng dồn luôn nghiêng về k nhỏ.** Nó giảm đều khi k tăng (4,19 → 3,70 → 3,46 → 2,93) vì mỗi lần tăng k lại thêm ứng viên xếp hạng thấp hơn, nên theo thước đo này k = 1 luôn thắng. Thước đo này vì vậy không dùng để chọn k được.
+3. **Cạnh xếp hạng thấp vẫn tốt hơn ngẫu nhiên.** Hệ số theo hạng vẫn cao (hạng 6–10: 3,17, cao hơn mọi lớp tag trừ `specific`; hạng 21–50: 2,26). Không có bằng chứng là cạnh thêm vào gây hại; cũng không có bằng chứng là chúng giúp.
+
+Chọn 5 là phán đoán: số cạnh vừa phải (trung bình 4,7 cạnh mỗi nghệ sĩ) và nằm giữa 3 và 10. "Giữ KG gọn" (D19) chỉ là hệ quả của việc chọn k nhỏ, chưa có số liệu nào cho thấy KG dày hơn làm mô hình tệ hơn. Mức đánh đổi giữa độ dày KG và chất lượng cạnh chỉ Recall/NDCG của mô hình trả lời được.
+
+**Giá trị đề xuất thử** (luật quyết ở `docs/EXPERIMENTS.md` A5; mỗi lần dựng lại KG 15 giây):
+
+| k | Số cạnh | Vai trò |
+|---|---|---|
+| 3 | 14.208 | Thử chính: KG thưa hơn, cạnh tốt hơn |
+| **5** | 23.371 | Mặc định tạm |
+| 10 | 45.137 | Thử chính: KG dày hơn; là thay đổi đầu tiên đáng thử nếu KG không hơn LightGCN |
+| 1 | 4.787 | Mốc mở rộng, chỉ chạy nếu k = 3 tốt hơn 5 (xu hướng nghiêng về k nhỏ) |
+| 20 | 81.896 | Mốc mở rộng, chỉ chạy nếu k = 10 tốt hơn 5 (xu hướng nghiêng về k lớn); bậc vào lớn nhất đã 106 (~2%) |
+
+Mốc mở rộng chỉ để xem xu hướng có tiếp tục ra ngoài biên hay không, không nhằm tìm cực đại tinh vi.
+
+**Việc cần làm trước khi thử k ≥ 10:** tìm hiểu vì sao các nút có bậc vào cao nhất lại là nghệ sĩ ít người nghe (xem đoạn dưới). Nếu k lớn làm các nút đó thành trung tâm thì kết quả A5 ở k = 10, 20 khó diễn giải.
 
 **Không có nút trung tâm nên không chặn bậc vào.** Ở k = 5, bậc vào lớn nhất là 52 (1,05% số nghệ sĩ), phân vị 99% là 19; bậc vào này nhỏ hơn bậc của nhiều tag `specific`/`common` đang giữ. Với k = 20 bậc vào lớn nhất đã lên 106 (~2%), nên nếu đổi k hoặc crawl thêm, xem `in_degree_pct` và `top_in_degree` trong `reports/stage6_kg.json`. Các nút có bậc vào cao nhất *không phải nghệ sĩ nổi tiếng* mà là nghệ sĩ ít người nghe (`The Funky Lowlives` 10 user, `Les Gammas` 16 user, `Slow Train Soul` 32 user…); chưa tìm hiểu nguyên nhân.
 
 Trùng lặp với tag (số của lần phân tích 2026-11-02, không phải hệ số tín hiệu): 87,5% cạnh `similar_to` nối hai nghệ sĩ có chung ít nhất một tag đang giữ, 73% nếu chỉ tính tag `specific` + `common`, và chỉ 32,7% chung một tag `specific`. Tức `similar_to` phần lớn nhất quán với tag, nhưng vẫn mang thêm thông tin ở ~1/8 cạnh không có tag chung.
 
 ## 6. Độ phủ tổng hợp (bản eval, cấu hình chốt)
+
+**Giải thích dễ hiểu (đọc đoạn này trước khi đọc bảng).**
+
+*"Phủ" là gì?* Tag và `similar_to` đều gắn với **nghệ sĩ**, không phải bài hát (bài hát không có tag riêng). Mỗi bài chỉ có một sợi dây `performed_by` nối tới nghệ sĩ của nó, và từ nghệ sĩ mới có thêm các sợi dây khác: tag (rock, jazz…) và `similar_to` (nghệ sĩ giống ai). Vậy:
+- Một **nghệ sĩ "được phủ"** khi nó có ít nhất một sợi dây tag hoặc `similar_to` (mà ta đã giữ lại sau khi lọc).
+- Một **bài "được phủ"** khi *nghệ sĩ của nó* được phủ. Bài nhận thông tin qua đường bài → nghệ sĩ → tag / nghệ sĩ giống.
+- **"Không được phủ"** nghĩa là nghệ sĩ đó (và mọi bài của nghệ sĩ đó) chỉ còn sợi dây `performed_by`: KG không cho mô hình biết thêm gì về gu nhạc.
+
+*Vì sao phải đo?* Ta vừa lọc bớt tag và cạnh `similar_to` (bỏ tag quá chung, tag chỉ gắn một nghệ sĩ…). Lọc nhiều thì KG gọn, nhưng có thể làm một số bài mất hết dây hữu ích. Bảng dưới kiểm tra xem việc lọc có làm mất nhiều bài không.
+
+*Ý nghĩa 4 cột (cùng một câu hỏi "được phủ bao nhiêu %", chỉ khác đối tượng đếm):*
+- **Nghệ sĩ**: trong tất cả nghệ sĩ của KG, bao nhiêu % có dây hữu ích. Mỗi nghệ sĩ đếm 1, dù nổi tiếng hay ít người nghe.
+- **Bài của KG**: trong tất cả bài của KG, bao nhiêu % có nghệ sĩ được phủ. Con số này khác cột Nghệ sĩ vì mỗi nghệ sĩ có số bài khác nhau: nghệ sĩ nhiều bài kéo cột này lên nhiều hơn.
+- **Cặp train**: trong tất cả lượt "user đã nghe bài X" của tập train, bao nhiêu % có nghệ sĩ của bài X được phủ. Cột này sát thực tế nhất, vì bài nào được nghe nhiều thì đếm nhiều lần, nên nó phản ánh mô hình sẽ học trên dữ liệu có KG hay không.
+- **Bài cold-item**: các bài chưa ai nghe trong train nhưng web vẫn phải gợi ý. Với chúng KG là nguồn thông tin duy nhất, nên cần được phủ.
+
+*Ý nghĩa 4 dòng:*
+- **Chỉ tag**: nghệ sĩ được phủ nếu có ít nhất một tag được giữ.
+- **Chỉ `similar_to` (k = 5)**: nghệ sĩ được phủ nếu có ít nhất một dây "giống nghệ sĩ khác" (mỗi nghệ sĩ giữ tối đa 5 dây).
+- **Tag hoặc `similar_to`**: có tag *hoặc* có `similar_to` là đủ. Đây là tình huống thật của KG đang dùng.
+- **Không có cạnh nào ngoài `performed_by`**: phần còn lại, tức là 100% trừ dòng trên. Đây là số "đáng lo": càng nhỏ càng tốt.
+
+*Ví dụ đọc một ô:* "Tag hoặc `similar_to`" x "Cặp train" = 99,8% nghĩa là cứ 1000 lượt nghe trong train thì 998 lượt rơi vào bài có nghệ sĩ được phủ, chỉ 2 lượt rơi vào bài mà nghệ sĩ trơ trọi.
+
+*Kết luận:* tỉ lệ trơ trọi rất nhỏ (0,2–1,2%), nên **độ phủ không phải điều cần lo khi chọn ngưỡng**. Tiêu chí quyết định là chất lượng tín hiệu (mục 3) và độ gọn của KG.
 
 *Phủ nghệ sĩ và phủ cặp train của riêng tag khớp bảng ở mục 4.5 (95,6% và 97,1%); các cột theo bài là số của lần phân tích 2026-11-02, cùng cấu hình, sẽ kiểm tra lại khi dựng lại KG.*
 
@@ -430,7 +468,146 @@ Không phải siêu tham số của giai đoạn 6, nhưng quyết định catal
 | Ngưỡng positive | mọi lần nghe đầu tiên, không ngưỡng `play_count` | Ngưỡng ≥ 2 lệch theo thời gian (15% → 55% tùy cặp nghe cách mốc cắt bao lâu) | D2 |
 | K-core bài | ≥ 10 user (trên train) | Giữ đuôi dài gấp 2,4 lần ngưỡng 20; ngưỡng 15/20 là tập con để ablation | D11 |
 | K-core user | ≥ 20 bài khác nhau (trên train) | Gần như không ràng buộc (886/992 user thỏa) | B1 |
-| Cold-item | track của nghệ sĩ đã biết, được ≥ 3 user eval nghe lần đầu sau t1 | Cold-item chiếm 25–28% cặp valid/test; +1,6 giờ crawl | D12 |
+| Cold-item | track của nghệ sĩ đã biết, được ≥ 2 user eval nghe lần đầu sau t1 | Cold-item chiếm 25–29% cặp bài mới ở valid/test; +0,8 giờ crawl (xem 7.4) | D12 |
+
+### 7.1 Cách đọc các bảng ở mục 7
+
+Các từ dưới đây dùng xuyên suốt, giải thích bằng ví dụ đời thường:
+
+- **Cặp (user, bài):** một người đã nghe một bài ít nhất một lần. Mỗi cặp chỉ tính một lần, bất kể nghe bao nhiêu lượt.
+- **Catalog:** danh sách bài hát mà mô hình biết. Bài nào không có trong catalog thì mô hình không học và không gợi ý được (trừ nhóm cold-item ở 7.4).
+- **K-core:** luật dọn dữ liệu. "Bài ≥ 10 user" nghĩa là bài nào có ít hơn 10 người nghe (trong tập train) thì bị bỏ. "User ≥ 20 bài" nghĩa là người nào nghe ít hơn 20 bài khác nhau thì bị bỏ.
+- **Positive ở valid/test:** một bài mà user nghe lần đầu **sau** mốc chia thời gian, và bài đó có trong catalog. Mô hình được chấm điểm xem có đoán trúng những bài này không.
+- **User đánh giá:** user mà ta thực sự dùng để chấm điểm mô hình, tức là người có **ít nhất 1 bài mới trong tập valid và ít nhất 1 bài mới trong tập test**. User nào không có bài mới nào ở một trong hai tập thì không có gì để chấm, nên không tính. Con số này cho biết tập chấm điểm có đủ lớn không (hiện khoảng 600 người).
+- **Cold-item:** bài mới được nghe sau mốc chia, **không có** trong catalog huấn luyện, nhưng nghệ sĩ của nó mô hình đã biết.
+- **Mật độ:** tỉ lệ ô "user × bài" có dữ liệu. Càng thấp, ma trận càng thưa, mô hình càng khó học.
+- **Giờ crawl:** thời gian lấy dữ liệu tag/similar từ Last.fm với 5 yêu cầu mỗi giây. Với mỗi nghệ sĩ cần 2 yêu cầu (tag và similar), mỗi bài 1 yêu cầu (tag của bài).
+
+> **Lưu ý về giờ crawl:** file `reports/catalog_options.json` tính mỗi bài là 2 yêu cầu (có cả `track.getInfo`, đã bỏ từ D20), nên giờ crawl trong đó (3,3 đến 17 giờ) **bị tính dư gần gấp đôi**. Các bảng dưới đây đã tính lại theo quy trình hiện tại (1 yêu cầu mỗi bài). Số trong `DECISION_LOG.md` D11 ("7,7 giờ") cũng là số cũ. Số đúng hiện tại cho danh sách crawl cuối là 5,6 giờ (D25).
+
+Phần này **không** gồm hai mục đã có nguồn khác: mốc chia thời gian (D4) và ngưỡng positive (D2).
+
+---
+
+### 7.2 Tham số 1: K-core cho bài (item): mỗi bài phải có ≥ 10 user nghe trong train
+
+**Số liệu** (nguồn: `reports/catalog_options.json`, sinh bởi `scripts/analyze_catalog_options.py`; K-core user cố định ≥ 20; giờ crawl tính lại). Các ngưỡng lồng nhau: tập ở ngưỡng cao là tập con của ngưỡng thấp.
+
+| Bài phải có ≥ N user nghe | Số bài | Số nghệ sĩ | Cặp train | Mật độ | Giờ crawl (chỉ catalog) |
+|---|---|---|---|---|---|
+| 5 | 141.997 | 10.984 | 2.146.939 | 1,7% | 9,1 |
+| **10 (đã chọn)** | **64.457** | **4.924** | **1.648.773** | **2,9%** | **4,1** |
+| 15 | 39.595 | 3.154 | 1.358.756 | 3,9% | 2,5 |
+| 20 | 27.361 | 2.317 | 1.153.617 | 4,8% | 1,8 |
+
+| N | Bài mới trong catalog ở valid | Ở test | User đánh giá | User đánh giá có ≥ 5 bài mới ở cả hai tập |
+|---|---|---|---|---|
+| 5 | 185.471 | 138.504 | 626 | 581 |
+| **10** | **140.140** | **103.521** | **616** | **568** |
+| 15 | 114.169 | 83.794 | 605 | 549 |
+| 20 | 96.327 | 69.813 | 600 | 536 |
+
+Hạ ngưỡng thì được thêm gì và tốn thêm gì:
+
+| Hạ ngưỡng | Bài thêm | Cặp train thêm | Cặp train thêm trên mỗi bài thêm |
+|---|---|---|---|
+| 20 xuống 15 | +12.234 | +205.139 | 16,8 |
+| 15 xuống 10 | +24.862 | +290.017 | 11,7 |
+| 10 xuống 5 | +77.540 | +498.166 | 6,4 |
+
+**Vì sao chọn 10:**
+- Hạ từ 10 xuống 5 thì số bài tăng hơn gấp đôi (64 nghìn lên 142 nghìn), nhưng số cặp train chỉ tăng 30%. Phần thêm vào toàn là bài ít người nghe (5 đến 9 người), mỗi bài có rất ít dữ liệu để học. Thời gian crawl cũng tăng gấp hơn hai lần (4,1 lên 9,1 giờ), và lớp contrastive của LightKG tốn bộ nhớ theo số bài (máy chỉ có khoảng 7 GB RAM).
+- Nâng từ 10 lên 20 thì catalog nhỏ đi 2,4 lần, mất 31% bài mới ở valid (140 nghìn xuống 96 nghìn), trong khi số user đánh giá chỉ giảm từ 616 xuống 600. Tức là bỏ đi nhiều bài người ta vẫn nghe mà không đổi được gì đáng kể về số người chấm điểm.
+- 10 nằm giữa hai đầu: giữ phần đuôi dài (cần cho web gợi ý nhạc), crawl xong trong khoảng nửa buổi, và mật độ 2,9% vẫn dày hơn nhiều so với bộ Last.FM trong bài báo LightKG (khoảng 0,3%, xem D9).
+
+**Độ chắc chắn: mặc định tạm, chưa kiểm bằng mô hình.**
+- Số liệu thay đổi đều theo N, không có điểm gãy; 10 là phán đoán cân bằng, không phải điểm tối ưu được chứng minh.
+- Chưa có kết quả Recall/NDCG nào cho thấy N nào cho gợi ý tốt hơn.
+- Chưa kiểm bộ nhớ lớp contrastive của LightKG với khoảng 65 nghìn bài (D11 yêu cầu làm ở tuần đầu giai đoạn mô hình). Nếu chạy không nổi thì phải hạ catalog xuống.
+- **Mốc khác để thử:** 15 (39,6 nghìn bài) và 20 (27,4 nghìn bài), đều là tập con của 10 nên không cần crawl lại; 5 (142 nghìn bài) nặng hơn nhiều nên chỉ thử nếu 10 hơn 15 rõ rệt. Xem `docs/EXPERIMENTS.md` A8.
+- Khi so Recall/NDCG giữa các mức N lưu ý: số bài mới được chấm khác nhau giữa các mức, nên không so thẳng số điểm với nhau mà không nói rõ điều này.
+
+---
+
+### 7.3 Tham số 2: K-core cho user: mỗi user phải nghe ≥ 20 bài khác nhau trong train
+
+**Số liệu** (tính từ `stage2_pairs.parquet` với mốc t1 = 2008-10-06, **trước** khi áp K-core bài):
+
+| User phải nghe ≥ N bài | Số user giữ lại | Cặp train giữ lại (trên 3.680.110) |
+|---|---|---|
+| 5 | 892 | 3.680.079 |
+| 10 | 888 | 3.680.055 |
+| **20 (đã chọn)** | **886** | **3.680.030** |
+| 30 | 885 | 3.680.008 |
+| 50 | 879 | 3.679.762 |
+| 100 | 863 | 3.678.536 |
+
+- Trong 992 user của bộ dữ liệu, 916 người có ít nhất một cặp trong phần train (76 người chỉ bắt đầu nghe sau mốc chia).
+- Sau cả hai bước K-core, còn 884 user train. Người có ít bài nhất vẫn có đúng 20 bài; một nửa số user có hơn khoảng 1.300 bài, nên hầu hết user có lượng dữ liệu lớn hơn ngưỡng này rất nhiều.
+- Bảng ở 7.2 cũng cho thấy số user train chỉ dao động 875 đến 885 khi đổi ngưỡng bài.
+
+**Vì sao chọn 20:** đây là mức thấp vừa đủ để mỗi user có chút lịch sử để học và để có bài chia sang valid/test. Số liệu cho thấy đổi N từ 5 đến 50 gần như không đổi gì: chỉ khác nhau 13 user và vài trăm cặp trên 3,68 triệu cặp. Nên chọn 20 là an toàn, không phải vì 20 có gì đặc biệt.
+
+**Độ chắc chắn: mặc định tạm, và ít quan trọng.**
+- Vì ngưỡng này gần như không loại ai, đổi nó sẽ không làm kết quả khác đi đáng kể. Nó chỉ bắt đầu có tác dụng khi đặt rất cao (ví dụ 100 bài thì mất 23 user).
+- `DECISION_LOG.md` B1 ghi đây là "mặc định coi như đã đồng ý", **chưa được chủ dự án xác nhận rõ ràng**.
+- **Mốc khác có thể ghi nhận:** 10 (giữ thêm 2 user), 50 (mất 7 user). Không đáng chạy thí nghiệm riêng; nếu muốn kiểm, chỉ cần xem lại khi chạy A8. Xem `docs/EXPERIMENTS.md` A9.
+
+---
+
+### 7.4 Tham số 3: ngưỡng cold-item: bài mới phải được ≥ 2 user đánh giá nghe lần đầu
+
+Bài cold-item (xem 7.1) không có trong catalog huấn luyện nhưng vẫn được crawl tag, để web có thể gợi ý chúng (D26). Câu hỏi là bài phải có bao nhiêu người nghe thì mới đáng crawl.
+
+**Số liệu** (tính trực tiếp từ `stage3_eval_new_pairs.parquet`, catalog hiện tại 64.662 bài, chỉ tính bài có nghệ sĩ đã biết; K-core bài cố định = 10). Cột "Phần cặp cold-item được phủ" là tỉ lệ cặp cold-item (valid hoặc test) có bài nằm trong tập được crawl:
+
+| Bài phải có ≥ N user | Số bài cold-item được crawl | Giờ crawl thêm | Phần cặp cold-item được phủ (valid / test) |
+|---|---|---|---|
+| 1 | 127.912 | 7,1 | 100% / 100% |
+| **2 (đã chọn)** | **36.222** | **2,0** | **54% / 57%** |
+| 3 (mặc định cũ) | 14.640 | 0,8 | 33% / 37% |
+| 5 | 3.996 | 0,2 | 15% / 20% |
+| 10 | 911 | 0,05 | 7% / 11% |
+
+Bối cảnh: tổng số cặp cold-item (nghệ sĩ đã biết) là 109.287 ở valid và 97.062 ở test; chúng chiếm khoảng 27% đến 29% tổng số cặp bài mới (xem bảng tiếp theo). Tỉ lệ này đổi chút theo N của K-core bài:
+
+| K-core bài N | Cặp cold-item valid / test | Tỉ lệ trên tổng cặp bài mới (valid / test) |
+|---|---|---|
+| 5 | 112.028 / 101.326 | 27,6% / 29,6% |
+| **10** | **109.978 / 97.902** | **27,1% / 28,6%** |
+| 15 | 105.147 / 93.373 | 25,9% / 27,3% |
+| 20 | 101.711 / 90.529 | 25,0% / 26,5% |
+
+(Hai bảng chênh nhau một chút ở N = 10, 109.287 so với 109.978, vì bảng này lấy từ báo cáo cũ chạy trước khi chuẩn hóa tên bài đầy đủ.)
+
+> **Lưu ý về cột "Giờ crawl thêm":** từ D30, KG không dùng tag bài. Bài cold-item chỉ có cạnh `performed_by` tới nghệ sĩ (đã biết, đã crawl), còn tag và `similar_to` lấy từ nghệ sĩ. Vì vậy cột này là chi phí **nếu** vẫn chạy `track.getTopTags` cho chúng, chứ không phải chi phí thật của KG hiện tại (cần xác nhận bằng cách chạy bước 05 với `--kinds artist_tags artist_similar`). Chi phí thật khi hạ N là KG thêm nhiều nút lá (mỗi bài chỉ có một cạnh), tốn bộ nhớ và có thể thêm nhiễu; lý do chọn 3 dưới đây vì vậy **yếu hơn** vẻ ngoài của nó, và A10 nên thử cả N = 2 và N = 1.
+
+**Vì sao chọn 2 (ban đầu là 3, đổi ngày 2026-11-04 sau khi thấy chi phí crawl gần như bằng 0):** các lý do dưới đây là của lần chọn 3 ban đầu và chỉ giữ để tham khảo; lý do đổi sang 2 là phủ thêm khoảng 21 điểm phần trăm số cặp cold-item (33% lên 54%) mà không tốn lời gọi API (D30). Rủi ro còn lại là KG thêm khoảng 21.600 nút lá. Cần kiểm bộ nhớ.
+
+**Lý do chọn 3 ban đầu:**
+- Cold-item là nhóm lớn: khoảng 27% số lượt nghe bài mới ở valid/test là cold-item, nên bỏ hẳn là bỏ qua nhu cầu thật (D26).
+- Hạ xuống N = 1 thì phải crawl thêm 128 nghìn bài (7 giờ), gần gấp đôi cả catalog, mà phần lớn là bài chỉ một người nghe, ít dùng cho gợi ý chung.
+- N = 2 tốn gấp 2,5 lần so với 3 cả về số bài (36 nghìn so với 14,6 nghìn) lẫn thời gian (2,0 giờ so với 0,8), để phủ thêm khoảng 21 điểm phần trăm số cặp cold-item.
+- N = 3 phủ khoảng một phần ba cặp cold-item chỉ với 14.640 bài và dưới 1 giờ crawl.
+- Từ N = 3 lên N = 5 thì phủ giảm gần nửa (33% còn 15%) nên không có lý do nâng.
+
+**Độ chắc chắn: mặc định tạm, không có thí nghiệm mô hình.**
+- Số liệu chỉ cho biết đổi ngưỡng thì được gì về chi phí và độ phủ; không cho biết mô hình gợi ý cold-item tốt hơn khi crawl nhiều bài hơn.
+- Cách tính điểm cho cold-item còn mở (mục E của `DECISION_LOG.md`), nên ngưỡng này chưa gắn với một cách đánh giá cụ thể. Cặp cold-item được tách ra `cold_eval_pairs.tsv`, không nằm trong `.valid/.test.inter`.
+- **Mốc khác để thử:** 2 (36.222 bài, 2,0 giờ) và 5 (3.996 bài, 0,2 giờ). Mốc 1 chỉ đáng nếu cần phủ toàn bộ. Xem `docs/EXPERIMENTS.md` A10.
+- Con số 14.640 chỉ đúng khi K-core bài = 10; đổi N ở 7.2 thì phải tính lại.
+
+---
+
+### 7.5 Tóm tắt độ chắc chắn
+
+| Tham số | Giá trị hiện tại | Độ chắc chắn | Số liệu ủng hộ | Còn thiếu |
+|---|---|---|---|---|
+| K-core bài | ≥ 10 user | Mặc định tạm | Cân bằng chi phí, độ phủ, mật độ | Kết quả mô hình, bộ nhớ lớp contrastive |
+| K-core user | ≥ 20 bài | Mặc định tạm, ít quan trọng | Gần như không loại ai | Chủ dự án xác nhận (B1) |
+| Cold-item | ≥ 2 user | Mặc định tạm | Cân bằng chi phí và độ phủ | Kết quả mô hình, cách tính điểm cold-item |
+
+**Cả ba chỉ ủng hộ mức "hợp lý về chi phí và độ phủ". Không có số liệu nào cho thấy chúng tối ưu cho chất lượng gợi ý.** Các thí nghiệm để kiểm: `docs/EXPERIMENTS.md` A8 đến A10.
 
 ## 8. Trạng thái code, việc còn lại và giới hạn
 

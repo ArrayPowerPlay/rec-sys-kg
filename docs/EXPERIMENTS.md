@@ -24,7 +24,7 @@ Kết luận: **giữ cấu hình D31 làm mặc định** (đổi mặc định
 - Chọn trên tập **valid**; tập test chỉ chạy **một lần** cho cấu hình cuối cùng.
 - Chỉ số: Recall@K, NDCG@K, MRR (K theo `DECISION_LOG.md`); lấy NDCG@K chính để quyết, các chỉ số khác để kiểm.
 - **Luật hòa (đặt trước khi chạy):** chênh lệch trung bình nhỏ hơn một độ lệch chuẩn giữa các seed thì coi là hòa. Hòa giữa số lớp/số quan hệ khác nhau → chọn **phương án ít quan hệ hơn**; hòa giữa các giá trị ngưỡng của cùng một cấu trúc → **giữ mặc định**.
-- Chạy **tuần tự** theo thứ tự A0 → A2 → A3/A4 → A5/A6 → A7, mỗi bước chốt rồi mới sang bước sau; không quét lưới đầy đủ (quét nhiều cấu hình rồi chọn tốt nhất trên valid dễ chọn nhầm do nhiễu).
+- Chạy **tuần tự** theo thứ tự A0 → A2 → A3/A4 → A5/A6 → A7 (rồi A8 → A9/A10 cho nhóm ngưỡng dữ liệu), mỗi bước chốt rồi mới sang bước sau; không quét lưới đầy đủ (quét nhiều cấu hình rồi chọn tốt nhất trên valid dễ chọn nhầm do nhiễu).
 - Mỗi lần dựng lại KG mất khoảng 15 giây (`06_build_kg.py`, rồi `07_export_recbole.py`); chi phí chính là thời gian huấn luyện.
 
 ---
@@ -116,12 +116,23 @@ Kết luận: **giữ cấu hình D31 làm mặc định** (đổi mặc định
 
 ---
 
-## A5. `--similar-top-k`: 3, 5, 10
+## A5. `--similar-top-k`: 3, 5, 10 (mở rộng 1, 20)
 
-- **Trạng thái:** chưa làm.
-- **Vì sao:** `THRESHOLD.md` 5.3: dữ liệu không phân biệt được k = 3 và k = 5; chọn 5 là phán đoán. Hệ số tín hiệu giảm khi k tăng (3,90 / 3,70 / 3,46 ở k = 3 / 5 / 10) nhưng số cạnh tăng gấp đôi, và `similar_to` là quan hệ duy nhất nối nghệ sĩ với nghệ sĩ.
-- **Mốc:** 3, **5 (mặc định)**, 10 (`--similar-top-k`).
-- **Luật quyết:** giữ mặc định nếu không có mốc nào hơn quá một độ lệch chuẩn.
+- **Trạng thái:** chưa làm. `k = 5` hiện chỉ là **mặc định tạm**, chưa chốt.
+- **Vì sao:** `THRESHOLD.md` 5.3: dữ liệu không chọn ra được 5. Độ phủ gần như bằng nhau từ k = 1 (97,2% so với 98,0% ở k = 5); hệ số cộng dồn luôn giảm khi k tăng nên luôn nghiêng về k nhỏ và không dùng để chọn k được; hệ số theo hạng vẫn cao ở hạng 6–10 (3,17) nên chưa có bằng chứng cạnh thêm vào gây hại. Số cạnh tăng gấp đôi mỗi lần, và `similar_to` là quan hệ duy nhất nối nghệ sĩ với nghệ sĩ.
+- **Việc cần làm trước k ≥ 10:** tìm hiểu vì sao nút có bậc vào cao nhất là nghệ sĩ ít người nghe (`THRESHOLD.md` 5.3), nếu không kết quả ở k lớn khó diễn giải.
+- **Mốc (chạy theo hai vòng):**
+
+  | Vòng | k | Số cạnh (eval) | Ghi chú |
+  |---|---|---|---|
+  | 1 | 3 | 14.208 | KG thưa hơn |
+  | 1 | **5 (mặc định)** | 23.371 | |
+  | 1 | 10 | 45.137 | KG dày hơn |
+  | 2 (có điều kiện) | 1 | 4.787 | Chỉ chạy nếu k = 3 hơn k = 5 |
+  | 2 (có điều kiện) | 20 | 81.896 | Chỉ chạy nếu k = 10 hơn k = 5; bậc vào lớn nhất 106 (~2%) |
+
+  Vòng 2 chỉ để kiểm xem xu hướng có tiếp tục ra ngoài biên không; không chạy k = 50 (hệ số 2,93, không có lý do kỳ vọng).
+- **Luật quyết:** theo luật hòa chung: chênh lệch NDCG@K nhỏ hơn một độ lệch chuẩn giữa các seed thì giữ mặc định 5. Nếu một mốc hơn 5 quá một độ lệch chuẩn thì chọn mốc đó, rồi (nếu nó là biên của vòng 1) chạy mốc vòng 2 tương ứng. Nếu mọi mốc hòa thì giữ 5, và ghi rõ rằng 5 vẫn chỉ là phán đoán nhưng đã được kiểm là không kém.
 - **Kết quả:** (chưa có)
 - **Kết luận:** (chưa có)
 
@@ -149,6 +160,59 @@ Kết luận: **giữ cấu hình D31 làm mặc định** (đổi mặc định
 
 ---
 
+## A8. K-core bài: 10 so với 15 và 20 (mở rộng 5)
+
+- **Trạng thái:** chưa làm. `≥ 10 user` hiện chỉ là **mặc định tạm** (`THRESHOLD.md` 7.2).
+- **Vì sao:** số liệu chỉ cho thấy 10 hợp lý về chi phí và độ phủ (catalog 64 nghìn bài, crawl khoảng 4 giờ, mật độ 2,9%), nhưng không có điểm gãy và chưa có kết quả mô hình. Cũng chưa biết lớp contrastive của LightKG có chạy nổi với ~65 nghìn bài trên máy 7 GB RAM không (D11).
+- **Mốc:**
+
+  | N | Bài | Cặp train | Cần crawl lại? | Ghi chú |
+  |---|---|---|---|---|
+  | 15 | 39.595 | 1,36 triệu | Không (tập con của 10) | Vòng 1 |
+  | **10 (mặc định)** | 64.457 | 1,65 triệu | | |
+  | 20 | 27.361 | 1,15 triệu | Không (tập con của 10) | Vòng 1 |
+  | 5 | 141.997 | 2,15 triệu | **Có**, thêm khoảng 5 giờ crawl | Chỉ chạy nếu 10 hơn 15 rõ rệt (xu hướng "càng nhiều bài càng tốt") |
+
+- **Cách làm:** `uv run python scripts/03_split_kcore.py --min-track-users N`, rồi chạy tiếp 04, 06 và 07 (bước 05 dùng cache; mốc 15, 20 là tập con nên không cần gọi API thêm). Giữ nguyên cấu hình KG của D31.
+- **Lưu ý khi so điểm:** tập positive trong catalog thay đổi theo N (valid 96 nghìn đến 185 nghìn), nên Recall/NDCG giữa các N không so thẳng được. So trên **phần chung** (các cặp valid/test có bài thuộc catalog ở ngưỡng 20) để công bằng; báo thêm số trên tập đầy đủ.
+- **Luật quyết:** theo luật hòa chung: mốc khác chỉ được chọn nếu hơn 10 quá một độ lệch chuẩn giữa các seed trên tập chung. Hòa thì giữ 10. Riêng nếu 10 không chạy nổi vì bộ nhớ thì chuyển sang 15.
+- **Kết quả:** (chưa có)
+- **Kết luận:** (chưa có)
+
+---
+
+## A9. K-core user: 20 so với 10 và 50 (ưu tiên thấp)
+
+- **Trạng thái:** chưa làm; ưu tiên thấp. `≥ 20 bài` là **mặc định tạm** và chủ dự án chưa xác nhận rõ (B1).
+- **Vì sao:** số liệu cho thấy đổi từ 5 đến 50 chỉ khác nhau 13 user trên 892 (`THRESHOLD.md` 7.3), nên kết quả mô hình gần như chắc chắn không đổi đáng kể. Vẫn ghi lại để có đủ mốc.
+- **Mốc:** 10 (888 user), **20 (886 user, mặc định)**, 50 (879 user). `--min-user-tracks N`.
+- **Cách làm:** chỉ làm nếu A8 đã chạy xong và thừa thời gian; chạy cùng quy trình như A8. Nếu kết quả hòa (rất có thể), giữ 20 và ghi rõ rằng đã được kiểm là không ảnh hưởng.
+- **Luật quyết:** hòa thì giữ mặc định.
+- **Kết quả:** (chưa có)
+- **Kết luận:** (chưa có)
+
+---
+
+## A10. Ngưỡng cold-item: 3 so với 2 và 5
+
+- **Trạng thái:** chưa làm. `≥ 2 user` là **mặc định tạm** (đổi từ 3 ngày 2026-11-04) (`THRESHOLD.md` 7.4). Làm sau khi cách tính điểm cold-item đã quyết (mục E của `DECISION_LOG.md`), vì nếu chưa có cách chấm thì không có gì để so.
+- **Vì sao:** số liệu chỉ cho biết chi phí và độ phủ cặp cold-item, không cho biết mô hình gợi ý cold-item tốt hơn khi crawl nhiều bài hơn.
+- **Mốc:**
+
+  | N | Bài cold-item | Giờ crawl thêm | Phủ cặp cold-item (valid / test) | Ghi chú |
+  |---|---|---|---|---|
+  | **2 (mặc định)** | 36.222 | 2,0 | 54% / 57% | |
+  | 3 | 14.640 | 0,8 | 33% / 37% | Mặc định cũ; tập con của 2 |
+  | 5 | 3.996 | 0,2 | 15% / 20% | Tập con của 3 |
+  | 1 | 127.912 | 7,1 | 100% / 100% | Chỉ nếu 2 hơn 3 rõ rệt |
+
+- **Cách làm:** `uv run python scripts/04_crawl_list.py --cold-min-users N`, crawl phần thiếu (cache SQLite), rồi 06 và 07. Đánh giá bằng `cold_eval_pairs.tsv` (riêng với Recall/NDCG của catalog chính).
+- **Luật quyết:** mốc khác chỉ được chọn nếu điểm cold-item hơn 3 quá một độ lệch chuẩn **và** chi phí crawl chấp nhận được; nếu không giữ 3.
+- **Kết quả:** (chưa có)
+- **Kết luận:** (chưa có)
+
+---
+
 ## Số tham số: cái nào đem ra thử, cái nào đóng băng
 
 Sau khi rút gọn (D32), KG còn 6 tham số, cộng một quy tắc cố định (tag chỉ gắn một nghệ sĩ luôn bị bỏ, `THRESHOLD.md` 4.5). Không phải tham số nào cũng có ảnh hưởng đo được; chỉ nên tinh chỉnh những cái có, vì mỗi tham số thêm vào là thêm một chỗ để chọn nhầm theo nhiễu và thêm tài liệu phải duy trì.
@@ -157,6 +221,7 @@ Sau khi rút gọn (D32), KG còn 6 tham số, cộng một quy tắc cố đị
 |---|---|---|
 | **Đem ra thử bằng mô hình** | số lớp và ranh giới tag (`--common-degree-frac`, `--broad-degree-frac`), `--max-degree-frac`, `--similar-top-k`, `--top-tags` | A2–A6 ở trên |
 | **Ứng viên để bỏ** | `--min-tag-count` | A7 |
+| **Ngưỡng dữ liệu (không thuộc KG, mặc định tạm)** | K-core bài `--min-track-users`, K-core user `--min-user-tracks`, cold-item `--cold-min-users` | A8–A10 (`THRESHOLD.md` mục 7) |
 
 Nếu A2 cho thấy một lớp hoặc hai lớp đủ tốt thì số tham số giảm tiếp (bỏ `--broad-degree-frac` và/hoặc `--common-degree-frac`). Nếu A7 cho thấy tắt `--min-tag-count` không kém thì còn 4 hoặc ít hơn.
 
