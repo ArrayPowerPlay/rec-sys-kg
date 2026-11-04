@@ -15,8 +15,8 @@ Relations (head -> tail)
 
 Entity tokens: ``t_<track_id>``, ``a_<artist_id>``, ``g_<tag_id>``. Users are not entities.
 
-How tags are chosen (all thresholds are CLI options; the defaults are PROVISIONAL - D16 says to
-fix them after looking at the degree distribution this stage reports):
+How tags are chosen (all thresholds are CLI options; the defaults were decided in D31 from the
+degree distribution this stage reports):
  1. drop personal tags ("seen live", "my ...", "5 stars"), merge spelling variants (D29);
  2. keep tags with count >= ``--min-tag-count``, then the ``--top-tags`` strongest per entity;
  3. per variant: drop tags linked to fewer than ``--min-tag-degree``
@@ -39,7 +39,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from common.config import (CRAWL_CACHE, EVAL_NAME, FULL_NAME, INTERIM, KG_COMMON_TAG_DEGREE_FRAC, KG_MAX_TAG_DEGREE_FRAC,
-                     KG_MIN_TAG_COUNT, KG_MIN_TAG_DEGREE, KG_SIMILAR_MIN_MATCH, KG_SIMILAR_TOP_K, KG_TOP_TAGS,
+                     KG_MIN_TAG_COUNT, KG_MIN_TAG_DEGREE, KG_SIMILAR_MAX_IN_DEGREE_FRAC, KG_SIMILAR_MIN_MATCH,
+                     KG_SIMILAR_TOP_K, KG_TOP_TAGS,
                      PROCESSED, REPORTS)
 from common.text_norm import is_personal_tag, normalize_artist, tag_key
 from common.utils import connect, log, save_report
@@ -120,10 +121,16 @@ def build_variant(name: str, track_ids: set[int], link_ids: set[int], ctx: dict,
                 cand[a].append((match, b))
     picked = {(a, b) for a, lst in cand.items() for _, b in sorted(set(lst), key=lambda x: (-x[0], x[1]))[: args.similar_top_k]}
     indeg = Counter(b for _, b in picked)
-    cap = args.max_degree_frac * len(artist_ids)
+    cap = args.similar_max_in_degree_frac * len(artist_ids)
     sim = sorted((a, b) for a, b in picked if indeg[b] <= cap)
     edges += [(f"a_{a}", "similar_to", f"a_{b}") for a, b in sim]
-    stats["similar_to"] = {"candidates_kept_top_k": len(picked), "dropped_hub_target": len(picked) - len(sim),
+    ranked = sorted(indeg.values()) or [0]
+    pct = lambda q: ranked[min(len(ranked) - 1, int(q * len(ranked)))]
+    stats["similar_to"] = {"candidates_kept_top_k": len(picked), "in_degree_cap": round(cap, 1),
+                           "dropped_hub_target": len(picked) - len(sim),
+                           "dropped_hub_artists": sum(d > cap for d in indeg.values()),
+                           "in_degree_pct": {"p50": pct(0.5), "p90": pct(0.9), "p99": pct(0.99), "max": ranked[-1]},
+                           "top_in_degree": [[artists[b]["name"], d] for b, d in indeg.most_common(10)],
                            "artists_with_edge": len({a for a, _ in sim} | {b for _, b in sim})}
 
     # ---- write files
@@ -168,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--common-degree-frac", type=float, default=KG_COMMON_TAG_DEGREE_FRAC)
     ap.add_argument("--similar-top-k", type=int, default=KG_SIMILAR_TOP_K)
     ap.add_argument("--similar-min-match", type=float, default=KG_SIMILAR_MIN_MATCH)
+    ap.add_argument("--similar-max-in-degree-frac", type=float, default=KG_SIMILAR_MAX_IN_DEGREE_FRAC)
     args = ap.parse_args(argv)
     if not args.cache.exists() or not (INTERIM / "stage4_crawl_tracks.parquet").exists():
         sys.exit("Need the crawl cache (stage 5) and the crawl list (stage 4).")

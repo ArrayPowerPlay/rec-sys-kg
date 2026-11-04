@@ -41,11 +41,12 @@ MBID_DOMINANCE = 0.8  # name -> MBID only if the top MBID covers >= 80% of that 
 EVAL_NAME = "lastfm1k"  # train/valid/test variant (model selection and evaluation)
 FULL_NAME = "lastfm1k_full"  # train+valid+test variant (final model, D24)
 
-# --- KG defaults (PROVISIONAL, D14/D16/D18: decide after looking at degree distributions) ----
+# --- KG thresholds (decided 2026-11-04, D31; chosen from the stage 6 degree measurements in stage_6.md) ----
 KG_TOP_TAGS = 5  # keep the N highest-count tags per entity
 KG_MIN_TAG_COUNT = 10  # Last.fm tag count is 0-100; drop tags below this
-KG_MIN_TAG_DEGREE = 2  # a tag linked to a single entity cannot propagate anything
+KG_MIN_TAG_DEGREE = 3  # D31: tags on 1-2 artists add almost no propagation (-~100 tags, coverage unchanged)
 KG_MAX_TAG_DEGREE_FRAC = 0.10  # D14: drop attribute nodes touching > this share of entities
-KG_COMMON_TAG_DEGREE_FRAC = 0.01  # D18: boundary between *_common and *_specific tags
+KG_COMMON_TAG_DEGREE_FRAC = 0.02  # D18/D31: boundary between *_common and *_specific tags (common ~59% of tag edges)
 KG_SIMILAR_TOP_K = 5  # top-k similar artists kept per artist
 KG_SIMILAR_MIN_MATCH = 0.2
+KG_SIMILAR_MAX_IN_DEGREE_FRAC = 0.02  # D31: drop similar_to edges into artists with more in-edges than this share of artists

@@ -4,7 +4,7 @@ Tài liệu này mô tả đồ thị tri thức **sau khi giai đoạn 6 dựng
 
 ![Sơ đồ KG của lastfm1k](KG.svg)
 
-> Số liệu thật (số nút, số cạnh) chỉ có sau khi crawl xong (giai đoạn 5) và chạy giai đoạn 6; lúc đó xem `reports/stage6_kg.json`. Các ngưỡng lọc tag trong code còn **tạm** (D16/D18), nên con số cuối có thể đổi. Cấu trúc (loại nút, loại quan hệ) thì đã chốt (D20).
+> Số liệu thật (số nút, số cạnh) chỉ có sau khi crawl xong (giai đoạn 5) và chạy giai đoạn 6; lúc đó xem `reports/stage6_kg.json`. Các ngưỡng lọc đã chốt ở D31; `reports/stage6_kg.json` cần chạy lại để có số liệu theo ngưỡng mới. Cấu trúc (loại nút, loại quan hệ) thì đã chốt (D20).
 
 ## 3 loại nút
 

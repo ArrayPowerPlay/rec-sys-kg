@@ -21,7 +21,7 @@ Số liệu lấy từ `reports/eda_report.json` và `reports/catalog_options.js
 | D11 | **K-core track: ≥ 10 user** (kết hợp user ≥ 20 track khác nhau trong train, ngưỡng nghe = 1). | Catalog ≈ 64,5 nghìn track, 4,9 nghìn nghệ sĩ, 1,65 triệu cặp train, ~616 user đánh giá; crawl catalog ≈ 7,7 giờ. Giữ nhiều phần đuôi dài hơn ngưỡng 20 (2,4 lần số track). K-core đơn điệu nên ngưỡng 15/20 là tập con để làm ablation kích thước catalog. Cần kiểm tra bộ nhớ lớp contrastive của LightKG với ~65 nghìn item ngay tuần đầu. |
 | D12 | **Crawl cold-item** cho track của nghệ sĩ đã biết được **≥ 3 user eval** nghe lần đầu sau t1 (≈ 14,6 nghìn track, +1,6 giờ). Cặp thuộc nghệ sĩ không có trong catalog (~35–40%) bị loại và báo cáo con số. | Cách đánh giá cold-item với RecBole/LightKG chưa kiểm chứng: việc của phiên mô hình. |
 | D13 | **`artist_type` bỏ hẳn.** | Chỉ 2 giá trị, không mang thông tin. |
-| D14 | **Quy tắc chặn trên theo bậc áp dụng cho mọi nút thuộc tính** (tag, country, decade, scene...): nút có bậc quá cao thì bỏ. | Ngưỡng cụ thể (dự kiến ~5–10%) chốt sau khi dựng KG và xem phân phối bậc. |
+| D14 | **Quy tắc chặn trên theo bậc áp dụng cho mọi nút thuộc tính** (tag, country, decade, scene...): nút có bậc quá cao thì bỏ. | Ngưỡng đã chốt ở D31: tag 10%, `similar_to` 2%. |
 | D15 | **Chuẩn hóa tên/ID: làm bản đầy đủ** (NFKC, bỏ ghi chú remaster, hợp nhất MBID...). Quy cách chi tiết: xem mục C1. | Bản trong script EDA chỉ gần đúng. |
 | D16 | **Ngưỡng các quan hệ KG** (số tag/entity, count tối thiểu, `similar_to` match, `in_album`...) **chốt sau khi crawl**, dựa trên độ phủ và phân phối bậc. | Giá trị trong kế hoạch gốc (top-5 tag, count ≥ 10, match ≥ 0,2, album ≥ 2 track) chỉ là điểm khởi đầu, chưa thử. |
 | D17 | Chủ dự án **tự đăng ký Last.fm API key**; MusicBrainz cần User-Agent riêng. | Key không đưa vào repo (dùng biến môi trường). |
@@ -38,6 +38,7 @@ Số liệu lấy từ `reports/eda_report.json` và `reports/catalog_options.js
 | D28 | **Hoãn quyết định**: danh sách baseline (chủ dự án chốt sau; mặc định tạm: LightGCN, Pop) và phần hiển thị web (tên, ảnh bìa, link nghe). | Giữ bảng tên hiển thị gồm tên chuẩn hóa + MBID trong catalog để sau dùng được. |
 | D29 | **Chuẩn hóa tag** (mặc định, không bị phản đối): chữ thường, gộp biến thể ("hip hop"/"hip-hop"/"hiphop"), bỏ tag cá nhân ("seen live", "favorites", "my ...", "... stars"). Ngưỡng số lượng: D16. | |
 | D30 | **Bỏ `track_tag_common` / `track_tag_specific` khỏi KG và không crawl lại tag bài** (chủ dự án, 2026-10-29). KG còn 4 quan hệ: `performed_by`, `artist_tag_common/specific`, `similar_to`. | Crawl lần đầu bị lỗi MBID (đã sửa trong `05_crawl_lastfm.py`) nên tag bài gần như rỗng (15/88.836 bài); thử lại bằng tên cho thấy Last.fm chỉ có tag cho ~1–2% bài, mà crawl lại mất ~11 giờ. Bài và cold-item nhận thông tin qua nghệ sĩ. Số liệu và các ngưỡng tag nghệ sĩ đề xuất: `stage_6.md`. |
+| D31 | **Chốt ngưỡng KG** (2026-11-04, chủ dự án giao chọn; áp dụng cho D14/D16/D18). Tag nghệ sĩ: `min-tag-count 10`, `top-tags 5`, `min-tag-degree 3`, `max-degree-frac 0,10`, `common-degree-frac 0,02`. `similar_to`: `top-k 5`, `match ≥ 0,2`, chặn nút trung tâm bằng **tham số riêng** `--similar-max-in-degree-frac 0,02` (bỏ mọi cạnh trỏ vào nghệ sĩ có số cạnh vào > 2% số nghệ sĩ: ~99 ở bản eval, ~127 ở bản full). Mặc định đã ghi trong `scripts/common/config.py`. | Tag (bản eval, đo trên dữ liệu thật): 423 tag, 14.733 cạnh, phủ 95,4% nghệ sĩ, `common` 45 tag / 59% cạnh. Lý do từng tham số: `stage_6.md`. Ngưỡng `similar_to` **chưa đo được** (phân phối bậc vào chưa có); lần chạy giai đoạn 6 tới ghi `in_degree_pct` và `top_in_degree` vào `reports/stage6_kg.json` để kiểm tra: nếu bỏ quá nhiều (vd. >5% cạnh `similar_to`) hoặc 0 cạnh thì chỉnh lại. Trước đây chặn `similar_to` dùng chung `--max-degree-frac 0,10` của tag nên chặn 0 cạnh. |
 
 ## B. Chờ chủ dự án chốt (đã có đề xuất)
 
@@ -45,7 +46,7 @@ Số liệu lấy từ `reports/eda_report.json` và `reports/catalog_options.js
 Mặc định coi là đã đồng ý cùng D11 (gần như không ràng buộc: 886/992 user có ≥20 cặp train). User đánh giá = user có ≥1 positive trong catalog; không lọc thêm, báo cáo số user. User không có valid/test vẫn ở lại train.
 
 ## B2. Lựa chọn kỹ thuật tạm khi viết code (2026-10-28) — cần chủ dự án xác nhận
-- Ngưỡng KG (top-5 tag, count ≥ 10, bậc tối thiểu 2, bậc tối đa 10%, ranh giới common/specific 1%, similar top-5 match ≥ 0,2) chỉ là mặc định tạm, chốt sau crawl (D14/D16/D18).
+- ~~Ngưỡng KG (top-5 tag, count ≥ 10, bậc tối thiểu 2, bậc tối đa 10%, ranh giới common/specific 1%, similar top-5 match ≥ 0,2) chỉ là mặc định tạm.~~ **Đã chốt, xem D31.**
 - Bản `full` chỉ xuất một file `.inter` (không chia tập); cold-item của bản `full` mặc định không crawl (`--include-full-cold` để bật), để khớp D25.
 - Cặp valid/test trên bài cold-item tách ra `cold_eval_pairs.tsv`, không nằm trong `.valid/.test.inter`.
 - Cột `rating` của `.inter` = tổng số lần nghe toàn thời gian (chỉ để phân tích, có chứa thông tin sau mốc chia).
