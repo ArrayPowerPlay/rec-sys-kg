@@ -502,7 +502,7 @@ Không phải siêu tham số của giai đoạn 6, nhưng quyết định catal
 
 **Còn lại:** dựng lại KG (giai đoạn 6, rồi 7) trên máy có cache crawl và ghi số liệu KG kết quả vào mục 1. Kỳ vọng bản eval: 14.911 cạnh tag (4.485 `specific` / 6.636 `common` / 3.790 `broad`), khoảng 22.455 cạnh `similar_to`, 0 cạnh bị chặn. `reports/stage6_kg.json` trong repo vẫn là lần chạy với mặc định tạm cũ.
 
-**Để phiên mô hình quyết (đừng chốt bằng phân tích này).** Chỉ hai núm đáng thử khi có LightKG chạy được, mỗi lần dựng lại KG 15 giây: `similar-top-k` 5 so với 10; bật so với tắt lớp `broad`. Các ngưỡng còn lại đã đủ căn cứ từ dữ liệu.
+**Để phiên mô hình quyết (đừng chốt bằng phân tích này).** Các núm đáng thử khi có LightKG chạy được, mỗi lần dựng lại KG 15 giây, và luật quyết nằm ở `docs/EXPERIMENTS.md` (A0–A6): số lớp tag (1 / 2 / 3), ranh giới ba lớp (mặc định 1% / 5%, ứng viên 0,5% / 3%), tag bậc cao (giữ riêng / gộp / bỏ / cap 0,13), `similar-top-k` 3 / 5 / 10, `top-tags` 3 / 5 / 8. Hệ số tín hiệu không phân biệt được các mốc này (xem mục 0 của file đó); `min-tag-count`, `min-tag-degree`, `similar-min-match`, `similar-max-in-frac` đóng băng.
 
 **Giới hạn của phân tích:**
 - Hệ số tín hiệu đo độ giống gu giữa hai nghệ sĩ, không đo trực tiếp độ tăng Recall/NDCG của mô hình. Tín hiệu mạnh hơn thường có ích hơn nhưng không bảo đảm.
