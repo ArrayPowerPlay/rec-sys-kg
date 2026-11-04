@@ -2,7 +2,7 @@
 
 - Script: `scripts/06_build_kg.py`
 - Đầu vào: bộ nhớ đệm giai đoạn 5 (ý nghĩa các cột `kind, key, status, payload, fetched_at` xem `stage_5.md`, mục "Các cột của bảng `cache`"), danh sách crawl giai đoạn 4
-- Tùy chọn (mọi ngưỡng ở dưới): `--top-tags`, `--min-tag-count`, `--min-tag-degree`, `--max-degree-frac`, `--common-degree-frac`, `--similar-top-k`, `--similar-min-match`, `--similar-max-in-degree-frac`, `--cache`
+- Tùy chọn (mọi ngưỡng ở dưới): `--top-tags`, `--min-tag-count`, `--min-tag-degree`, `--max-degree-frac`, `--common-degree-frac`, `--broad-degree-frac`, `--similar-top-k`, `--similar-min-match`, `--similar-max-in-frac`, `--cache`
 - Thời gian chạy: ~15 giây. Quyết định liên quan: D7, D13, D14, D16, D18, D20, D29, D30, D31.
 
 ## File đầu ra
@@ -29,12 +29,12 @@ Biến dữ liệu crawl thành đồ thị tri thức theo **một** thiết k�
 - **eval** (`lastfm1k`): Các bài của `T` cộng cold-item `C`.
 - **full** (`lastfm1k_full`): Các bài của `F` cộng cold-item.
 
-## Bốn loại quan hệ (D30)
+## Năm loại quan hệ (D30, D31)
 
 | Quan hệ | Đầu → đuôi | Nguồn |
 |---|---|---|
 | `performed_by` | bài → nghệ sĩ | giai đoạn 1 (luôn có) |
-| `artist_tag_common` / `artist_tag_specific` | nghệ sĩ → tag | `artist.getTopTags` |
+| `artist_tag_specific` / `artist_tag_common` / `artist_tag_broad` | nghệ sĩ → tag | `artist.getTopTags` (ba lớp theo tỉ lệ bậc của tag: < 1%, 1–5%, 5–10%) |
 | `similar_to` | nghệ sĩ → nghệ sĩ | `artist.getSimilar` |
 
 Không có: `track_tag_common` / `track_tag_specific` (D30, Last.fm chỉ có tag cho ~1–2% bài), `co_listened` (D7), `in_album`, `in_scene` (D20), `artist_type` (D13), `duration` (D8). 
@@ -70,91 +70,26 @@ Mã bài trong `.inter` giống hệt mã bài trong KG (`t_<id>`), nên `.link`
 
 `.kg` chỉ chứa **bài hát, nghệ sĩ và tag**. Không có nút người dùng nào, và không có dòng nào kiểu "người dùng A đã nghe bài B". Thông tin ai nghe gì nằm hoàn toàn trong các file `.inter` (giai đoạn 7), mỗi dòng là một cặp `user_id` – `item_id`. LightKG tự ghép hai nguồn: `.inter` cho quan hệ người dùng – bài, `.kg` cho quan hệ giữa bài/nghệ sĩ/tag, nối với nhau qua `.link`.
 
-## Chọn tag (D29, D14, D16, D18)
+## Chọn tag và các ngưỡng (D14, D16, D18, D29, D31)
 
-Last.fm cho mỗi nghệ sĩ một danh sách tag kèm `count` (số người dùng Last.fm gắn tag đó, càng cao càng đáng tin). Không phải tag nào cũng nên đưa vào KG, nên script lọc qua các bước sau, **theo đúng thứ tự**:
+**Nguồn duy nhất cho ngưỡng: [`docs/dataset/THRESHOLD.md`](../THRESHOLD.md)** (định nghĩa từng tham số, quy trình chọn tag, cách đo hệ số tín hiệu, bảng số liệu và lý do chọn). Mục này chỉ tóm tắt.
 
-1. **Bỏ tag cá nhân và gộp cách viết.** Bỏ các tag chỉ phản ánh người nghe chứ không phản ánh nghệ sĩ (`seen live`, `favorites`, `my …`, `5 stars`, …). Gộp các cách viết khác nhau của cùng một tag (`hip hop` = `hip-hop` = `hiphop`) thành một.
-2. **Lọc theo độ mạnh của từng tag** (hai tham số `--min-tag-count` và `--top-tags`, giải thích bên dưới). Bước này xét **riêng từng nghệ sĩ**.
-3. **Lọc theo độ phổ biến của tag trong cả KG** (ba tham số `--min-tag-degree`, `--max-degree-frac`, `--common-degree-frac`). Bước này xét **toàn bộ KG**: một tag được bao nhiêu nghệ sĩ mang.
-4. Tag bị loại ở bước 3 thì **không** được thay bằng tag khác (nghệ sĩ đó chỉ ít cạnh tag đi).
+Quy trình (theo đúng thứ tự trong code): bỏ tag cá nhân và gộp cách viết (D29) → mỗi nghệ sĩ giữ tag `count ≥ --min-tag-count`, tối đa `--top-tags` tag → bỏ tag có bậc < `--min-tag-degree` hoặc tỉ lệ bậc > `--max-degree-frac` → chia tag còn lại thành ba lớp quan hệ. Tag bị bỏ không được thay bằng tag khác. "Bậc" của tag là số nghệ sĩ mang tag trong KG; "tỉ lệ bậc" là bậc chia tổng số nghệ sĩ của bản đó.
 
-Chỉ có tag của nghệ sĩ (tag bài đã bỏ, D30), nên chỉ có một "họ" thống kê độ phổ biến.
+| Tham số | Giá trị (D31) |
+|---|---|
+| `--min-tag-count` | 10 |
+| `--max-degree-frac` | 0,10 |
+| `--top-tags` | 5 |
+| `--min-tag-degree` | 2 |
+| `--common-degree-frac` | 0,01 (dưới: `artist_tag_specific`) |
+| `--broad-degree-frac` | 0,05 (từ đây đến 0,10: `artist_tag_broad`; giữa 0,01 và 0,05: `artist_tag_common`; `0` để tắt lớp `broad`) |
+| `--similar-top-k` / `--similar-min-match` | 5 / 0,2 |
+| `--similar-max-in-frac` | 0,02 (`0` để tắt) |
 
-### Các ngưỡng (đã chốt, D31)
+Đổi tham số rồi chạy lại giai đoạn 6 mất khoảng 15 giây, không cần crawl lại. Giá trị mặc định nằm trong `scripts/common/config.py`.
 
-D16/D18 quy định chốt ngưỡng **sau khi crawl, dựa trên độ phủ và phân phối độ phổ biến của tag**. Đã chốt ngày 2026-11-04 (D31) từ số liệu ở mục "Số liệu đo sau lần crawl đầu"; giá trị mặc định trong `scripts/common/config.py` là giá trị đã chốt. Muốn thử lại thì đổi tham số rồi chạy lại giai đoạn 6 (khoảng 15 giây, không cần crawl lại).
-
-Từ đây dùng khái niệm **bậc của một tag** là số nghệ sĩ mang tag đó trong KG. Ví dụ tag `rock` gắn với 3.000 nghệ sĩ thì bậc của nó là 3.000. **Tỉ lệ bậc** là bậc chia cho tổng số nghệ sĩ trong KG, ví dụ 3.000 / 10.000 = 0,30.
-
-Dưới đây là các bước lọc sau khi crawl dữ liệu:
-
-#### Bước 2: Lọc theo từng nghệ sĩ
-
-| Tham số | Mặc định | Cơ chế |
-|---|---|---|
-| `--min-tag-count` | 10 | Chỉ xét các tag có `count` ≥ ngưỡng này. Tag có `count` thấp nghĩa là ít người gắn, nhiều khả năng là nhiễu. Ví dụ bài X có tag `rock` (count 87), `chill` (count 4): với ngưỡng 10 thì `chill` bị bỏ |
-| `--top-tags` | 5 | Trong các tag còn lại, mỗi nghệ sĩ chỉ giữ tối đa chừng này tag có `count` cao nhất (bằng nhau thì xếp theo tên). Dùng để mỗi nút có ít cạnh tag, tập trung vào tag đặc trưng nhất |
-
-#### Bước 3: Lọc theo độ phổ biến của tag trong cả KG
-
-Sau bước 2, đếm bậc của từng tag, cho các nghệ sĩ trong KG. Mỗi tag đi qua ba cửa theo thứ tự:
-
-| Tham số | Mặc định | Cơ chế | Vì sao cần |
-|---|---|---|---|
-| `--min-tag-degree` | 3 | Là **số đếm tuyệt đối**. Tag có bậc **nhỏ hơn** ngưỡng này thì bỏ. Giá trị 3 nghĩa là tag chỉ gắn với 1 hoặc 2 nghệ sĩ thì bỏ | Một tag chỉ gắn 1 nút thì không nối được nút nào với nút khác, nên không giúp mô hình lan truyền thông tin |
-| `--max-degree-frac` | 0,10 | Là **tỉ lệ**. Tag có tỉ lệ bậc **lớn hơn** ngưỡng này thì bỏ. Mặc định 0,10: với 10.000 bài, tag nào gắn với hơn 1.000 bài (hơn 10%) thì bỏ | Mô hình lan truyền thông tin kiểu LightGCN, nên tag gắn với quá nhiều nút gần như nối mọi thứ với mọi thứ, tạo nhiễu (D14). Các tag như `rock`, `pop`, `seen live` thường rơi vào đây |
-| `--common-degree-frac` | 0,02 | Là **tỉ lệ**, dùng để **phân loại** tag còn sống sót chứ không bỏ thêm tag nào. Tỉ lệ bậc **≥** ngưỡng thì tag là `common` (phổ biến), thấp hơn là `specific` (hiếm, đặc trưng). Giá trị 0,02: với 10.000 nghệ sĩ, tag gắn từ 200 nghệ sĩ trở lên là `common` | LightKG chỉ học **một hệ số cho mỗi loại quan hệ** (bỏ qua trọng số từng cạnh). Tách `common` và `specific` thành hai loại quan hệ (`track_tag_common`, `track_tag_specific`, …) để mô hình học hệ số riêng cho tag phổ biến và tag hiếm (D18) |
-
-Tóm lại, với bản eval (4.972 nghệ sĩ) và các ngưỡng đã chốt: tag có bậc 1–2 → bỏ; bậc 3 đến 99 → `specific`; bậc 100 đến 497 → `common`; bậc trên 497 → bỏ.
-
-Dữ liệu để kiểm tra: `reports/stage6_tag_degrees_lastfm1k.csv` (mỗi tag một dòng: bậc, tỉ lệ bậc, kết luận giữ/bỏ, `common`/`specific`) và `reports/stage6_kg.json` (độ phủ, số cạnh từng loại, phân phối bậc vào của `similar_to`).
-
-| Tham số | Đã chốt (D31) | Mặc định tạm trước đó | Lý do |
-|---|---|---|---|
-| `--top-tags` | 5 | 5 | Tăng lên 8/10 gần như không đổi: nghệ sĩ ít khi có quá 5 tag đạt `count ≥ 10` |
-| `--min-tag-count` | 10 | 10 | Tăng lên 20 mất ~2.400 cạnh (~15%) và ~1 điểm phủ |
-| `--min-tag-degree` | **3** | 2 | Bỏ ~100 tag chỉ gắn 2 nghệ sĩ, chỉ mất ~200 cạnh, phủ 95,6% → 95,4% |
-| `--max-degree-frac` | 0,10 | 0,10 | Bỏ 7 tag quá chung (`rock`, `indie`, `electronic`, `alternative`, `female vocalists`, `pop`, `indie rock`); hạ xuống 0,05 mất 7 điểm phủ và các thể loại có ích (`folk`, `hip hop`, `jazz`) |
-| `--common-degree-frac` | **0,02** | 0,01 | `common` còn 45 tag / 59% cạnh tag (với 0,01 là 70 tag / 71%), hai quan hệ cân hơn; 0,03 thì `common` chỉ còn 24 tag |
-| `--similar-top-k` / `--similar-min-match` | 5 / 0,2 | 5 / 0,2 | top-k 5 giữ số cạnh vừa phải (~4,5 cạnh/nghệ sĩ, phủ 97%); `match` gần như không lọc thêm, giữ để chặn cặp rất yếu |
-| `--similar-max-in-degree-frac` | **0,02** (mới) | (dùng chung 0,10 của tag) | Tách khỏi ngưỡng tag vì 0,10 chặn 0 cạnh. 2% ≈ 99 cạnh vào (eval) / 127 (full), cùng mức ranh giới `common` của tag. **Chưa đo trên dữ liệu thật**: xem `in_degree_pct`, `top_in_degree`, `dropped_hub_target` trong `stage6_kg.json` sau lần chạy tới |
-
-Kết quả dự kiến với ngưỡng đã chốt (tính từ `stage6_tag_degrees_*.csv`): bản eval 423 tag, 14.733 cạnh tag (8.723 `common`, 6.010 `specific`), phủ 95,4% nghệ sĩ; bản full 493 tag, 18.974 cạnh tag (10.923 `common`). Số cạnh `similar_to` sẽ giảm so với 22.448 / 28.564 tùy số nút trung tâm bị chặn. `reports/stage6_kg.json` hiện vẫn là lần chạy với mặc định tạm cũ; cần chạy lại giai đoạn 6 trên máy có cache crawl.
-
-### Số liệu đo sau lần crawl đầu (2026-10-29)
-
-Đo với các giá trị mặc định tạm, bản eval (`lastfm1k`: 79.302 bài, 4.972 nghệ sĩ). Đây là số liệu để chốt ngưỡng, **chưa phải ngưỡng đã chốt**.
-
-**1. Tag của bài hát gần như trống (vấn đề chặn).** Trong 88.836 bài đã crawl, chỉ **15 bài** có tag, nên `track_tag_*` chỉ có 34 cạnh (13 bài có cạnh). Hai nguyên nhân:
-
-- *Lỗi crawl* (đã sửa trong `05_crawl_lastfm.py`, xem `stage_5.md`): tra theo MBID lạ trả HTTP 400 kèm `{}`, bản cũ ghi `ok` + `[]` mà không tra lại bằng tên. Ví dụ Radiohead – Creep và Depeche Mode – Enjoy The Silence bị ghi rỗng, tra bằng tên thì mỗi bài có 10 tag.
-- *Dữ liệu thật sự thưa*: tra bằng tên cho 300 bài ngẫu nhiên trong danh sách crawl chỉ **5 bài (1,7%)** có tag; 200 bài thử qua chính script đã sửa cho kết quả tương tự (2 bài, 1,0%). Với `--min-tag-count 10`, trung bình mỗi bài chỉ còn khoảng 0,08 tag. Chỉ bài rất nổi tiếng mới có tag.
-
-Ước tính: sửa lỗi chỉ nâng độ phủ tag bài lên khoảng 1–2% (khoảng 1.000–1.500 bài).
-
-**Quyết định (chủ dự án, 2026-10-29): BỎ `track_tag_common` / `track_tag_specific` khỏi KG và KHÔNG crawl lại tag bài.** Lý do: dù sửa lỗi MBID, Last.fm chỉ có tag cho khoảng 1–2% bài, trong khi crawl lại tốn khoảng 11 giờ (mỗi bài ~2 lời gọi). KG còn 4 quan hệ: `performed_by`, `artist_tag_common`, `artist_tag_specific`, `similar_to` (sửa D20). Bài, kể cả cold-item, nhận thông tin tag và độ tương tự qua nghệ sĩ của nó. Đã áp dụng (D30): `scripts/06_build_kg.py` không còn dựng và không còn đọc `track_tag_*`; DECISION_LOG, `docs/kg/KG.md`, `KG.svg` và các mục trong file này đã sửa cho khớp. Cache `track_tags` hiện có giữ nguyên trong SQLite, không dùng. Bản sửa lỗi MBID trong `05_crawl_lastfm.py` vẫn giữ lại để lần sau không bị lại.
-
-**2. Tag nghệ sĩ là nguồn tag duy nhất dùng được.** 6.101/6.324 nghệ sĩ có tag; 96,5% có tag với `count ≥ 10`. Bậc tag (số nghệ sĩ mang tag, sau bước 2): phân vị 50% = 2, 75% = 9, 90% = 37, 95% = 110, 99% = 351. Các tag có tỉ lệ bậc cao nhất: `rock` 26,9%, `indie` 23,6%, `electronic` 21,1%, `alternative` 19,6%, `female vocalists` 15,4%, `pop` 14,9%, `indie rock` 11,5% (cả bảy bị loại bởi `--max-degree-frac 0,10`); tiếp theo `singer-songwriter` 9,7%, `dance` 7,3%, `80s` 7,1%, `british` 7,0%, `classic rock` 6,6%.
-
-Thử nhiều bộ ngưỡng (bản eval; "phủ" là tỉ lệ nghệ sĩ có ít nhất một cạnh tag):
-
-| `min-tag-count` / `top-tags` / `min-tag-degree` / `max-degree-frac` / `common-degree-frac` | Số tag | Số cạnh (trong đó common) | Phủ |
-|---|---|---|---|
-| 10 / 5 / 2 / 0,10 / 0,01 (mặc định) | 525 | 14.937 (10.424) | 95,6% |
-| 10 / 5 / 2 / 0,05 / 0,01 | 513 | 11.148 (6.635) | 88,6% |
-| 10 / 5 / 3 / 0,10 / 0,01 | 423 | 14.733 (10.424) | 95,4% |
-| 10 / 5 / 5 / 0,10 / 0,02 | 318 | 14.373 (8.723) | 95,4% |
-| 20 / 5 / 3 / 0,10 / 0,02 | 376 | 12.522 (6.795) | 94,3% |
-| 20 / 5 / 3 / 0,05 / 0,02 | 367 | 9.858 (4.131) | 87,9% |
-| 30 / 5 / 3 / 0,05 / 0,02 | 318 | 9.351 (3.730) | 89,1% |
-| 10 / 8 / 3 / 0,05 / 0,02 (và 10 / 10: giống hệt) | 425 | 11.273 (5.024) | 88,9% |
-
-Nhận xét dẫn tới đề xuất (đã chốt thành D31): giữ `min-tag-count 10` (tăng lên 20 mất ~2.400 cạnh); giữ `top-tags 5` (tăng lên 8 hoặc 10 gần như không đổi vì nghệ sĩ ít khi có quá 5 tag đạt `count ≥ 10`); tăng `min-tag-degree` lên 3 (bỏ ~100 tag chỉ gắn 2 nghệ sĩ, độ phủ gần như không đổi); giữ `max-degree-frac 0,10` (hạ xuống 0,05 mất 7 điểm phủ và các thể loại có ích như `folk`, `hip hop`, `jazz`); tăng `common-degree-frac` lên 0,02 (với 0,01 tag `common` chiếm 70% cạnh, với 0,02 còn khoảng 60%).
-
-**3. `similar_to`.** Với mặc định: 22.448 cạnh, 4.833/4.972 nghệ sĩ (97%) có cạnh, ngưỡng chặn nút trung tâm 10% chặn **0 cạnh**, tức chưa bảo vệ gì. `top-k` 5 và `match ≥ 0,2` gần như không còn tác dụng lọc. Đã xử lý ở D31: thêm tham số riêng `--similar-max-in-degree-frac` = 0,02 và ghi phân phối bậc vào trong report; cần chạy lại để xác nhận.
-
-**4. Kết quả dựng KG với mặc định, sau khi bỏ tag bài** (`reports/stage6_kg.json`): bản eval 116.687 bộ ba (`performed_by` 79.302, `artist_tag_specific` 4.513, `artist_tag_common` 10.424, `similar_to` 22.448); bản full 136.608 bộ ba (`performed_by` 88.844, `artist_tag_specific` 6.093, `artist_tag_common` 13.107, `similar_to` 28.564). Trước khi bỏ, tag bài chỉ đóng góp 34 và 38 cạnh.
+**Lịch sử (2026-10-29):** lần crawl đầu cho thấy Last.fm chỉ có tag cho ~1–2% bài, nên `track_tag_*` bị bỏ (D30); chi tiết ở DECISION_LOG D30. Số liệu đo ngưỡng của lần đó được thay bằng THRESHOLD.md (E3).
 
 ## `similar_to` (nghệ sĩ → nghệ sĩ)
 
@@ -164,7 +99,7 @@ Nguồn: `artist.getSimilar` ở giai đoạn 5. Với mỗi nghệ sĩ A trong 
 2. **Chỉ giữ cặp có cả hai đầu trong KG.** Cạnh `A → B` chỉ được giữ nếu **cả A và B đều là nghệ sĩ của ít nhất một bài đang có trong KG này** (A khác B). Lý do: Last.fm hay gợi ý những nghệ sĩ nổi tiếng mà tập nghe của 992 người dùng không có bài nào của họ. Nếu giữ lại, ta phải tạo ra một nút nghệ sĩ B "mồ côi": không có bài nào nối vào (không có `performed_by`), không có tag, không nối tới bài nào trong `.inter`. Nút đó không đem thông tin gì cho mô hình mà chỉ làm KG lớn hơn và thêm nhiễu. Ví dụ A là nghệ sĩ có trong KG, Last.fm gợi ý B = "Nghệ sĩ nổi tiếng nhưng không ai trong 992 người dùng nghe": cặp này bị bỏ. Chú ý "trong KG" tính theo từng bản: bản eval chỉ tính nghệ sĩ của bài thuộc `T` cộng cold-item, bản full tính nghệ sĩ của bài thuộc `F` cộng cold-item.
 3. **Lọc theo điểm.** Chỉ giữ cặp có `match ≥ --similar-min-match` (mặc định 0,2). Cặp dưới ngưỡng bị coi là giống nhau quá yếu.
 4. **Giữ top-k.** Với mỗi nghệ sĩ A, trong các láng giềng còn lại, chỉ giữ `--similar-top-k` người có `match` cao nhất (mặc định 5). Vì bước 2 và 3 làm trước nên 5 người này là 5 người mạnh nhất **trong số hợp lệ**, không phải 5 người đầu của danh sách 50.
-5. **Chặn nút "trung tâm".** Đếm số cạnh `similar_to` đi **vào** mỗi nghệ sĩ B. Nếu số này lớn hơn `--similar-max-in-degree-frac` × tổng số nghệ sĩ trong KG (mặc định 2%, D31; ví dụ KG có 4.972 nghệ sĩ thì ngưỡng là 99,4) thì **bỏ toàn bộ** cạnh trỏ vào B. Lý do giống tag quá phổ biến: nghệ sĩ cực nổi tiếng được rất nhiều người "giống" sẽ nối với quá nhiều nút, gây nhiễu cho mô hình kiểu LightGCN (D20).
+5. **Chặn nút "trung tâm".** Đếm số cạnh `similar_to` đi **vào** mỗi nghệ sĩ B. Nếu số này lớn hơn `--similar-max-in-frac` × tổng số nghệ sĩ trong KG (mặc định 2%, D31; KG eval có 4.972 nghệ sĩ thì ngưỡng là 99,4) thì **bỏ toàn bộ** cạnh trỏ vào B. Đây là lưới an toàn: với cấu hình hiện tại bậc vào lớn nhất chỉ 52, nên không cạnh nào bị bỏ (THRESHOLD.md 5.5).
 
 Cạnh chỉ ghi **một chiều** (A → B): nếu cần cả chiều ngược lại thì B cũng phải tự có A trong top-k của mình, và LightKG tự thêm cạnh ngược khi huấn luyện. Thống kê từng bước (bao nhiêu cặp giữ lại, ngưỡng chặn, bao nhiêu cặp và nghệ sĩ bị chặn do nút trung tâm, phân vị bậc vào, 10 nghệ sĩ có bậc vào cao nhất, bao nhiêu nghệ sĩ có cạnh) nằm trong `reports/stage6_kg.json`, mục `similar_to`.
 
@@ -186,4 +121,4 @@ Cạnh chỉ ghi **một chiều** (A → B): nếu cần cả chiều ngược 
 
 ## Việc cần người làm
 
-Ngưỡng đã chốt (D31). Chạy lại giai đoạn 6 rồi giai đoạn 7 trên máy có cache crawl, rồi kiểm tra mục `similar_to` trong `reports/stage6_kg.json`: nếu bỏ quá nhiều cạnh (vd. >5%) hoặc không bỏ cạnh nào thì báo lại để chỉnh `--similar-max-in-degree-frac`.
+Ngưỡng đã chốt (D31, THRESHOLD.md). Chạy lại giai đoạn 6 rồi giai đoạn 7 trên máy có cache crawl, rồi ghi số liệu KG kết quả (số tag, số cạnh mỗi quan hệ) vào THRESHOLD.md mục 1. `reports/stage6_kg.json` trong repo vẫn là lần chạy với mặc định tạm cũ.

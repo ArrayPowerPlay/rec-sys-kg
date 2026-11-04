@@ -25,7 +25,7 @@ uv run python scripts/02_build_pairs.py    # (user, track, first_ts) pairs
 uv run python scripts/03_split_kcore.py    # temporal split + K-core, eval and full variants
 uv run python scripts/04_crawl_list.py     # T u F u cold-item crawl list
 LASTFM_API_KEY=... uv run python scripts/05_crawl_lastfm.py   # ~6 h, resumable SQLite cache in data/crawl/
-uv run python scripts/06_build_kg.py       # .kg/.link into data/processed/{lastfm1k,lastfm1k_full}/ (KG thresholds decided in D31; similar_to hub cap not yet checked on real data)
+uv run python scripts/06_build_kg.py       # .kg/.link into data/processed/{lastfm1k,lastfm1k_full}/ (KG thresholds decided in D31, evidence in docs/dataset/THRESHOLD.md; 5 relations incl. artist_tag_broad)
 uv run python scripts/07_export_recbole.py # .inter files + consistency checks
 ```
 

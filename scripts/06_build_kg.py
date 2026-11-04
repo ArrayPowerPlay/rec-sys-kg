@@ -4,24 +4,25 @@
 Purpose
 -------
 Implements D7, D13, D14, D16, D18, D20, D29, D30 from the Last.fm crawl cache of stage 5. One KG design
-(four relation types; no track tags, see the 2026-10-29 decision in stage_6.md), built twice: the **eval** variant (catalog T plus cold items) and the **full**
+(five relation types; no track tags, D30), built twice: the **eval** variant (catalog T plus cold items) and the **full**
 variant (catalog F plus cold items). Triples are one-directional - LightKG adds reverse edges itself.
 
 Relations (head -> tail)
     performed_by          track  -> artist            (from stage 1, always present)
+    artist_tag_specific   artist -> tag               (rare tag, degree frac < --common-degree-frac)
     artist_tag_common     artist -> tag               (tag shared by many artists)
-    artist_tag_specific   artist -> tag               (rarer tag)
+    artist_tag_broad      artist -> tag               (very broad tag, frac >= --broad-degree-frac, up to the cap)
     similar_to            artist -> artist            (top-k, both ends in the KG)
 
 Entity tokens: ``t_<track_id>``, ``a_<artist_id>``, ``g_<tag_id>``. Users are not entities.
 
-How tags are chosen (all thresholds are CLI options; the defaults were decided in D31 from the
-degree distribution this stage reports):
+How tags are chosen (all thresholds are CLI options; the defaults were decided in D31, evidence in
+docs/dataset/THRESHOLD.md):
  1. drop personal tags ("seen live", "my ...", "5 stars"), merge spelling variants (D29);
  2. keep tags with count >= ``--min-tag-count``, then the ``--top-tags`` strongest per entity;
  3. per variant: drop tags linked to fewer than ``--min-tag-degree``
-    or more than ``--max-degree-frac`` of the entities (D14); the rest is "common" when linked to
-    at least ``--common-degree-frac`` of the entities, else "specific" (D18).
+    or more than ``--max-degree-frac`` of the entities (D14); the rest is "specific" below
+    ``--common-degree-frac``, "broad" at or above ``--broad-degree-frac``, else "common" (D18, D31).
 
 Outputs (``data/processed/<name>/``): ``<name>.kg``, ``<name>.link``, ``entities.tsv`` (token, type,
 name, artist, mbid), ``cold_tracks.tsv``; ``reports/stage6_kg_<name>.json`` and
@@ -39,7 +40,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from common.config import (CRAWL_CACHE, EVAL_NAME, FULL_NAME, INTERIM, KG_COMMON_TAG_DEGREE_FRAC, KG_MAX_TAG_DEGREE_FRAC,
-                     KG_MIN_TAG_COUNT, KG_MIN_TAG_DEGREE, KG_SIMILAR_MAX_IN_DEGREE_FRAC, KG_SIMILAR_MIN_MATCH,
+                     KG_MIN_TAG_COUNT, KG_MIN_TAG_DEGREE, KG_SIMILAR_MAX_IN_FRAC, KG_SIMILAR_MIN_MATCH, KG_BROAD_TAG_DEGREE_FRAC,
                      KG_SIMILAR_TOP_K, KG_TOP_TAGS,
                      PROCESSED, REPORTS)
 from common.text_norm import is_personal_tag, normalize_artist, tag_key
@@ -98,7 +99,12 @@ def build_variant(name: str, track_ids: set[int], link_ids: set[int], ctx: dict,
             elif frac > args.max_degree_frac:
                 verdict, drop_hi = "dropped_high_degree", drop_hi + 1
             else:
-                verdict = "common" if frac >= args.common_degree_frac else "specific"
+                if frac < args.common_degree_frac:
+                    verdict = "specific"
+                elif args.broad_degree_frac and frac >= args.broad_degree_frac:
+                    verdict = "broad"
+                else:
+                    verdict = "common"
                 keep[k] = verdict
             degree_rows.append((family, ctx["tag_names"].get(k, k), d, round(frac, 5), verdict))
         for ent, tags in per_entity.items():
@@ -109,7 +115,8 @@ def build_variant(name: str, track_ids: set[int], link_ids: set[int], ctx: dict,
         stats[f"{family}_tags"] = {
             "entities": n_ent, "entities_with_tag_edge": len({e for e, r, _ in edges if r.startswith(f"{family}_tag") and e[0] == family[0]}),
             "candidate_tags": len(deg), "kept_common": sum(v == "common" for v in keep.values()),
-            "kept_specific": sum(v == "specific" for v in keep.values()), "dropped_high_degree": drop_hi, "dropped_low_degree": drop_lo}
+            "kept_specific": sum(v == "specific" for v in keep.values()), "kept_broad": sum(v == "broad" for v in keep.values()),
+            "dropped_high_degree": drop_hi, "dropped_low_degree": drop_lo}
 
     # ---- similar_to (artist -> artist), both ends in this KG, capped by in-degree
     cand: dict[int, list[tuple[float, int]]] = defaultdict(list)
@@ -121,12 +128,12 @@ def build_variant(name: str, track_ids: set[int], link_ids: set[int], ctx: dict,
                 cand[a].append((match, b))
     picked = {(a, b) for a, lst in cand.items() for _, b in sorted(set(lst), key=lambda x: (-x[0], x[1]))[: args.similar_top_k]}
     indeg = Counter(b for _, b in picked)
-    cap = args.similar_max_in_degree_frac * len(artist_ids)
+    cap = args.similar_max_in_frac * len(artist_ids) if args.similar_max_in_frac else float("inf")
     sim = sorted((a, b) for a, b in picked if indeg[b] <= cap)
     edges += [(f"a_{a}", "similar_to", f"a_{b}") for a, b in sim]
     ranked = sorted(indeg.values()) or [0]
     pct = lambda q: ranked[min(len(ranked) - 1, int(q * len(ranked)))]
-    stats["similar_to"] = {"candidates_kept_top_k": len(picked), "in_degree_cap": round(cap, 1),
+    stats["similar_to"] = {"candidates_kept_top_k": len(picked), "in_degree_cap": round(cap, 1) if cap != float("inf") else None,
                            "dropped_hub_target": len(picked) - len(sim),
                            "dropped_hub_artists": sum(d > cap for d in indeg.values()),
                            "in_degree_pct": {"p50": pct(0.5), "p90": pct(0.9), "p99": pct(0.99), "max": ranked[-1]},
@@ -173,9 +180,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--min-tag-degree", type=int, default=KG_MIN_TAG_DEGREE)
     ap.add_argument("--max-degree-frac", type=float, default=KG_MAX_TAG_DEGREE_FRAC)
     ap.add_argument("--common-degree-frac", type=float, default=KG_COMMON_TAG_DEGREE_FRAC)
+    ap.add_argument("--broad-degree-frac", type=float, default=KG_BROAD_TAG_DEGREE_FRAC, help="0 disables the broad class")
     ap.add_argument("--similar-top-k", type=int, default=KG_SIMILAR_TOP_K)
     ap.add_argument("--similar-min-match", type=float, default=KG_SIMILAR_MIN_MATCH)
-    ap.add_argument("--similar-max-in-degree-frac", type=float, default=KG_SIMILAR_MAX_IN_DEGREE_FRAC)
+    ap.add_argument("--similar-max-in-frac", type=float, default=KG_SIMILAR_MAX_IN_FRAC, help="0 disables the hub cap")
     args = ap.parse_args(argv)
     if not args.cache.exists() or not (INTERIM / "stage4_crawl_tracks.parquet").exists():
         sys.exit("Need the crawl cache (stage 5) and the crawl list (stage 4).")

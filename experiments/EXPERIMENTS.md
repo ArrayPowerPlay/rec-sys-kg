@@ -1,7 +1,7 @@
 # EXPERIMENTS.md - nhật ký thử nghiệm
 
 Mỗi thí nghiệm một mục: mục đích, lệnh chạy, cách làm, tham số, kết quả, kết luận, hạn chế.
-Thư mục `experiments/` nằm trong `.gitignore`, nên file này **không được git theo dõi**: kết quả quan trọng
+Thư mục `experiments/` nay được git theo dõi; kết quả quan trọng vẫn
 phải được chép sang `docs/` (ví dụ `docs/dataset/THRESHOLD.md`) kèm cách tính. Đọc file này TRƯỚC khi làm
 thí nghiệm mới, và thêm một mục mới (E2, E3, ...) sau mỗi lần chạy.
 
@@ -58,7 +58,7 @@ Thay biểu thức tag cá nhân bằng bản cũ (trước 2026-11-03) rồi d�
 1. Hệ số tín hiệu gần như **phẳng (2,5–2,6)** với mọi t từ 1 đến 70; chênh lệch nằm trong sai số.
 2. Khi không giới hạn tag, tín hiệu tăng nhẹ theo `count` (2,25 ở `count` 1–2 → 2,5 từ 10 trở lên) và **không có bước nhảy tại 10**. Kết luận "bước nhảy ở 10" của bảng cũ không được tái lập.
 3. Giới hạn 5 tag mỗi nghệ sĩ đã loại gần hết tag `count` thấp (chỉ còn 330 cạnh `count` ≤ 4), nên ngưỡng `count` chỉ còn bỏ thêm chủ yếu nhóm `count` 5–9.
-4. **Quyết định (2026-11-04, người dùng chốt): `--min-tag-count` đổi từ 10 xuống 5** vì hệ số tín hiệu cao (2,57) và phủ cặp train chỉ giảm 0,1 điểm phần trăm so với không lọc (97,7% → 97,6%). Đã ghi vào `docs/dataset/THRESHOLD.md` 4.2 và đổi `KG_MIN_TAG_COUNT = 5` trong `scripts/common/config.py`; KG chưa được dựng lại.
+4. **Quyết định (2026-11-04, người dùng chốt): `--min-tag-count` đổi từ 10 xuống 5** vì hệ số tín hiệu cao (2,57) và phủ cặp train chỉ giảm 0,1 điểm phần trăm so với không lọc (97,7% → 97,6%). Đã ghi vào `docs/dataset/THRESHOLD.md` 4.2 và đổi `KG_MIN_TAG_COUNT = 5` trong `scripts/common/config.py`; KG chưa được dựng lại. **Đã bị thay thế bởi E3 / D31: chốt lại 10.**
 
 ### Hạn chế
 - **Mức tuyệt đối không so sánh được với các hệ số cũ** trong THRESHOLD.md (1,13–3,01): cách tính cũ không còn nên không biết khác nhau ở đâu. Chỉ so sánh trong cùng bảng.
@@ -112,6 +112,6 @@ Thay biểu thức tag cá nhân bằng bản cũ (trước 2026-11-03) rồi d�
   (`--sample 3000 --repeats 5`, mỗi lệnh vài chục giây đến vài phút)
 - **Kết quả thô:** `experiments/results/threshold_sweep_<stage>.json`
 - **Kết quả:** số liệu đầy đủ trong `docs/dataset/THRESHOLD.md` mục 4.2–4.6, 5.3–5.5. Giá trị chốt: min-tag-count **10**, max-degree-frac 0,10, top-tags 5, min-tag-degree 2, common 0,01, broad 0,05, similar-top-k 5, similar-min-match 0,2, similar-max-in-frac 0,02.
-- **Khác E1:** khi bộ lọc sau còn tắt, hệ số tăng theo `min-tag-count` (2,05 không lọc → 2,22 ở 10 → bão hòa), trong khi E1 (top-tags 5, cap 0,10, min-degree 2 đã áp dụng) phẳng 2,5–2,6. Quyết định 5 của ngày 2026-11-04 (dựa trên E1) và kết quả tuần tự (10) khác nhau; chờ xác nhận. Một lần chạy trước đó trong cùng ngày dùng các giá trị cũ làm nền (không tắt) cho kết quả khác chỉ ở min-tag-count; đã được thay bằng lần chạy tuần tự này.
+- **Khác E1:** khi bộ lọc sau còn tắt, hệ số tăng theo `min-tag-count` (2,05 không lọc → 2,22 ở 10 → bão hòa), trong khi E1 (top-tags 5, cap 0,10, min-degree 2 đã áp dụng) phẳng 2,5–2,6. Quyết định 5 của ngày 2026-11-04 (dựa trên E1) và kết quả tuần tự (10) khác nhau; **đã chốt 10 (D31)** cùng toàn bộ giá trị trên, code đã cập nhật. Một lần chạy trước đó trong cùng ngày dùng các giá trị cũ làm nền (không tắt) cho kết quả khác chỉ ở min-tag-count; đã được thay bằng lần chạy tuần tự này.
 - **Cơ chế phủ giảm khi tăng top-tags** (`top_tags_coverage_check.py`, min-count 10): tag phổ biến vượt cap 0,10 bị bỏ cho mọi nghệ sĩ; số tag vượt cap 4 (N=3) → 7 (N≥4); nghệ sĩ có tag nhưng mất hết cạnh 22 → 102.
 - **Hạn chế:** các quy tắc chọn là phán đoán (ghi trong từng mục); `similar-top-k` 3/5/10 không phân biệt được; chưa đo bản full; chưa đo Recall/NDCG.

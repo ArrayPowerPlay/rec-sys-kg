@@ -2,8 +2,8 @@
 THRESHOLD.md - Nguồn duy nhất cho các ngưỡng (siêu tham số) của giai đoạn 6: định nghĩa, giá trị chốt và lý do chọn.
 Thay cho phần "Chọn tag" và các mục đo ngưỡng từng nằm trong stage_6.md (phần đó nay chỉ còn con trỏ về đây).
 Nguồn số liệu: bộ nhớ đệm crawl `data/crawl/lastfm_cache.sqlite` (6.326 nghệ sĩ) + các cặp (user, bài) của tập train bản eval.
-Ngày phân tích: 2026-11-04, đo lại TOÀN BỘ ngưỡng bằng `experiments/threshold_sweep.py` (nhật ký: `experiments/EXPERIMENTS.md`, thí nghiệm E3), theo đúng thứ tự chốt từng tham số: mỗi tham số được đo khi các tham số trước nó đã chốt và các tham số sau nó đang TẮT (không lọc). Mục nào cũng ghi rõ điều kiện đó. Giá trị trong file này là giá trị CHỐT theo thủ tục tuần tự; xem mục 8 về phần code chưa cập nhật kịp (và về `--min-tag-count`, khác quyết định ngày 2026-11-04 trước đó).
-Quyết định liên quan: D14, D16, D18, D20, D29, D30 (DECISION_LOG).
+Ngày phân tích: 2026-11-04, đo lại TOÀN BỘ ngưỡng bằng `experiments/threshold_sweep.py` (nhật ký: `experiments/EXPERIMENTS.md`, thí nghiệm E3), theo đúng thứ tự chốt từng tham số: mỗi tham số được đo khi các tham số trước nó đã chốt và các tham số sau nó đang TẮT (không lọc). Mục nào cũng ghi rõ điều kiện đó. Giá trị trong file này là giá trị CHỐT (D31, 2026-11-04) và đã có trong code (`scripts/common/config.py`, `scripts/06_build_kg.py`); KG chưa được dựng lại với cấu hình này (mục 8).
+Quyết định liên quan: D14, D16, D18, D20, D29, D30, D31 (DECISION_LOG).
 -->
 
 # Ngưỡng của KG (giai đoạn 6): Định nghĩa và lý do chọn
@@ -20,7 +20,7 @@ Quyết định liên quan: D14, D16, D18, D20, D29, D30 (DECISION_LOG).
 | 6. `--broad-degree-frac` (**mới**) | Chia tiếp nhóm phổ biến: tag gắn với từ chừng này phần nghệ sĩ trở lên (đến hết ngưỡng `--max-degree-frac`) là *rộng* (`artist_tag_broad`, ví dụ `british`, `folk`). Tách riêng để mô hình tự giảm tầm quan trọng của chúng. Không bỏ thêm tag nào | **0,05** | Ranh giới giữa vùng hệ số 2,2 (1–5%) và 1,75 (5–10%); ba lớp có số cạnh cân bằng (4,5 / 6,6 / 3,8 nghìn) | 4.6 |
 | 7. `--similar-top-k` | Mỗi nghệ sĩ chỉ được nối với chừng này nghệ sĩ giống nó nhất (chỉ tính nghệ sĩ có trong dữ liệu của ta). Ví dụ 5: nghệ sĩ A nối với 5 nghệ sĩ giống A nhất | **5** | Từ k = 3 phủ ~98% nghệ sĩ nên tăng k chỉ làm KG dày thêm và hệ số giảm dần (3,70 ở k = 5, 3,46 ở k = 10); giữ KG gọn (D19). Dữ liệu không phân biệt được k = 3 và 5; chọn 5 là phán đoán | 5.3 |
 | 8. `--similar-min-match` | Last.fm chấm độ giống nhau của hai nghệ sĩ từ 0 đến 1 (1 là giống nhất). Cặp có điểm thấp hơn ngưỡng coi là giống quá yếu và bỏ | **0,2** | Khoảng `match` < 0,2 có hệ số thấp nhất (~2,4, so với 2,6 trở lên); cộng dồn thì hệ số không đổi (3,70) và chỉ bỏ 3,9% cạnh | 5.4 |
-| 9. `--similar-max-in-frac` (**mới**, tách khỏi `--max-degree-frac`) | Nếu một nghệ sĩ được hơn chừng này phần tổng số nghệ sĩ chọn là "giống" thì bỏ hết các cạnh trỏ vào nghệ sĩ đó, để không có nghệ sĩ nào bị nối với quá nhiều nơi. Hiện chưa có ai vượt (nhiều nhất chỉ 1%) | **0,02** | Bậc vào lớn nhất chỉ 1%; 0,02 là lưới an toàn không bỏ cạnh nào | 5.5 |
+| 9. `--similar-max-in-frac` (**mới**, tách khỏi `--max-degree-frac`) | Nếu một nghệ sĩ được hơn chừng này phần tổng số nghệ sĩ chọn là "giống" thì bỏ hết các cạnh trỏ vào nghệ sĩ đó, để không có nghệ sĩ nào bị nối với quá nhiều nơi. Hiện chưa có ai vượt (nhiều nhất chỉ 1%). `0` để tắt | **0,02** | Bậc vào lớn nhất chỉ 1%; chặn ở 1% chỉ bỏ một nghệ sĩ ít người nghe nên không hợp lý. 0,02 là lưới an toàn, hiện không bỏ cạnh nào | 5.5 |
 
 **Thứ tự chốt và điều kiện đo.** Mỗi tham số được đo khi các tham số trước nó đã chốt, còn các tham số sau nó **tắt** (không lọc: `top-tags` = 10 là tối đa Last.fm trả, `min-tag-degree` = 1, `max-degree-frac` = không chặn, `similar-min-match` = 0, `similar-max-in-frac` = không chặn):
 
@@ -35,7 +35,7 @@ Quyết định liên quan: D14, D16, D18, D20, D29, D30 (DECISION_LOG).
 | 8 | `--similar-min-match` | + similar-top-k = 5 | 0,2 |
 | 9 | `--similar-max-in-frac` | + similar-min-match = 0,2 | 0,02 |
 
-Quy tắc chọn trong từng mục: ưu tiên hệ số tín hiệu và độ phủ; khi hệ số phẳng thì chọn giá trị nhỏ nhất mà phần cạnh thêm hoặc độ phủ thêm của bước kế tiếp không đáng kể (D19). Các chỗ là phán đoán được ghi rõ. Chốt sơ bộ; quyết định cuối chờ thí nghiệm mô hình (mục 8).
+Quy tắc chọn trong từng mục: ưu tiên hệ số tín hiệu và độ phủ; khi hệ số phẳng thì chọn giá trị nhỏ nhất mà phần cạnh thêm hoặc độ phủ thêm của bước kế tiếp không đáng kể (D19). Các chỗ là phán đoán được ghi rõ. Đã chốt (D31); chỉ hai núm còn để phiên mô hình thử (mục 8).
 
 "Tín hiệu" trong cột "Vì sao" là hệ số tín hiệu (mục 3): 1,0 là không hơn ngẫu nhiên, càng cao càng tốt. "Bậc" và "tỉ lệ bậc" xem mục 2.
 
@@ -145,7 +145,7 @@ Ví dụ với 10.000 nghệ sĩ, `min-tag-degree 2`, `common 0,01`, `broad 0,05
 - Khi chưa có bộ lọc nào khác, ngưỡng `count` là bộ lọc nhiễu duy nhất, nên hệ số tăng theo ngưỡng: 2,05 (không lọc) → 2,12 (5) → **2,22 (10)**, rồi gần phẳng ở 2,22–2,29 từ 10 đến 40. 10 là điểm đầu tiên đạt vùng bão hòa.
 - Độ phủ không bị ảnh hưởng ở mọi ngưỡng, nên lọc `count` không có giá phải trả về phủ.
 - Ngưỡng 10 bỏ 23.858 cạnh (51%), đều là tag điểm thấp. Ngưỡng 70 có hệ số cao nhất (2,55) nhưng chỉ còn 1,61 tag mỗi nghệ sĩ, mất 83% cạnh; quá ít.
-- **Hạn chế và khác với quyết định ngày 2026-11-04 (giá trị 5):** quyết định đó dựa trên thí nghiệm E1, đo khi `top-tags` = 5, `max-degree-frac` = 0,10 và `min-tag-degree` = 2 đã áp dụng; ở điều kiện đó hệ số gần như phẳng (2,5–2,6) với mọi ngưỡng từ 1 đến 70 (5: 2,57; 10: 2,52) vì giới hạn 5 tag đã loại gần hết tag điểm thấp. Tức là ngưỡng `count` quan trọng khi nó là bộ lọc đầu tiên, và ít quan trọng khi các bộ lọc sau đã chạy; chênh lệch giữa 5 và 10 trong KG cuối nhỏ (14.911 so với 16.046 cạnh tag). Thủ tục tuần tự cho 10; code đang để 5 (xem mục 8).
+- **Hạn chế và khác với quyết định ngày 2026-11-04 (giá trị 5):** quyết định đó dựa trên thí nghiệm E1, đo khi `top-tags` = 5, `max-degree-frac` = 0,10 và `min-tag-degree` = 2 đã áp dụng; ở điều kiện đó hệ số gần như phẳng (2,5–2,6) với mọi ngưỡng từ 1 đến 70 (5: 2,57; 10: 2,52) vì giới hạn 5 tag đã loại gần hết tag điểm thấp. Tức là ngưỡng `count` quan trọng khi nó là bộ lọc đầu tiên, và ít quan trọng khi các bộ lọc sau đã chạy; chênh lệch giữa 5 và 10 trong KG cuối nhỏ (14.911 so với 16.046 cạnh tag). Đã chốt **10** theo thủ tục tuần tự (D31); `KG_MIN_TAG_COUNT = 10` trong `config.py`.
 
 **Dữ liệu thô:** trong 60.339 lượt (nghệ sĩ, tag) Last.fm trả về, 25.144 lượt (42%) có `count` < 5: phần lớn tag Last.fm trả về là tag điểm rất thấp ("đuôi dài").
 
@@ -295,7 +295,7 @@ Số tag và số cạnh của bản full (đo ở lần phân tích cũ, cùng 
 - Hai lớp bất kỳ buộc một lớp `common` trộn tag có hệ số 2,2 với tag 1,75 (ví dụ ranh giới 0,01: lớp `common` 10.426 cạnh, 70% tổng số, hệ số 2,07). Tách `broad` ra để mô hình tự hạ hệ số của nó gần 0 nếu vô ích, thay vì ta mất hẳn 3.790 cạnh như khi hạ cap xuống 0,05. Chi phí: thêm đúng một loại quan hệ.
 - Ổn định giữa hai bản (số cũ, cùng `min-tag-count` 10): cả 525 tag của eval có trong full, chỉ 2–3 tag đổi lớp; full có thêm 81 tag riêng.
 
-**Phương án dự phòng nếu không muốn thêm quan hệ:** giữ hai lớp với `--common-degree-frac 0,02` (vẫn 4 quan hệ): `specific` 6.186 cạnh (3,38), `common` 8.725 cạnh (1,96). Kém hơn một chút vì lớp `common` trộn tag mạnh và yếu.
+**Phương án dự phòng nếu không muốn thêm quan hệ:** chạy với `--broad-degree-frac 0` (tắt lớp `broad`) và `--common-degree-frac 0,02` (vẫn 4 quan hệ): `specific` 6.186 cạnh (3,38), `common` 8.725 cạnh (1,96). Kém hơn một chút vì lớp `common` trộn tag mạnh và yếu.
 
 ### 4.7 Các bộ ngưỡng đã thử (bảng gốc của lần phân tích 2026-11-02, chỉ để tham khảo)
 
@@ -303,7 +303,7 @@ Số tag và số cạnh của bản full (đo ở lần phân tích cũ, cùng 
 
 | `min-tag-count` / `top-tags` / `min-tag-degree` / `max-degree-frac` / `common-degree-frac` | Số tag | Số cạnh (trong đó common) | Phủ |
 |---|---|---|---|
-| 10 / 5 / 2 / 0,10 / 0,01 (bộ giá trị cuối cùng được chốt) | 525 | 14.937 (10.424) | 95,6% |
+| 10 / 5 / 2 / 0,10 / 0,01 (mặc định tạm cũ; trùng D31 trừ lớp `broad` và danh sách tag cá nhân) | 525 | 14.937 (10.424) | 95,6% |
 | 10 / 5 / 2 / 0,05 / 0,01 | 513 | 11.148 (6.635) | 88,6% |
 | 10 / 5 / 3 / 0,10 / 0,01 | 423 | 14.733 (10.424) | 95,4% |
 | 10 / 5 / 5 / 0,10 / 0,02 | 318 | 14.373 (8.723) | 95,4% |
@@ -374,9 +374,9 @@ Hệ số theo `match` của ứng viên (khoảng loại trừ nhau, tất cả
 
 ### 5.5 `--similar-max-in-frac` = 0,02 (tách khỏi `--max-degree-frac`)
 
-**Thứ tự chốt: tham số này là cái chín.** Đã chốt trước đó: toàn bộ ngưỡng tag (4.2–4.6), `--similar-top-k` = 5 (5.3), `--similar-min-match` = 0,2 (5.4). Không còn tham số nào chưa chốt. Đo bằng `experiments/threshold_sweep.py --stage simin` (E3). Cách đo và hệ số tín hiệu: xem mục 3 (cặp có cạnh là A → B; cặp đối chứng là A với B' cùng nhóm độ nổi tiếng với B và B' không nằm trong danh sách ứng viên giống A); đo bằng `experiments/threshold_sweep.py --stage sim` (E3).
+**Thứ tự chốt: tham số này là cái chín.** Đã chốt trước đó: toàn bộ ngưỡng tag (4.2–4.6), `--similar-top-k` = 5 (5.3), `--similar-min-match` = 0,2 (5.4). Không còn tham số nào chưa chốt. Đo bằng `experiments/threshold_sweep.py --stage simin` (E3).
 
-Hiện script dùng chung một giá trị `--max-degree-frac` cho cả tag và `similar_to` (dòng `cap = args.max_degree_frac * len(artist_ids)` trong `scripts/06_build_kg.py`). Hai việc này khác bản chất nên tách tham số.
+Trước D31 script dùng chung một giá trị `--max-degree-frac` cho cả tag và `similar_to`. Hai việc này khác bản chất nên đã tách thành tham số riêng `--similar-max-in-frac` (`0` để tắt). `reports/stage6_kg.json` ghi thêm ngưỡng chặn, số cạnh/nút bị chặn, phân vị bậc vào (`in_degree_pct`) và 10 nghệ sĩ có bậc vào cao nhất (`top_in_degree`) để theo dõi.
 
 Bản eval, k = 5, `min-match` 0,2: bậc vào lớn nhất là **52 (1,05% số nghệ sĩ)**, phân vị 99% là 19, 15,6% nghệ sĩ không có cạnh vào. Vì chỉ giữ nghệ sĩ có trong KG nên không có "siêu nút" nào.
 
@@ -389,7 +389,7 @@ Bản eval, k = 5, `min-match` 0,2: bậc vào lớn nhất là **52 (1,05% số
 
 Các nút có bậc vào cao nhất *không phải nghệ sĩ nổi tiếng* mà là nghệ sĩ ít người nghe (`The Funky Lowlives` 10 user, `Les Gammas` 16 user, `Slow Train Soul` 32 user…); chưa tìm hiểu nguyên nhân.
 
-**Vì sao 0,02:** chỉ một ngưỡng quanh 1% mới bắt đầu chặn gì đó, và chặn nút nghệ sĩ ít nghe không có lý do gì để làm. Đặt 0,02 để không đổi số cạnh hiện tại, nhưng vẫn là lưới an toàn nếu sau này crawl thêm hoặc đổi `k`/`min-match` làm xuất hiện nút có bậc vào lớn bất thường (với k = 20 bậc vào lớn nhất đã lên 100, tức ~2%). Đề xuất cũ "hạ xuống 2–3%" cũng chặn 0 cạnh nên vô nghĩa nếu giữ chung với tag.
+**Vì sao 0,02 (không tắt hẳn, cũng không hạ xuống 1%):** chỉ một ngưỡng quanh 1% mới bắt đầu chặn gì đó, và chặn nút nghệ sĩ ít nghe không có lý do gì để làm: rủi ro mà ngưỡng này nhắm tới (D14) là nút nối với rất nhiều nơi làm nhiễu lan truyền kiểu LightGCN, còn bậc vào 52 nhỏ hơn bậc của nhiều tag `specific`/`common` đang giữ. Đặt 0,02 để không đổi số cạnh hiện tại, nhưng vẫn là lưới an toàn nếu sau này crawl thêm hoặc đổi `k`/`min-match` làm xuất hiện nút có bậc vào lớn bất thường (với k = 20 bậc vào lớn nhất đã lên 100, tức ~2%). Đề xuất cũ "hạ xuống 2–3%" cũng chặn 0 cạnh nên vô nghĩa nếu giữ chung với tag.
 
 ## 6. Độ phủ tổng hợp (bản eval, cấu hình chốt)
 
@@ -420,7 +420,9 @@ Không phải siêu tham số của giai đoạn 6, nhưng quyết định catal
 
 ## 8. Trạng thái code, việc còn lại và giới hạn
 
-**Code chưa cập nhật.** (**`KG_MIN_TAG_COUNT` trong `scripts/common/config.py` đang là 5** (quyết định ngày 2026-11-04 dựa trên E1) nhưng thủ tục tuần tự ở file này cho 10: **cần bạn xác nhận giá trị nào, rồi mới sửa config**; KG chưa được dựng lại.) `scripts/06_build_kg.py` và `scripts/common/config.py` vẫn là mặc định tạm cũ: chưa có lớp `artist_tag_broad` / `--broad-degree-frac` và vẫn dùng chung `--max-degree-frac` cho `similar_to`. Chạy với giá trị mặc định hiện tại cho KG cùng số bộ ba nhưng cạnh tag bậc 5–10% còn nằm trong `artist_tag_common`. Khi cập nhật cần sửa theo: `06_build_kg.py` (khoảng vài chục dòng; `07_export_recbole.py` không nhắc tên quan hệ nên không phải sửa), `config.py`, `docs/kg/KG.md`, `KG.svg`, và chốt lại D14/D16/D18/D20 trong `DECISION_LOG.md` (số quan hệ 4 → 5).
+**Code đã cập nhật theo D31 (2026-11-04).** `scripts/common/config.py`: `KG_MIN_TAG_COUNT = 10`, `KG_MAX_TAG_DEGREE_FRAC = 0.10`, `KG_TOP_TAGS = 5`, `KG_MIN_TAG_DEGREE = 2`, `KG_COMMON_TAG_DEGREE_FRAC = 0.01`, `KG_BROAD_TAG_DEGREE_FRAC = 0.05`, `KG_SIMILAR_TOP_K = 5`, `KG_SIMILAR_MIN_MATCH = 0.2`, `KG_SIMILAR_MAX_IN_FRAC = 0.02`. `scripts/06_build_kg.py` có lớp `artist_tag_broad` (`--broad-degree-frac`, `0` để tắt) và tham số riêng `--similar-max-in-frac` (`0` để tắt); report có thêm `kept_broad` và thống kê bậc vào của `similar_to`. Đã sửa theo: `DECISION_LOG.md` (D14, D18, D20, D31), `stage_6.md` (mục ngưỡng nay chỉ tóm tắt và trỏ về file này), `docs/kg/KG.md`, `KG.svg` (5 quan hệ). `07_export_recbole.py` không nhắc tên quan hệ nên không phải sửa.
+
+**Còn lại:** dựng lại KG (giai đoạn 6, rồi 7) trên máy có cache crawl và ghi số liệu KG kết quả vào mục 1. Kỳ vọng bản eval: 14.911 cạnh tag (4.485 `specific` / 6.636 `common` / 3.790 `broad`), khoảng 22.455 cạnh `similar_to`, 0 cạnh bị chặn. `reports/stage6_kg.json` trong repo vẫn là lần chạy với mặc định tạm cũ.
 
 **Để phiên mô hình quyết (đừng chốt bằng phân tích này).** Chỉ hai núm đáng thử khi có LightKG chạy được, mỗi lần dựng lại KG 15 giây: `similar-top-k` 5 so với 10; bật so với tắt lớp `broad`. Các ngưỡng còn lại đã đủ căn cứ từ dữ liệu.
 
@@ -429,4 +431,4 @@ Không phải siêu tham số của giai đoạn 6, nhưng quyết định catal
 - Đo trên train bản eval. Với bản full chỉ kiểm tra độ ổn định của bậc tag (mục 4.6), chưa đo lại tín hiệu.
 - Tag và danh sách tương tự crawl từ Last.fm hiện tại, còn lượt nghe là 2005–2009; độ phổ biến của một số tag có thể đã đổi.
 - Bài hát không có tag riêng (D30); mọi thông tin tag của bài đi qua nghệ sĩ nên nghệ sĩ nhiều bài ảnh hưởng nhiều hơn.
-- Các script phân tích nằm trong `experiments/` (không được git theo dõi). Nếu cần tái lập sau lần crawl khác, nên đưa `threshold_sweep.py` vào `scripts/analyze_kg_thresholds.py` giống `analyze_catalog_options.py`.
+- Các script phân tích nằm trong `experiments/` (đã được git theo dõi từ commit "Track experiments directory"). Nếu cần tái lập sau lần crawl khác, nên đưa `threshold_sweep.py` vào `scripts/analyze_kg_thresholds.py` giống `analyze_catalog_options.py`.
