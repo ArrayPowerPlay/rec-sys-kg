@@ -1,5 +1,7 @@
 # Project Last.fm-1K configuration. Keep the paper's baseline values initially;
 # use valid for model selection and evaluate test only once after choosing.
+# Documented in docs/TRAINING.md. stopping_step is 8 (paper: 20) because one
+# epoch here has ~8,000 updates and costs minutes; see docs/TRAINING.md section 5.
 embedding_size: 64
 layer: 2
 learning_rate: 0.0005
@@ -10,7 +12,7 @@ cos_loss: 1
 user_loss: 1e-08
 item_loss: 1e-07
 train_neg_sample_args: {'sample_num': 10}
-stopping_step: 20
+stopping_step: 8
 benchmark_filename: ['train', 'valid', 'test']
 metrics: ['Recall', 'NDCG', 'MRR']
 topk: [10, 20]

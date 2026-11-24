@@ -451,6 +451,7 @@ class LightKGOnDemand(KnowledgeRecommender):
 
         # Initialize contrastive loss to 0
         contrastive_loss = 0
+        user_part = item_part = 0.0  # beta-weighted parts, only used for logging
 
         # Compute contrastive loss if enabled
         if self.cos_loss != 0:
@@ -464,12 +465,43 @@ class LightKGOnDemand(KnowledgeRecommender):
             )
 
             # Weighted sum of user and item contrastive losses
-            contrastive_loss = self.beta_u * user_contrastive_loss + self.beta_i * item_contrastive_loss
+            user_part = self.beta_u * user_contrastive_loss
+            item_part = self.beta_i * item_contrastive_loss
+            contrastive_loss = user_part + item_part
 
         # Total loss = BPR loss + contrastive loss
         total_loss = bpr_loss + contrastive_loss
 
+        self._record_loss_parts(bpr_loss, user_part, item_part)
         return total_loss
+
+    def _record_loss_parts(self, bpr, user_part, item_part):
+        """Accumulate the three loss terms of a training batch for epoch-level logging.
+
+        Values are kept as detached GPU tensors so no per-batch GPU sync is added.
+        The contrastive terms are already multiplied by their beta weights, so
+        the three numbers sum to the loss that is actually optimised.
+        """
+        batch = torch.stack([
+            bpr.detach(),
+            torch.as_tensor(user_part, dtype=bpr.dtype, device=bpr.device).detach(),
+            torch.as_tensor(item_part, dtype=bpr.dtype, device=bpr.device).detach(),
+        ])
+        total, count = self.__dict__.get("_loss_parts", (0, 0))
+        self.__dict__["_loss_parts"] = (total + batch, count + 1)
+
+    def pop_loss_parts(self):
+        """Return the mean per-batch loss terms since the last call, then reset.
+
+        Returns:
+            dict with keys ``bpr``, ``contrastive_user``, ``contrastive_item``
+            (floats), or ``None`` if no training batch has run since the last call.
+        """
+        total, count = self.__dict__.pop("_loss_parts", (None, 0))
+        if count == 0:
+            return None
+        mean = (total / count).tolist()
+        return {"bpr": mean[0], "contrastive_user": mean[1], "contrastive_item": mean[2]}
     
     def predict(self, interaction):
         """
