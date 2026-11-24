@@ -1,0 +1,35 @@
+# Training environment for LightKG on Last.fm-1K (GPU server, Linux x86_64, CUDA 11.8 wheels).
+# Deliberately separate from the repo's root pyproject.toml (data pipeline: pandas>=3, duckdb):
+# RecBole 1.1.1 needs numpy<1.24 / pandas<2, and LightKG needs torch 2.0.0 + torch_sparse.
+# Use:  pip install uv && uv sync && source .venv/bin/activate
+[project]
+name = "lightkg-train"
+version = "0.1.0"
+description = "Pinned environment to train LightKG (RecBole 1.1.1, torch 2.0.0 cu118)"
+requires-python = ">=3.9,<3.12"
+dependencies = [
+    "torch==2.0.0",
+    "torch-scatter==2.1.1+pt20cu118",   # imported by torch_sparse even though its metadata does not declare it
+    "torch-sparse==0.6.17+pt20cu118",
+    "numpy==1.23.5",
+    "scipy<1.11",
+    "pandas<2",
+    "recbole==1.1.1",
+    "thop",
+    "tensorboard",
+    "wandb",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+# PyG publishes torch_sparse wheels built for exactly torch 2.0.0 + CUDA 11.8 here.
+find-links = ["https://data.pyg.org/whl/torch-2.0.0+cu118.html"]
+
+[[tool.uv.index]]
+name = "pytorch-cu118"
+url = "https://download.pytorch.org/whl/cu118"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu118" }

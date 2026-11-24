@@ -27,3 +27,8 @@ docs/references/LightKG
 # Allow tracking all files in experiments/ directory
 !experiments/
 !experiments/**/*
+
+# Local run artefacts
+wandb/
+log_tensorboard/
+experiments/**/__pycache__/
