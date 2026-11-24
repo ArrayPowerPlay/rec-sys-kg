@@ -4,6 +4,17 @@ Mục tiêu: dùng khóa SSH để clone, `git pull`, `git push` repo private tr
 
 ## Một lần duy nhất
 
+**0. Kiểm tra xem server đã có khóa từ dự án trước chưa** (đừng ghi đè nếu có):
+
+```bash
+ls -la /home/jovyan/.ssh; cat /home/jovyan/.ssh/config 2>/dev/null
+ssh -F /home/jovyan/.ssh/config -T git@github.com
+```
+
+- Thấy `Hi <tên-bạn>! You've successfully authenticated` (không kèm tên repo): đó là khóa của **tài khoản**, dùng được cho mọi repo của bạn. Bỏ qua bước 1–2, sang bước 3.
+- Thấy `Hi <tên-bạn>/<repo-khác>!`: đó là deploy key của repo khác, GitHub không cho dùng lại cho repo này. Làm bước 1 nhưng **giữ file `config` cũ**: thêm một khối `Host` mới (tên khác, ví dụ `github-recsys`) với `IdentityFile` mới, rồi clone bằng `git@github-recsys:ArrayPowerPlay/rec-sys-kg.git`.
+- Không có gì: làm từ bước 1.
+
 **1. Tạo khóa và file cấu hình SSH trên server** (không đặt passphrase; khóa chỉ có quyền trên một repo, xem bước 2):
 
 ```bash
