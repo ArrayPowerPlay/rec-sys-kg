@@ -21,13 +21,14 @@ Gợi ý nhạc bằng knowledge graph (mô hình LightKG) trên Last.fm-1K. Fil
 | 6 | `uv run python scripts/06_build_kg.py` | ~15 giây | Ngưỡng KG đã chốt (D31, xem `docs/dataset/THRESHOLD.md`) |
 | 7 | `uv run python scripts/07_export_recbole.py` | vài giây | Phải in `all consistency checks passed` |
 
-Bước 1–4 đã được chạy thử trên dữ liệu thật; bước 5 chưa chạy (cần key của bạn), bước 6–7 mới chạy thử trên dữ liệu giả.
+Bước 1–7 đã được chạy trên dữ liệu thật ở máy local. Các file trong `data/`
+không được push lên repo; máy khác cần chạy lại pipeline để tạo dữ liệu.
 
 ## Việc còn lại của bạn
 
 - Chạy lại giai đoạn 6–7 với ngưỡng KG đã chốt (D31) và ghi số liệu KG kết quả vào `docs/dataset/THRESHOLD.md`.
 - Quyết các mục "chờ chốt / còn mở" trong `docs/DECISION_LOG.md`.
-- Phần mô hình (cài LightKG/RecBole với torch 2.0.0, file YAML, so sánh với LightGCN) và phần web chưa làm.
+- Code train LightKG với hai cách tính similarity nằm ở `src/rec_sys_kg/lightkg/`; cách dùng xem `src/rec_sys_kg/lightkg/README.md`. Việc train đủ epoch, chọn siêu tham số, so sánh LightGCN và đánh giá cold-item/cold-user vẫn còn.
 - Dữ liệu chỉ dùng phi thương mại; đọc điều khoản API Last.fm trước khi công khai web.
 
 ## Tài liệu
@@ -35,3 +36,4 @@ Bước 1–4 đã được chạy thử trên dữ liệu thật; bước 5 ch�
 - `docs/DECISION_LOG.md`: các quyết định đã chốt và còn mở
 - `docs/dataset/DATASET.md`: mô tả bộ dữ liệu và các trường
 - `docs/dataset/data_processing/stage_1.md` … `stage_7.md`: chi tiết từng bước xử lý
+- `src/rec_sys_kg/lightkg/README.md`: cách kiểm tra và train hai phiên bản LightKG

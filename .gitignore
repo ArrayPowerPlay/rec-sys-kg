@@ -19,4 +19,11 @@ data/raw/*
 data/interim/
 data/processed/
 data/crawl/
+runs/
+log/
+docs/references/LightKG
 .claude/settings.local.json
+
+# Allow tracking all files in experiments/ directory
+!experiments/
+!experiments/**/*

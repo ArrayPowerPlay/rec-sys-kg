@@ -1,0 +1,22 @@
+# Project Last.fm-1K configuration. Keep the paper's baseline values initially;
+# use valid for model selection and evaluate test only once after choosing.
+embedding_size: 64
+layer: 2
+learning_rate: 0.0005
+node_dropout_rate: 0.1
+mess_dropout_rate: 0.1
+weight_decay: 5e-5
+cos_loss: 1
+user_loss: 1e-08
+item_loss: 1e-07
+train_neg_sample_args: {'sample_num': 10}
+stopping_step: 20
+benchmark_filename: ['train', 'valid', 'test']
+metrics: ['Recall', 'NDCG', 'MRR']
+topk: [10, 20]
+valid_metric: NDCG@10
+eval_args:
+  split: {'RS': [8, 1, 1]}
+  group_by: user
+  order: RO
+  mode: full
