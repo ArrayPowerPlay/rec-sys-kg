@@ -130,6 +130,12 @@ def main() -> None:
             os.environ["WANDB_NAME"] = args.run_name
     if args.no_ssl:
         config_dict["cos_loss"] = 0
+    # RecBole overwrites CUDA_VISIBLE_DEVICES with its `gpu_id` option (default
+    # "0") before CUDA starts, so `CUDA_VISIBLE_DEVICES=2 python -m ...` would
+    # silently land on physical GPU 0. Pass the caller's choice through instead.
+    visible_gpus = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
+    if visible_gpus:
+        config_dict["gpu_id"] = visible_gpus
     for item in args.set:
         key, value = parse_override(item)
         config_dict[key] = value
