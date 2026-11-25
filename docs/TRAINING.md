@@ -158,6 +158,25 @@ done
 
 Kế hoạch ban đầu là "3 GPU cho cấu hình tốt nhất + 1 GPU LightGCN"; chủ dự án đồng ý (2026-11-25) đổi sang cách trên vì GPU thứ ba chỉ chạy lại seed 2020 đã có ở đợt 1, không thêm thông tin, và cách trên rút được cả một đợt chạy.
 
+### 3.4. Bảng cold riêng (`eval_cold.py`, chỉ cần CPU)
+
+Xếp hạng chỉ các bài cold cho mỗi user và so LightKG với baseline đơn giản (định nghĩa: đầu file `src/rec_sys_kg/lightkg/eval_cold.py`; quy ước: `EXPERIMENTS.md`). Không train, chỉ đọc checkpoint; cấu hình lấy từ checkpoint nên **không** cần truyền `--set`. Chạy trên CPU (~1–2 phút mỗi checkpoint), nên chạy được cả khi 4 GPU đang bận. Cần `cold_eval_pairs.tsv` và `cold_tracks.tsv` trong `data/processed/lastfm1k/` (`SERVER_SETUP.md` bước 4).
+
+```bash
+# LightKG base: chạy được ngay (checkpoint đã có từ 3 lần train base)
+for seed in 2020 2021 2022; do
+  python -m rec_sys_kg.lightkg.eval_cold --checkpoint runs/lightkg/gpu/base_s$seed/checkpoints/*.pth
+done
+# Cấu hình chốt (sau đợt 3), ví dụ learning_rate=1e-4
+for seed in 2020 2021 2022; do
+  python -m rec_sys_kg.lightkg.eval_cold --checkpoint runs/lightkg/gpu/tune_lr1e-4_s$seed/checkpoints/*.pth
+done
+```
+
+- Mỗi lệnh in bảng cold (valid và test) và ghi `cold_result.json` cạnh thư mục `checkpoints/`.
+- Dòng "Warm check" so số warm tính lại với RecBole; phải khớp đến ~4 chữ số. Các run base được train trước khi có `result.json` nên dòng này ghi `n/a`: so tay với `EXPERIMENT_RESULTS.md` mục 1 (valid NDCG@10 0,0915 / 0,0908 / 0,0892, test 0,0514 / 0,0550 / 0,0545 cho seed 2020 / 2021 / 2022).
+- Baseline (không cần checkpoint) đã chạy, kết quả ở `EXPERIMENT_RESULTS.md` mục 5: `python -m rec_sys_kg.lightkg.eval_cold`.
+
 ## 4. Thời gian dự kiến
 
 | Mục | Giá trị | Nguồn |

@@ -7,6 +7,7 @@
 | `on_demand.py` | Mô hình LightKG tính các khối similarity khi batch cần. Đây là bản nên dùng với Last.fm-1K hiện tại. |
 | `full_matrix.py` | Mô hình LightKG dựng trước toàn bộ ma trận similarity. Giữ lại để so sánh cách tính. |
 | `train.py` | Đọc dữ liệu, chọn mô hình (`--model` = lightkg, lightgcn hoặc pop) và phiên bản LightKG, train, chọn checkpoint theo validation, tùy chọn đánh giá test (`--evaluate-test`, hoặc `--test-checkpoint FILE` không cần train lại), ghi `result.json`. |
+| `eval_cold.py` | Bảng cold riêng: xếp hạng chỉ các bài cold từ checkpoint LightKG, so với baseline đơn giản, kèm kiểm tra số warm khớp RecBole (`docs/TRAINING.md` mục 3.4). |
 | `configs/common/lastfm1k.yaml` | Phần cấu hình dùng chung cho mọi mô hình (split, tối ưu, lấy mẫu âm, dừng sớm, chỉ số). |
 | `configs/lightkg/lastfm1k.yaml` | Siêu tham số riêng của LightKG, dùng chung cho các phiên bản. |
 | `configs/lightgcn/lastfm1k.yaml`, `configs/pop/lastfm1k.yaml` | Phần riêng của hai baseline. |

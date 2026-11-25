@@ -54,7 +54,11 @@ Trạng thái: [ ] chưa làm, [~] đã có code/lệnh nhưng chưa chạy xong
 - Chạy 3 seed (2020/2021/2022) với siêu tham số mẫu giống LightKG base (`learning_rate` 0,0005, `embedding_size` 64, `layer` 2, `weight_decay` 5e-5, `stopping_step` 8, batch 2048, `sample_num` 10). Ghi cấu hình thật vào `EXPERIMENT_RESULTS.md`.
 - Có thể chạy song song với T4 nếu còn GPU trống (LightGCN nhẹ hơn LightKG vì không tính contrastive; thời gian chưa đo).
 
-### T3. Script đánh giá tách warm/cold [ ]
+### T3. Script đánh giá tách warm/cold [~] (cách làm chốt 2026-11-25: phương án B, "bảng cold riêng"; code xong `src/rec_sys_kg/lightkg/eval_cold.py`; chạy theo `TRAINING.md` mục 3.4)
+- Warm = số RecBole hiện có (valid/test chỉ chứa bài có trong train). Cold = bảng riêng: mỗi user xếp hạng **chỉ các bài cold** (36.222 bài của `cold_tracks.tsv`), positive lấy từ `cold_eval_pairs.tsv`. So LightKG với ngẫu nhiên, độ phổ biến nghệ sĩ, và "bài của nghệ sĩ user hay nghe". LightGCN không có trong bảng cold (không chấm điểm được bài cold).
+- Đã chạy baseline trên dữ liệu đầy đủ (`EXPERIMENT_RESULTS.md` mục 5). Script tự kiểm: tính lại số warm bằng cùng code và so với RecBole (khớp đúng trên dữ liệu thu nhỏ).
+- Còn lại: chạy với checkpoint base (3 seed, ngay được, chỉ cần CPU) và cấu hình chốt (sau T5); ghi kết quả.
+- Việc gốc (để tham khảo):
 - Mục đích: đo NDCG/Recall/MRR riêng cho (a) positive là item đã có trong catalog train (warm) và (b) positive là cold-item (track ngoài catalog train nhưng nghệ sĩ đã biết; khoảng 25–28% cặp valid/test). Đây là bằng chứng cho D26 và là cách kiểm giả thuyết "lợi ích của KG nằm ở cold-item".
 - Cách làm: nạp checkpoint tốt nhất (trên server: `runs/lightkg/gpu/base_s<seed>/checkpoints/`), xếp hạng toàn bộ item, tách positive theo warm/cold. Dữ liệu cold sẵn có: `data/processed/lastfm1k/cold_eval_pairs.tsv`, `cold_tracks.tsv`. **Cần định nghĩa chính xác warm/cold trước khi code** (vd. item không xuất hiện trong `train.inter`); nếu chưa rõ thì hỏi chủ dự án.
 - Không train lại; chỉ đọc checkpoint. Áp dụng cho LightKG base, LightGCN, và cấu hình đã tune.
@@ -88,9 +92,9 @@ Trạng thái: [ ] chưa làm, [~] đã có code/lệnh nhưng chưa chạy xong
 
 ## 3. Câu hỏi còn mở (hỏi chủ dự án trước khi quyết)
 
-- Định nghĩa chính xác warm/cold cho T3 (và dùng `cold_eval_pairs.tsv` thế nào). **Dữ kiện mới:** `valid.inter`/`test.inter` chỉ chứa item có trong train (0 item ngoài train, đã đếm), vì cặp trên bài cold-item đã được tách ra `cold_eval_pairs.tsv` (B2 của `DECISION_LOG.md`) và bài cold-item không có trong `.link`. Tức là số đánh giá hiện tại **hoàn toàn là warm**; đánh giá cold cần đưa bài cold vào tập ứng viên, việc RecBole không làm sẵn.
+- ~~Định nghĩa warm/cold cho T3~~: đã chốt phương án B (bảng cold riêng, xem T3). Dữ kiện nền: `valid.inter`/`test.inter` chỉ chứa item có trong train (0 item ngoài train, đã đếm), vì cặp trên bài cold-item đã được tách ra `cold_eval_pairs.tsv` (B2 của `DECISION_LOG.md`) và bài cold-item không có trong `.link`. Tức là số đánh giá hiện tại **hoàn toàn là warm**; đánh giá cold cần đưa bài cold vào tập ứng viên, việc RecBole không làm sẵn.
 - ~~Số user đánh giá khác "~616" ở D11~~: đã giải thích (616 = user có positive ở cả valid và test), không cần sửa cách tính.
 - ~~Số epoch cố định cho mô hình triển khai (T6)~~: đã chốt cách làm (theo epoch tốt nhất của cấu hình chốt sau T5).
 - ~~Thứ tự chạy GPU~~: đã chốt (sàng lọc LightKG 4 GPU trước, rồi xác nhận + LightGCN dùng chung GPU), xem `TRAINING.md` mục 3.3.
-- Báo cáo Pop nào làm "Pop toàn train": bản đếm đúng (script) hay RecBole `Pop` (đếm thiếu nhẹ), xem `EXPERIMENT_RESULTS.md` mục 3.
-- Có bổ sung đánh giá tách warm/cold vào Bảng 1 cho cả LightGCN không (LightGCN không có cạnh KG nên thường không xếp hạng được cold-item; cần quyết cách báo cáo).
+- ~~Pop nào trong báo cáo~~: đã chốt dùng bản đếm đúng của script `experiments/pop_baselines.py`; số RecBole `Pop` chỉ ghi chú để đối chiếu.
+- ~~Warm/cold cho LightGCN~~: LightGCN chỉ có trong bảng warm (Bảng 1/2); bảng cold ghi "không áp dụng" cho LightGCN.

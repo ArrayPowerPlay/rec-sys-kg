@@ -49,6 +49,10 @@ Kết luận: **giữ cấu hình D31 làm mặc định** (đổi mặc định
 - **LightKG thua Pop:** khả năng cao pipeline hoặc split có lỗi; kiểm tra lại **trước khi tune**.
 - Mọi quyết định "đi tiếp hay không" dựa trên **valid**. "Tốt hơn" nghĩa là hơn quá 1 độ lệch chuẩn giữa các seed (~0,002 NDCG@10); dưới mức đó là hòa.
 
+**Pop trong báo cáo** (chốt 2026-11-25): dùng bản đếm đúng của `experiments/pop_baselines.py` (toàn train và 20% tương tác cuối); số RecBole `Pop` chỉ ghi chú để đối chiếu (RecBole 1.1.1 đếm thiếu, `EXPERIMENT_RESULTS.md` mục 3).
+
+**Bảng cold riêng** (chốt 2026-11-25, phương án B): Bảng 1 và Bảng 2 giữ nguyên (chỉ bài warm, như RecBole chấm). Thêm một bảng: mỗi user xếp hạng chỉ các bài cold (`cold_tracks.tsv`), positive từ `cold_eval_pairs.tsv`; so LightKG (base và cấu hình chốt, 3 seed) với ngẫu nhiên, độ phổ biến nghệ sĩ và "bài của nghệ sĩ user hay nghe". LightGCN: không áp dụng. Báo test (valid ghi kèm). Hạn chế phải ghi: tập bài cold được chọn theo D12 (≥ 2 user nghe sau t1) nên dùng thông tin của giai đoạn đánh giá; số tuyệt đối vì vậy lạc quan, nhưng mọi phương pháp trong bảng chịu như nhau. Script: `src/rec_sys_kg/lightkg/eval_cold.py`.
+
 **Bắt buộc có trong báo cáo cuối:** số cấu hình đã thử và cách chọn (selection bias); test chỉ để báo cáo; Pop gần đây là baseline mạnh; giải thích valid cao hơn test (sở thích đổi theo thời gian); giải thích Recall@10 thấp (mỗi user ~150–210 item mới nên trần Recall@10 chỉ ~0,05–0,07; NDCG/MRR là chỉ số chính); số user đánh giá (669 ở valid, 698 ở test, đánh giá riêng rẽ); kết quả tách warm/cold; mô hình triển khai (D24) train lại trên toàn bộ dữ liệu nên không có số test riêng, số báo cáo là của mô hình train-only.
 
 ---

@@ -52,7 +52,7 @@ git config --get core.sshCommand
 
 Hai lệnh `git config core.sshCommand`/`user.*` ghi vào `.git/config` của repo nên còn mãi cùng thư mục repo.
 
-**4. Dữ liệu train** không có trên Git (`data/processed/` bị bỏ qua): upload `lastfm1k.{train,valid,test}.inter`, `lastfm1k.kg`, `lastfm1k.link` vào `rec-sys-kg/data/processed/lastfm1k/` một lần.
+**4. Dữ liệu train** không có trên Git (`data/processed/` bị bỏ qua): upload `lastfm1k.{train,valid,test}.inter`, `lastfm1k.kg`, `lastfm1k.link` vào `rec-sys-kg/data/processed/lastfm1k/` một lần. Đánh giá cold (`TRAINING.md` mục 3.4) cần thêm `cold_eval_pairs.tsv` và `cold_tracks.tsv` vào cùng thư mục.
 
 **5. Môi trường Python** (phiên bản đã khóa): `cd envs/lightkg && pip install uv && uv sync --frozen`.
 

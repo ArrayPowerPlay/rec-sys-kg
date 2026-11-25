@@ -8,7 +8,7 @@ Quy ước: mỗi mục có "Cấu hình", "Kết quả", "Độ tin cậy / lư
 
 # EXPERIMENT_RESULTS.md - kết quả đã đo
 
-Cập nhật lần cuối: 2026-11-25 (thêm Pop của RecBole, script Pop chính thức, giải thích số user). Mọi chỉ số xếp hạng là **full-ranking** (xếp hạng toàn bộ item, bỏ item đã nghe ở các tập trước), trung bình theo user, K = 10 nếu không ghi khác.
+Cập nhật lần cuối: 2026-11-25 (thêm Pop của RecBole, script Pop chính thức, giải thích số user, baseline bảng cold ở mục 5). Mọi chỉ số xếp hạng là **full-ranking** (xếp hạng toàn bộ item, bỏ item đã nghe ở các tập trước), trung bình theo user, K = 10 nếu không ghi khác.
 
 ## 0. Dữ liệu dùng chung cho mọi kết quả bên dưới
 
@@ -134,6 +134,7 @@ So với LightKG base (trung bình 3 seed): valid 0,0905 so với Pop-20% 0,0676
 - **RecBole `Pop` đếm thiếu** (đã kiểm 2026-11-25 bằng cách đọc `item_cnt` trong checkpoint): mã RecBole 1.1.1 tăng đếm bằng `item_cnt[item] = item_cnt[item] + 1` cho cả batch, nên một item xuất hiện nhiều lần trong cùng một batch chỉ được cộng 1. Tổng đếm là 1.610.554 thay vì 1.655.786; item phổ biến nhất được đếm 253 thay vì 295. Thứ hạng vì vậy hơi khác Pop đếm đúng: valid NDCG@10 bằng nhau, nhưng test NDCG@10 0,0351 so với 0,0340. Cả hai đều là "Pop toàn train"; báo cáo nên dùng bản đếm đúng (script) và ghi số RecBole làm đối chiếu, hoặc ngược lại, nhưng ghi rõ bản nào.
 - "20% cuối" trong bảng cũ nghĩa là **20% số tương tác cuối** (phân vị 80% của thời điểm), không phải 20% khoảng thời gian; đã xác nhận bằng cách chạy cả hai cách. Biến thể theo khoảng thời gian (dòng cuối) được thêm sau khi đã nhìn valid, nên **không** dùng để thay biến thể chính (tránh chọn baseline theo valid); ghi lại để đầy đủ.
 - Pop không phải mô hình được tune; không có cấu hình nào được chọn theo test.
+- **Bản dùng trong báo cáo (chốt 2026-11-25):** bản đếm đúng của script (dòng "Toàn bộ train" và "20% tương tác cuối"); số RecBole `Pop` chỉ ghi chú để đối chiếu.
 
 ## 4. Mô phỏng gradient của số hạng contrastive (không phải đo trên mô hình thật)
 
@@ -148,3 +149,20 @@ So với LightKG base (trung bình 3 seed): valid 0,0905 so với Pop-20% 0,0676
 
 - **Kết luận (mô phỏng):** lúc đầu gradient contrastive lớn hơn BPR ~30 lần, nhưng khi embedding lớn lên thì BPR chiếm ưu thế. Giá trị ~0,40 là "đáy" (embedding đã gần trực giao, cos trung bình ≈ 0) nên không giảm thêm. Số hạng này vì vậy hoạt động như ràng buộc "rải đều" đã được thỏa, không giúp chống quá khớp ở β_i = 1e-7.
 - **Chưa kiểm chứng:** đo gradient thật trên server (xem `TASKS.md`). Giá trị mô phỏng (0,4286) cao hơn giá trị thật (0,4095 → 0,4007) vì `matrix`/`sim` thật nhỏ hơn 1.
+
+## 5. Bảng cold riêng (đánh giá cold-item, phương án B)
+
+- **Ngày:** 2026-11-25. **Script:** `src/rec_sys_kg/lightkg/eval_cold.py` (cách tính ghi đầu file; quy ước ở `EXPERIMENTS.md`).
+- **Cách tính:** mỗi user xếp hạng **chỉ** 36.222 bài cold (`cold_tracks.tsv`; mỗi bài có đúng một cạnh `performed_by`, đã kiểm). Positive: `cold_eval_pairs.tsv` (59.178 cặp valid, 55.481 cặp test; 650 / 652 user). Test bỏ khỏi xếp hạng các bài cold user đã nghe ở valid. Chỉ số giống RecBole. Baseline chỉ dùng train (không rò rỉ); hòa điểm phá ngẫu nhiên, lấy trung bình 5 lần.
+- **Hạn chế:** tập bài cold chọn theo D12 (≥ 2 user nghe sau t1), tức dùng thông tin giai đoạn đánh giá; số tuyệt đối lạc quan, nhưng mọi phương pháp chịu như nhau.
+
+| Phương pháp | Valid NDCG@10 | Valid R@10 | Valid MRR@10 | Test NDCG@10 | Test R@10 | Test MRR@10 |
+|---|---|---|---|---|---|---|
+| Ngẫu nhiên | 0,0026 | 0,0002 | 0,0077 | 0,0022 | 0,0002 | 0,0061 |
+| Độ phổ biến nghệ sĩ (giống nhau cho mọi user) | 0,0021 | 0,0001 | 0,0042 | 0,0026 | 0,0003 | 0,0058 |
+| Bài của nghệ sĩ user hay nghe (đếm lượt nghe nghệ sĩ của user trong train) | 0,0295 | 0,0071 | 0,0598 | 0,0285 | 0,0059 | 0,0524 |
+| LightKG base (3 seed) | chưa chạy | | | chưa chạy | | |
+| LightGCN | không áp dụng (không chấm được bài cold) | | | | | |
+
+- **Nhận xét (chưa có LightKG):** độ phổ biến nghệ sĩ không hơn ngẫu nhiên, còn "nghệ sĩ user hay nghe" mạnh hơn ~10 lần. Mức này là thước đo LightKG cần vượt để nói KG giúp gợi ý bài cold. Lưu ý: một bài cold trong LightKG nhận tín hiệu chủ yếu qua cạnh tới nghệ sĩ của nó, nên các bài cùng nghệ sĩ có điểm gần nhau.
+- **Kiểm tra script:** trên dữ liệu thu nhỏ (60 user), số warm tính lại bằng cùng code khớp RecBole đến 4 chữ số (valid 0,0429 = 0,0429, test 0,0172 = 0,0172), xác nhận cách ánh xạ user/item/entity và cách tính chỉ số.
