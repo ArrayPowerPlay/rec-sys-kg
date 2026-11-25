@@ -88,7 +88,7 @@
     "tags_used": 534
   },
   "lastfm1k_full": {
-    "tracks": 106813,
+    "tracks": 121510,
     "artists": 6326,
     "linked_items": 80901,
     "artist_tags": {
@@ -154,13 +154,13 @@
       "artists_with_edge": 6236
     },
     "triples_per_relation": {
-      "performed_by": 106813,
+      "performed_by": 121510,
       "artist_tag_specific": 6050,
       "artist_tag_common": 8581,
       "artist_tag_broad": 5174,
       "similar_to": 30427
     },
-    "entities_total": 113755,
+    "entities_total": 128452,
     "tags_used": 616
   }
 }

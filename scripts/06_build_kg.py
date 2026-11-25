@@ -4,8 +4,8 @@
 Purpose
 -------
 Implements D7, D13, D14, D16, D18, D20, D29, D30 from the Last.fm crawl cache of stage 5. One KG design
-(five relation types; no track tags, D30), built twice: the **eval** variant (catalog T plus cold items) and the **full**
-variant (catalog F plus cold items). Triples are one-directional - LightKG adds reverse edges itself.
+(five relation types; no track tags, D30), built twice: the **eval** variant (catalog T plus the eval cold items C) and
+the **full** variant (catalog F plus C and the full-variant cold items CF, D36). Triples are one-directional - LightKG adds reverse edges itself.
 
 Relations (head -> tail)
     performed_by          track  -> artist            (from stage 1, always present)
@@ -211,9 +211,12 @@ def main(argv: list[str] | None = None) -> int:
 
     result = {"cache_entries": cov, "options": {k: v for k, v in vars(args).items() if k != "cache"}}
     eval_tracks = {r["track_id"] for r in crawl if r["in_eval"]}
-    cold = {r["track_id"] for r in crawl if r["is_cold"] or r["is_cold_full"]}
+    # The eval KG gets only the eval cold items (C); the full KG gets C and the full-variant cold items
+    # (CF, D36). Keeping CF out of the eval KG leaves the evaluated dataset unchanged.
+    cold_eval = {r["track_id"] for r in crawl if r["is_cold"]}
+    cold_full = cold_eval | {r["track_id"] for r in crawl if r["is_cold_full"]}
     full_tracks = {r["track_id"] for r in crawl if r["in_full"]}
-    for name, catalog in ((EVAL_NAME, eval_tracks), (FULL_NAME, full_tracks)):
+    for name, catalog, cold in ((EVAL_NAME, eval_tracks, cold_eval), (FULL_NAME, full_tracks, cold_full)):
         log(f"building {name} ...")
         result[name] = build_variant(name, catalog | cold, catalog, ctx, args)
         log(f"  {sum(result[name]['triples_per_relation'].values()):,} triples {result[name]['triples_per_relation']}")

@@ -42,8 +42,8 @@ Vì sao tách tag thành ba quan hệ: LightKG chỉ học **một hệ số cho
 
 | Bản | Thư mục | Bài trong KG | Bài có trong `.link` |
 |---|---|---|---|
-| eval | `data/processed/lastfm1k/` | catalog `T` + cold-item | chỉ catalog `T` |
-| full | `data/processed/lastfm1k_full/` | catalog `F` + cold-item | chỉ catalog `F` |
+| eval | `data/processed/lastfm1k/` | catalog `T` + cold-item `C` | chỉ catalog `T` |
+| full | `data/processed/lastfm1k_full/` | catalog `F` + cold-item `C` và `CF` (D36) | chỉ catalog `F` |
 
 **Cold-item** là bài có cạnh trong KG nhưng không có trong `.link` và không có trong `.inter` lúc huấn luyện; chúng được liệt kê trong `cold_tracks.tsv`. Nhờ KG, mô hình có thể gợi ý chúng qua nghệ sĩ và tag chung với bài đã biết.
 

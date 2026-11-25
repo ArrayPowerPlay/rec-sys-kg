@@ -27,7 +27,7 @@ Trong `reports/`:
 
 Biến dữ liệu crawl thành đồ thị tri thức theo **một** thiết kế duy nhất (D19, D20), dựng hai lần:
 - **eval** (`lastfm1k`): Các bài của `T` cộng cold-item `C`.
-- **full** (`lastfm1k_full`): Các bài của `F` cộng cold-item.
+- **full** (`lastfm1k_full`): Các bài của `F` cộng cold-item `C` và `CF` (D36).
 
 ## Năm loại quan hệ (D30, D31)
 
@@ -106,7 +106,7 @@ Cạnh chỉ ghi **một chiều** (A → B): nếu cần cả chiều ngược 
 
 ## Các chi tiết khác trong code
 
-- **Hai bản dùng chung cold-item.** Cả bản eval lẫn bản full đều thêm mọi bài cold-item (cờ `is_cold` hoặc `is_cold_full` của giai đoạn 4) vào KG, nên bản full cũng chứa cold-item của bản eval chưa thuộc `F`. Những bài này có cạnh trong `.kg` nhưng **không** có trong `.link` (`.link` chỉ ghi bài thuộc catalog `T` hoặc `F`), và được liệt kê trong `cold_tracks.tsv`.
+- **Cold-item của mỗi bản.** Bản eval chỉ thêm cold-item `C` (cờ `is_cold`); bản full thêm cả `C` lẫn `CF` (cờ `is_cold` hoặc `is_cold_full`, D36), nên bản full cũng chứa cold-item của bản eval chưa thuộc `F`. Giữ `CF` ngoài bản eval để dữ liệu đã đánh giá không đổi. Những bài này có cạnh trong `.kg` nhưng **không** có trong `.link` (`.link` chỉ ghi bài thuộc catalog `T` hoặc `F`), và được liệt kê trong `cold_tracks.tsv`.
 - **Nghệ sĩ trong KG** = nghệ sĩ chính của các bài trong KG (catalog cộng cold-item). Mỗi bài luôn có một cạnh `performed_by`; bài không có cạnh tag riêng (D30).
 - **Nghệ sĩ chưa có kết quả crawl** (hoặc `not_found`) không có cạnh tag. Nếu số nghệ sĩ có kết quả trong cache thấp hơn 90% số nghệ sĩ trong danh sách crawl, script in cảnh báo "crawl chưa xong". Script không đọc `track_tags` trong cache.
 - **Gộp tag trùng.** Các cách viết khác nhau của cùng một tag được gộp theo khóa (bỏ khoảng trắng, `-`, `_`, `.`); khi một nghệ sĩ có hai cách viết, lấy `count` lớn hơn. Tên hiển thị của tag là cách viết chữ thường xuất hiện nhiều nhất (tính theo tổng `count`).

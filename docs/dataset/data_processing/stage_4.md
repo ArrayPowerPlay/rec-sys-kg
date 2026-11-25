@@ -2,8 +2,8 @@
 
 - Script: `scripts/04_crawl_list.py`
 - Đầu vào: kết quả giai đoạn 1–3
-- Tùy chọn: `--cold-min-users` (mặc định 2), `--include-full-cold` (mặc định tắt)
-- Thời gian chạy: vài giây. Quyết định liên quan: D6, D12, D25, D26.
+- Tùy chọn: `--cold-min-users` (mặc định 2), `--include-full-cold` / `--no-include-full-cold` (mặc định bật, D36)
+- Thời gian chạy: vài giây. Quyết định liên quan: D6, D12, D25, D26, D36.
 
 ## File đầu ra
 
@@ -25,7 +25,7 @@ Crawl rất chậm (≈ 5–6 giờ), nên chỉ crawl **sau khi đã lọc**, v
 
 Hợp: **88.844 bài, 6.326 nghệ sĩ**. Từ D30, bước 5 chỉ gọi API cho **nghệ sĩ**: nghệ sĩ × 2 (`artist.getTopTags`, `artist.getSimilar`) = **12.652 lời gọi ≈ 0,7 giờ** ở 5 lời gọi/giây. Danh sách bài vẫn dùng để quyết định bài nào vào KG (catalog và cold-item) nhưng không tốn lời gọi nào. (Con số 101.496 lời gọi ≈ 5,6 giờ của D25 là khi còn crawl tag bài.)
 
-`--include-full-cold` thêm cold-item của bản full (bài ngoài `F`, nghệ sĩ thuộc `F`, ≥ 2 người dùng). Mặc định **tắt** để khớp con số ở D25; hiện chưa chốt có cần không.
+Tập thứ tư `CF` (D36, bật mặc định): cold-item của bản full, gồm bài **ngoài `F`**, nghệ sĩ thuộc `F`, có **≥ 2 người dùng của bản full nghe lần đầu sau `t1`**: 40.609 bài. Nghệ sĩ của các bài này đều thuộc `F` nên không tốn thêm lời gọi API. Giai đoạn 6 chỉ đưa `CF` vào KG bản full. Với `CF`, danh sách có 121.510 bài (vẫn 6.326 nghệ sĩ, 12.652 lời gọi).
 
 ## Các bước
 
@@ -35,7 +35,7 @@ Hợp: **88.844 bài, 6.326 nghệ sĩ**. Từ D30, bước 5 chỉ gọi API ch
 
 ## Kiểm tra nhanh
 
-Giai đoạn 4 đòi hỏi đã có đủ kết quả giai đoạn 1–3 (script dừng và nhắc nếu thiếu file). Báo cáo `stage4_crawl_list.json` còn ghi `tracks_with_mbid_pct` (tỉ lệ bài có MBID, để biết bao nhiêu lời gọi phải tra bằng tên) và số cold-item của bản full (`cold_full_tracks`, bằng 0 khi không bật `--include-full-cold`).
+Giai đoạn 4 đòi hỏi đã có đủ kết quả giai đoạn 1–3 (script dừng và nhắc nếu thiếu file). Báo cáo `stage4_crawl_list.json` còn ghi `tracks_with_mbid_pct` (tỉ lệ bài có MBID, để biết bao nhiêu lời gọi phải tra bằng tên) và số cold-item của bản full (`cold_full_tracks`, bằng 0 khi chạy với `--no-include-full-cold`).
 
 ## Việc cần người làm
 

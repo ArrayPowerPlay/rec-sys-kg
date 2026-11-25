@@ -17,8 +17,8 @@
     "train_items": 64662
   },
   "lastfm1k_full": {
-    "triples": 157045,
-    "distinct_triples": 157045,
+    "triples": 171742,
+    "distinct_triples": 171742,
     "relations": 5,
     "linked_items": 80901,
     "users": 980,

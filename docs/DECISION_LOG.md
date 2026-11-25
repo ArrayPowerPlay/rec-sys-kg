@@ -43,6 +43,7 @@ Số liệu lấy từ `reports/eda_report.json` và `reports/catalog_options.js
 | D33 | **Đánh giá cold-item bằng một bảng riêng** (chủ dự án, 2026-11-25; phương án B). Bảng 1/Bảng 2 giữ nguyên, chỉ bài warm như RecBole chấm. Bảng cold: mỗi user xếp hạng chỉ các bài cold (`cold_tracks.tsv`), positive từ `cold_eval_pairs.tsv`; LightKG so với ngẫu nhiên, độ phổ biến nghệ sĩ, "nghệ sĩ user hay nghe". LightGCN không áp dụng. | Không trộn bài cold vào danh sách chung vì sẽ đổi mọi con số, RecBole không làm sẵn, và LightGCN chỉ chấm ngẫu nhiên cho bài cold. Chi tiết: `EXPERIMENTS.md`, `EXPERIMENT_RESULTS.md` mục 5. |
 | D34 | **Pop trong báo cáo = bản đếm đúng** của `experiments/pop_baselines.py` (chủ dự án, 2026-11-25); số RecBole `Pop` chỉ ghi chú. | RecBole 1.1.1 đếm thiếu khi một bài lặp trong cùng batch (`EXPERIMENT_RESULTS.md` mục 3). |
 | D35 | **Số epoch của mô hình triển khai (D24)** = epoch tốt nhất của cấu hình chốt sau khi xác nhận 3 seed (chủ dự án, 2026-11-25); con số điền sau khi tune (base: ~3–4 epoch). | Train lại trên toàn bộ dữ liệu thì không còn valid để chọn checkpoint. |
+| D36 | **Có thêm cold-item cho bản `full`** (chủ dự án, 2026-11-25). Quy tắc: bài **không thuộc `F`**, nghệ sĩ thuộc `F`, có **≥ 2 user của bản full nghe lần đầu sau `t1`**: 40.609 bài (cùng quy tắc và cùng cỡ với cold-item bản eval của D12, 36.222 bài). Chỉ thêm vào KG bản `full`; KG bản eval giữ nguyên từng byte. `--include-full-cold` giờ bật mặc định. KG bản full: 121.510 bài trong KG (80.901 trong `.link` + 40.609 cold), 171.742 bộ ba. | Mô hình triển khai (train trên `full`, D24) cần cạnh KG cho bài cold thì web mới chấm được bằng LightKG. Không tốn lời gọi API (nghệ sĩ đã crawl hết). Quy tắc cũ của script (≥ 2 user, mọi thời điểm) cho 214.496 bài, gấp 2,6 lần catalog `F`, nên bị loại vì làm KG phình và pha loãng nghệ sĩ bằng embedding chưa học. Đã xem thêm: ≥ 2 user sau `t2` 15.302 bài, ≥ 5 user mọi thời điểm 73.689 bài. |
 
 ## B. Chờ chủ dự án chốt (đã có đề xuất)
 
@@ -51,7 +52,7 @@ Mặc định coi là đã đồng ý cùng D11 (gần như không ràng buộc:
 
 ## B2. Lựa chọn kỹ thuật tạm khi viết code (2026-10-28) — cần chủ dự án xác nhận
 - ~~Ngưỡng KG (top-5 tag, count ≥ 10, bậc tối thiểu 2, bậc tối đa 10%, ranh giới common/specific 1%, similar top-5 match ≥ 0,2) chỉ là mặc định tạm.~~ **Đã chốt, xem D31.**
-- Bản `full` chỉ xuất một file `.inter` (không chia tập); cold-item của bản `full` mặc định không crawl (`--include-full-cold` để bật), để khớp D25.
+- Bản `full` chỉ xuất một file `.inter` (không chia tập). ~~Cold-item của bản `full` mặc định không crawl.~~ **Đã chốt có, xem D36.**
 - Cặp valid/test trên bài cold-item tách ra `cold_eval_pairs.tsv`, không nằm trong `.valid/.test.inter`.
 - Cột `rating` của `.inter` = tổng số lần nghe toàn thời gian (chỉ để phân tích, có chứa thông tin sau mốc chia).
 - KG của cả hai bản gồm cả bài cold-item (có cạnh nhưng không có trong `.link`).

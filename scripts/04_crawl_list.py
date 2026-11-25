@@ -10,8 +10,11 @@ Implements D6, D12, D25, D26. The crawl list is the union of three track sets:
 * **C**  cold items (D12): tracks outside T whose artist is in T and that >= 2 distinct evaluation
   users first heard after t1 (valid/test), so they can get KG edges and be recommended (D26).
 
-Optional ``--include-full-cold`` adds the same rule for the full variant (tracks outside F, artist
-in F, >= 2 users in F); off by default because D25's call count does not include it.
+* **CF** cold items of the full variant (D36): tracks outside F whose artist is in F and that >= 2
+  distinct full-variant users first heard after t1 - the same rule and about the same size as C, so the
+  deployed model (trained on the full variant) sees the cold-item setup that was evaluated. On by default
+  (``--no-include-full-cold`` turns it off); CF needs no extra API calls because its artists are in F.
+  Stage 6 puts CF in the full KG only, so the eval variant does not change.
 
 Priority (crawled first): 0 = T, 1 = F only, 2 = cold only. Names and MBIDs from stage 1 are attached,
 so stage 5 needs nothing else. Since D30 stage 5 calls the API for the artists of this list only; the
@@ -24,6 +27,7 @@ Outputs: ``data/interim/stage4_crawl_tracks.parquet``, ``stage4_crawl_artists.pa
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 from common.config import COLD_MIN_USERS, INTERIM
@@ -36,7 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entry point: build the crawl list and report its size and expected API time."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--cold-min-users", type=int, default=COLD_MIN_USERS)
-    ap.add_argument("--include-full-cold", action="store_true", help="also add cold items of the full variant")
+    ap.add_argument("--include-full-cold", action=argparse.BooleanOptionalAction, default=True,
+                    help="also add cold items of the full variant (D36; default on)")
     args = ap.parse_args(argv)
     missing = [n for n in REQUIRED if not (INTERIM / f"{n}.parquet").exists()]
     if missing:
@@ -51,12 +56,14 @@ def main(argv: list[str] | None = None) -> int:
         GROUP BY 1 HAVING count(DISTINCT user_id) >= {args.cold_min_users}""")
     con.execute("CREATE OR REPLACE TABLE cf_set AS SELECT track_id FROM c_set WHERE false")
     if args.include_full_cold:
+        t1 = json.loads((INTERIM / "stage3_split.json").read_text())["t1"]
         con.execute(f"""
             CREATE OR REPLACE TABLE cf_set AS
             SELECT track_id FROM {pq('stage2_pairs')}
             WHERE user_id IN (SELECT user_id FROM {pq('stage3_full_inter')})
               AND track_id NOT IN (SELECT track_id FROM f_set)
               AND artist_id IN (SELECT artist_id FROM {pq('stage3_full_inter')})
+              AND first_ts >= {t1}
             GROUP BY 1 HAVING count(DISTINCT user_id) >= {args.cold_min_users}""")
     con.execute(f"""
         CREATE OR REPLACE TABLE crawl AS
