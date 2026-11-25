@@ -32,3 +32,4 @@ docs/references/LightKG
 wandb/
 log_tensorboard/
 experiments/**/__pycache__/
+.mcp.json

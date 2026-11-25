@@ -1,0 +1,21 @@
+# Settings shared by every model trained on Last.fm-1K (LightKG, LightGCN, Pop):
+# same data split, same optimiser settings, same negative sampling, same early
+# stopping and same full-ranking evaluation, so results are comparable.
+# Model-specific values live in configs/<model>/lastfm1k.yaml, which is loaded
+# after this file. Documented in docs/TRAINING.md section 5.
+# stopping_step is 8 (LightKG paper: 20) because one epoch here has ~8,000
+# updates and costs minutes; see docs/TRAINING.md section 5.
+embedding_size: 64
+learning_rate: 0.0005
+weight_decay: 5e-5
+train_neg_sample_args: {'sample_num': 10}
+stopping_step: 8
+benchmark_filename: ['train', 'valid', 'test']
+metrics: ['Recall', 'NDCG', 'MRR']
+topk: [10, 20]
+valid_metric: NDCG@10
+eval_args:
+  split: {'RS': [8, 1, 1]}
+  group_by: user
+  order: RO
+  mode: full

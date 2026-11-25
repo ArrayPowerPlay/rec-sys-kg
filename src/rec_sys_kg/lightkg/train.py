@@ -1,12 +1,23 @@
-"""Train a project-owned LightKG variant on local Last.fm-1K files.
+"""Train LightKG or a baseline (LightGCN, Pop) on the local Last.fm-1K files.
 
-Select ``gpu`` for batch-wise similarity computed on the GPU (fast; needs a
+``--model`` picks the model (default ``lightkg``). Every model uses the same
+data split, negative sampling, early stopping and full-ranking evaluation
+(``configs/common/lastfm1k.yaml``) plus its own values
+(``configs/<model>/lastfm1k.yaml``), so the results are comparable.
+
+For LightKG, ``--implementation`` selects how the contrastive similarity is
+computed: ``gpu`` for batch-wise similarity on the GPU (fast; needs a
 large-memory GPU), ``on-demand`` for the same computation on CPU (very slow on
 this catalog), or ``full`` to precompute the complete similarity matrix.
+
+``--test-checkpoint FILE`` skips training and evaluates test once with a saved
+checkpoint (used after a 1-seed screening run is chosen, see docs/TRAINING.md).
+Each training run writes a machine-readable ``result.json`` in its run folder.
 """
 from __future__ import annotations
 
 import argparse
+import json
 from logging import getLogger
 import os
 import re
@@ -19,8 +30,9 @@ import torch
 import yaml
 from recbole.config import Config
 from recbole.data import create_dataset, data_preparation
+from recbole.model.general_recommender import LightGCN, Pop
 from recbole.trainer import KGTrainer
-from recbole.utils import KGDataLoaderState, init_logger, init_seed
+from recbole.utils import KGDataLoaderState, ModelType, get_trainer, init_logger, init_seed
 
 from .full_matrix import LightKGFullMatrix
 from .on_demand import LightKGOnDemand
@@ -30,7 +42,12 @@ from .on_demand_gpu import LightKGGpu
 MODEL_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = MODEL_DIR.parents[2]
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data" / "processed" / "lastfm1k"
-CONFIG_FILE = PROJECT_ROOT / "configs" / "lightkg" / "lastfm1k.yaml"
+CONFIG_DIR = PROJECT_ROOT / "configs"
+COMMON_CONFIG_FILE = CONFIG_DIR / "common" / "lastfm1k.yaml"
+LIGHTKG_CLASSES = {"gpu": LightKGGpu, "on-demand": LightKGOnDemand, "full": LightKGFullMatrix}
+BASELINE_CLASSES = {"lightgcn": LightGCN, "pop": Pop}
+# Options that only make sense for LightKG (the KG model with a contrastive loss).
+LIGHTKG_ONLY_OPTIONS = ("check_similarity", "no_ssl")
 
 
 _NUMBER = re.compile(r"^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$")
@@ -58,11 +75,15 @@ def parse_override(text: str):
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
+    """Define and parse the runner's command-line options."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--model", choices=("lightkg", "lightgcn", "pop"), default="lightkg",
+                        help="model to train (default: lightkg). Baselines use the same split, "
+                             "negatives, early stopping and evaluation as LightKG")
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR,
                         help="folder containing lastfm1k.{train,valid,test}.inter, .kg and .link")
     parser.add_argument("--implementation", choices=("gpu", "on-demand", "full"), default="on-demand",
-                        help="similarity implementation (default: on-demand)")
+                        help="LightKG similarity implementation (default: on-demand; ignored by baselines)")
     parser.add_argument("--benchmark-batches", type=int,
                         help="train N batches, print seconds per batch and the projected epoch time, then exit")
     parser.add_argument("--check-data", action="store_true",
@@ -94,35 +115,92 @@ def parse_args() -> argparse.Namespace:
                         help="W&B run name, e.g. gpu-baseline-seed2020; makes runs easy to tell apart")
     parser.add_argument("--evaluate-test", action="store_true",
                         help="evaluate test after training; leave off during hyperparameter selection")
-    return parser.parse_args()
+    parser.add_argument("--test-checkpoint", type=Path, metavar="FILE",
+                        help="do not train: load this checkpoint (.pth) and evaluate test once. Pass the "
+                             "same --model/--implementation/--set as the run that wrote it; a mismatch "
+                             "with the configuration stored in the checkpoint is an error")
+    args = parser.parse_args()
+    if args.model != "lightkg":
+        used = [f"--{name.replace('_', '-')}" for name in LIGHTKG_ONLY_OPTIONS if getattr(args, name)]
+        if used:
+            parser.error(f"{', '.join(used)} only apply to --model lightkg")
+    if args.test_checkpoint and (args.evaluate_test or args.benchmark_batches or args.check_data
+                                 or args.check_similarity or args.check_train_step):
+        parser.error("--test-checkpoint cannot be combined with training, benchmark or check options")
+    return args
+
+
+def run_directory(args: argparse.Namespace) -> Path:
+    """Return the folder for checkpoints and result.json of this run.
+
+    LightKG keeps its historical layout ``runs/lightkg/<implementation>/<run-name>``
+    (base runs already live there); baselines use ``runs/<model>/<run-name>``.
+    Without ``--run-name`` all runs of a model share one folder.
+    """
+    if args.model == "lightkg":
+        run_dir = PROJECT_ROOT / "runs" / "lightkg" / args.implementation
+    else:
+        run_dir = PROJECT_ROOT / "runs" / args.model
+    if args.run_name:
+        # One folder per run: parallel runs started in the same second would otherwise
+        # write checkpoints with the same timestamped file name.
+        run_dir = run_dir / re.sub(r"[^A-Za-z0-9._-]+", "_", args.run_name)
+    return run_dir
+
+
+def check_checkpoint_config(checkpoint_config, config, keys) -> None:
+    """Stop if the checkpoint was trained with different values for `keys`.
+
+    `keys` are the values that shape the model or the data (from the yaml files
+    and ``--set``); paths, seeds, devices and logging options are not compared.
+    """
+    mismatches = []
+    for key in sorted(keys):
+        stored = checkpoint_config[key] if key in checkpoint_config else "<missing>"
+        if stored != config[key]:
+            mismatches.append(f"  {key}: checkpoint={stored!r}, now={config[key]!r}")
+    if checkpoint_config["model"] != config["model"]:
+        mismatches.append(f"  model: checkpoint={checkpoint_config['model']!r}, now={config['model']!r}")
+    if mismatches:
+        raise SystemExit("The checkpoint was trained with a different configuration; pass the same "
+                         "--model/--implementation/--set as its run:\n" + "\n".join(mismatches))
+
+
+def to_plain(value):
+    """Convert RecBole results (OrderedDict of numpy floats) into JSON-friendly values."""
+    if isinstance(value, dict):
+        return {str(k): to_plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [to_plain(v) for v in value]
+    if isinstance(value, (np.floating, np.integer)):
+        return value.item()
+    return value
 
 
 def main() -> None:
+    """Build the config, load data and run the requested check, benchmark, training or test."""
     args = parse_args()
     data_dir = args.data_dir.expanduser().resolve()
     required = [
         data_dir / "lastfm1k.train.inter",
         data_dir / "lastfm1k.valid.inter",
         data_dir / "lastfm1k.test.inter",
-        data_dir / "lastfm1k.kg",
-        data_dir / "lastfm1k.link",
     ]
+    if args.model == "lightkg":
+        required += [data_dir / "lastfm1k.kg", data_dir / "lastfm1k.link"]
     missing = [str(path) for path in required if not path.is_file()]
     if missing:
         raise SystemExit("Missing required dataset files:\n  " + "\n  ".join(missing))
 
-    run_dir = PROJECT_ROOT / "runs" / "lightkg" / args.implementation
-    if args.run_name:
-        # One folder per run: parallel runs started in the same second would otherwise
-        # write checkpoints with the same timestamped file name.
-        run_dir = run_dir / re.sub(r"[^A-Za-z0-9._-]+", "_", args.run_name)
-    run_dir.mkdir(parents=True, exist_ok=True)
+    run_dir = run_directory(args)
+    if not args.test_checkpoint:
+        run_dir.mkdir(parents=True, exist_ok=True)
     config_dict = {
         "data_path": str(data_dir.parent),
         "seed": args.seed,
         "checkpoint_dir": str(run_dir / "checkpoints"),
     }
-    if args.wandb:
+    if args.wandb and not args.test_checkpoint:
         config_dict["log_wandb"] = True
         config_dict["wandb_project"] = args.wandb_project
         if args.run_name:
@@ -136,9 +214,8 @@ def main() -> None:
     visible_gpus = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
     if visible_gpus:
         config_dict["gpu_id"] = visible_gpus
-    for item in args.set:
-        key, value = parse_override(item)
-        config_dict[key] = value
+    overrides = dict(parse_override(item) for item in args.set)
+    config_dict.update(overrides)
     if args.train_batch_size:
         config_dict["train_batch_size"] = args.train_batch_size
     if args.negative_samples:
@@ -148,12 +225,16 @@ def main() -> None:
     # parsed, so hide them from RecBole instead of emitting "unused args".
     runner_argv = sys.argv
     sys.argv = [runner_argv[0]]
+    config_files = [COMMON_CONFIG_FILE, CONFIG_DIR / args.model / "lastfm1k.yaml"]
     try:
-        model_class = {"gpu": LightKGGpu, "on-demand": LightKGOnDemand, "full": LightKGFullMatrix}[args.implementation]
+        if args.model == "lightkg":
+            model_class = LIGHTKG_CLASSES[args.implementation]
+        else:
+            model_class = BASELINE_CLASSES[args.model]
         config = Config(
             model=model_class,
             dataset="lastfm1k",
-            config_file_list=[str(CONFIG_FILE)],
+            config_file_list=[str(path) for path in config_files],
             config_dict=config_dict,
         )
     finally:
@@ -170,21 +251,51 @@ def main() -> None:
         f"train={len(train_data._dataset.inter_feat):,} interactions, "
         f"valid={len(valid_data._dataset.inter_feat):,}, "
         f"test={len(test_data._dataset.inter_feat):,}; "
-        f"users={dataset.user_num:,}, items={dataset.item_num:,}, entities={dataset.entity_num:,}",
+        f"users={dataset.user_num:,}, items={dataset.item_num:,}"
+        + (f", entities={dataset.entity_num:,}" if hasattr(dataset, "entity_num") else ""),
         flush=True,
     )
     if args.check_data:
         print("Data check complete; model was not constructed and no training was run.", flush=True)
         return
 
+    # Same seeding for every model: initialise with 200 + (seed - 2020) like LightKG's
+    # main.py, then train with the seed itself.
     init_seed((200 + args.seed - 2020) % 2**32, config["reproducibility"])  # modulo keeps any --seed valid for numpy
     model = model_class(config=config, dataset=train_data._dataset).to(config["device"])
     init_seed(args.seed, config["reproducibility"])
-    print(
-        f"Implementation: {args.implementation}; device: {config['device']}; "
-        f"contrastive loss: {config['cos_loss']}",
-        flush=True,
-    )
+    is_kg_model = config["MODEL_TYPE"] == ModelType.KNOWLEDGE
+    if args.model == "lightkg":
+        print(
+            f"Model: LightKG; implementation: {args.implementation}; device: {config['device']}; "
+            f"contrastive loss: {config['cos_loss']}",
+            flush=True,
+        )
+    else:
+        print(f"Model: {config['model']}; device: {config['device']}", flush=True)
+
+    trainer_class = KGTrainer if is_kg_model else get_trainer(config["MODEL_TYPE"], config["model"])
+
+    if args.test_checkpoint:
+        checkpoint_file = args.test_checkpoint.expanduser().resolve()
+        checkpoint = torch.load(checkpoint_file, map_location=config["device"])
+        yaml_keys = set()
+        for path in config_files:
+            yaml_keys |= set((yaml.safe_load(path.read_text(encoding="utf-8")) or {}).keys())
+        check_checkpoint_config(checkpoint["config"], config, yaml_keys | set(overrides))
+        trainer = trainer_class(config, model)
+        if hasattr(model, "test"):
+            model.test = False  # LightKG: propagate embeddings from the loaded weights
+        test_result = trainer.evaluate(test_data, load_best_model=True, model_file=str(checkpoint_file))
+        print(f"Test metrics: {test_result}", flush=True)
+        result_file = checkpoint_file.parent.parent / "test_result.json"
+        result_file.write_text(json.dumps({
+            "checkpoint": str(checkpoint_file),
+            "command": sys.argv,
+            "test": to_plain(test_result),
+        }, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote {result_file}", flush=True)
+        return
 
     if args.check_similarity:
         if args.implementation not in ("on-demand", "gpu"):
@@ -224,7 +335,8 @@ def main() -> None:
 
     if args.check_train_step:
         model.train()
-        train_data.set_mode(KGDataLoaderState.RS)
+        if is_kg_model:
+            train_data.set_mode(KGDataLoaderState.RS)
         interaction = next(iter(train_data)).to(config["device"])
         model.zero_grad(set_to_none=True)
         loss = model.calculate_loss(interaction)
@@ -235,18 +347,19 @@ def main() -> None:
             f"One training batch passed: rows={len(interaction)}, "
             f"users={tuple(interaction[model.USER_ID].shape)}, "
             f"positive_items={tuple(interaction[model.ITEM_ID].shape)}, "
-            f"negative_items={tuple(interaction[model.NEG_ITEM_ID].shape)}, "
+            f"negative_items={tuple(interaction[model.NEG_ITEM_ID].shape) if model.NEG_ITEM_ID in interaction.columns else None}, "
             f"loss={loss.item():.6f}, "
             "backward completed.",
             flush=True,
         )
         return
 
-    trainer = KGTrainer(config, model)
+    trainer = trainer_class(config, model)
 
     if args.benchmark_batches:
         model.train()
-        train_data.set_mode(KGDataLoaderState.RS)
+        if is_kg_model:
+            train_data.set_mode(KGDataLoaderState.RS)
         times = []
         for step, interaction in enumerate(train_data):
             if step >= args.benchmark_batches:
@@ -273,11 +386,22 @@ def main() -> None:
         )
         return
 
-
     logger = getLogger()
 
-    def log_loss_parts(epoch_idx, valid_score):
-        """After each epoch's validation: log the mean BPR / contrastive terms (log file and W&B)."""
+    progress = {"epochs_run": 0, "best_epoch": None, "best_score": None}
+
+    def after_epoch(epoch_idx, valid_score):
+        """After each epoch's validation: track the best epoch and log LightKG's loss parts.
+
+        The best epoch follows RecBole's rule (a score >= the best so far saves the
+        checkpoint). LightKG also logs the mean BPR / contrastive terms (log file
+        and W&B); baselines record no loss parts.
+        """
+        progress["epochs_run"] = epoch_idx + 1
+        if progress["best_score"] is None or valid_score >= progress["best_score"]:
+            progress["best_epoch"], progress["best_score"] = epoch_idx, valid_score
+        if not hasattr(model, "pop_loss_parts"):
+            return
         parts = model.pop_loss_parts()
         if not parts:
             return
@@ -289,20 +413,43 @@ def main() -> None:
             import wandb
             wandb.log({**{f"train/{k}": v for k, v in parts.items()}, "train_step": epoch_idx})
 
-    best_valid_score, best_valid_result = trainer.fit(train_data, valid_data, callback_fn=log_loss_parts)
+    best_valid_score, best_valid_result = trainer.fit(train_data, valid_data, callback_fn=after_epoch)
     print(f"Best validation score: {best_valid_score}", flush=True)
     print(f"Best validation metrics: {best_valid_result}", flush=True)
 
+    test_result = None
     if args.evaluate_test:
         # LightKG caches propagated embeddings and only recomputes them when
         # `model.test` is False. The last validation pass leaves the final
         # epoch's embeddings cached, so without this reset evaluate() would
-        # score those instead of the best checkpoint it reloads.
-        model.test = False
+        # score those instead of the best checkpoint it reloads. (RecBole's
+        # LightGCN stores its cache in the checkpoint, so it needs no reset.)
+        if hasattr(model, "test"):
+            model.test = False
         test_result = trainer.evaluate(test_data)
         print(f"Test metrics: {test_result}", flush=True)
     else:
-        print("Test was not evaluated. Use --evaluate-test only after selecting the model.", flush=True)
+        print("Test was not evaluated. Use --evaluate-test only after selecting the model, "
+              "or --test-checkpoint with this run's checkpoint.", flush=True)
+
+    # Machine-readable summary next to the checkpoint, so results can be collected
+    # without W&B. best_epoch counts from 0 like the W&B `train/epoch` axis.
+    result = {
+        "model": config["model"],
+        "implementation": args.implementation if args.model == "lightkg" else None,
+        "run_name": args.run_name,
+        "seed": args.seed,
+        "command": runner_argv,
+        "overrides": to_plain(overrides),
+        "checkpoint": trainer.saved_model_file,
+        "best_epoch": progress["best_epoch"],
+        "epochs_run": progress["epochs_run"],
+        "best_valid_score": to_plain(best_valid_score),
+        "best_valid": to_plain(best_valid_result),
+        "test": to_plain(test_result),
+    }
+    (run_dir / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(f"Wrote {run_dir / 'result.json'}", flush=True)
 
 
 if __name__ == "__main__":

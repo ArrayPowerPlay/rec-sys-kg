@@ -27,6 +27,30 @@ Kết luận: **giữ cấu hình D31 làm mặc định** (đổi mặc định
 - Chạy **tuần tự** theo thứ tự A0 → A2 → A3/A4 → A5/A6 → A7 (rồi A8 → A9/A10 cho nhóm ngưỡng dữ liệu), mỗi bước chốt rồi mới sang bước sau; không quét lưới đầy đủ (quét nhiều cấu hình rồi chọn tốt nhất trên valid dễ chọn nhầm do nhiễu).
 - Mỗi lần dựng lại KG mất khoảng 15 giây (`06_build_kg.py`, rồi `07_export_recbole.py`); chi phí chính là thời gian huấn luyện.
 
+### Quy ước báo cáo kết quả mô hình: Bảng 1 và Bảng 2 (thống nhất với chủ dự án ngày 2026-11-25)
+
+Áp dụng cho so sánh LightKG với baseline và cho việc tune LightKG. Lệnh chạy: `TRAINING.md` mục 3.1–3.3; số liệu: `EXPERIMENT_RESULTS.md`; tiến độ: `TASKS.md`.
+
+**Bảng 1: so sánh cùng cấu hình mẫu, không mô hình nào được tune.** LightKG base, LightGCN, Pop. Mô hình có seed chạy 3 seed 2020/2021/2022, báo trung bình ± độ lệch chuẩn. Ngoài KG, mọi thứ giống nhau (`configs/common/lastfm1k.yaml`; LightGCN dùng `reg_weight` 0 để điều chuẩn giống LightKG, xem `TRAINING.md` mục 5). LightKG không tương phản (`cos_loss=0`) chỉ thêm **khi đủ thời gian**. Bảng này trả lời "KG có giúp không khi mọi thứ ngang nhau" và là **bảng duy nhất được dùng để kết luận về KG**. Phải ghi rõ hạn chế: siêu tham số mẫu (của LightKG) có thể hợp mô hình này hơn mô hình khác.
+
+**Bảng 2: kết quả cuối, chỉ tune LightKG.**
+
+1. Sàng lọc: 4 cấu hình chạy song song trên 4 GPU, mỗi cấu hình 1 seed (2020), chọn theo valid, không chấm test. Chỉ để tìm hướng; chênh dưới ~0,005 NDCG@10 so với base cùng seed là trong nhiễu của 1 seed.
+2. Chọn 1–2 cấu hình dẫn đầu, chạy đủ 3 seed (dùng lại 2020/2021/2022 để so theo cặp với base), chốt bằng trung bình valid.
+3. Chấm test **đúng một lần** cho cấu hình chốt (`--test-checkpoint` từ checkpoint đã có, hoặc `--evaluate-test`). Test không dùng để chọn.
+4. Cấu hình tune không hơn base quá 1 độ lệch chuẩn (~0,002 NDCG@10) thì coi là hòa và giữ cấu hình mẫu (luật hòa ở trên).
+5. LightGCN và Pop **không được tune** (hết thời gian); báo cáo ghi thẳng điều này. Bảng 2 chỉ nói "đây là hiệu năng của cấu hình sẽ triển khai", **không** dùng để kết luận "KG giúp".
+6. Tùy chọn (rẻ, nếu cấu hình thắng chỉ đổi một tham số đơn giản như `learning_rate` hay `weight_decay`): chạy LightGCN với đúng thay đổi đó, 3 seed, để biết phần chênh lệch có phải do tune.
+
+**Thứ tự chạy và các kết quả bất ngờ:**
+
+- Bảng 2 **luôn làm**, không chờ Bảng 1, vì mục tiêu là hệ gợi ý KG cho web (D19) và phải gợi ý được cold-item (D26), điều LightGCN không làm được. Thứ tự GPU đã chốt (2026-11-25): sàng lọc LightKG trên 4 GPU trước; sau đó xác nhận cấu hình tốt nhất và LightGCN dùng chung các GPU (chi tiết `TRAINING.md` mục 3.3).
+- **LightGCN tốt hơn LightKG ở Bảng 1:** thừa nhận trong báo cáo, nêu giả thuyết và gọi đúng tên là giả thuyết chưa kiểm chứng (ví dụ: cấu hình mẫu chưa hợp với LightKG; KG chưa thêm thông tin so với tương tác; lợi ích của KG nằm ở cold-item, kiểm được bằng đánh giá tách warm/cold). Vẫn tune LightKG như bình thường.
+- **LightKG thua Pop:** khả năng cao pipeline hoặc split có lỗi; kiểm tra lại **trước khi tune**.
+- Mọi quyết định "đi tiếp hay không" dựa trên **valid**. "Tốt hơn" nghĩa là hơn quá 1 độ lệch chuẩn giữa các seed (~0,002 NDCG@10); dưới mức đó là hòa.
+
+**Bắt buộc có trong báo cáo cuối:** số cấu hình đã thử và cách chọn (selection bias); test chỉ để báo cáo; Pop gần đây là baseline mạnh; giải thích valid cao hơn test (sở thích đổi theo thời gian); giải thích Recall@10 thấp (mỗi user ~150–210 item mới nên trần Recall@10 chỉ ~0,05–0,07; NDCG/MRR là chỉ số chính); số user đánh giá (669 ở valid, 698 ở test, đánh giá riêng rẽ); kết quả tách warm/cold; mô hình triển khai (D24) train lại trên toàn bộ dữ liệu nên không có số test riêng, số báo cáo là của mô hình train-only.
+
 ---
 
 ## A0. Mốc tham chiếu: kích thước hiệu ứng

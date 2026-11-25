@@ -6,8 +6,12 @@
 |---|---|
 | `on_demand.py` | Mô hình LightKG tính các khối similarity khi batch cần. Đây là bản nên dùng với Last.fm-1K hiện tại. |
 | `full_matrix.py` | Mô hình LightKG dựng trước toàn bộ ma trận similarity. Giữ lại để so sánh cách tính. |
-| `train.py` | Đọc dữ liệu, chọn phiên bản mô hình, train, chọn checkpoint theo validation và tùy chọn đánh giá test. |
-| `configs/lightkg/lastfm1k.yaml` | Siêu tham số khởi đầu dùng chung cho hai phiên bản. |
+| `train.py` | Đọc dữ liệu, chọn mô hình (`--model` = lightkg, lightgcn hoặc pop) và phiên bản LightKG, train, chọn checkpoint theo validation, tùy chọn đánh giá test (`--evaluate-test`, hoặc `--test-checkpoint FILE` không cần train lại), ghi `result.json`. |
+| `configs/common/lastfm1k.yaml` | Phần cấu hình dùng chung cho mọi mô hình (split, tối ưu, lấy mẫu âm, dừng sớm, chỉ số). |
+| `configs/lightkg/lastfm1k.yaml` | Siêu tham số riêng của LightKG, dùng chung cho các phiên bản. |
+| `configs/lightgcn/lastfm1k.yaml`, `configs/pop/lastfm1k.yaml` | Phần riêng của hai baseline. |
+
+Lệnh chạy trên server GPU, baseline và kế hoạch 4 GPU: `docs/TRAINING.md` mục 3.
 
 Hai phiên bản dùng chung forward pass, BPR loss, contrastive loss và dữ liệu.
 Khác nhau ở cách lưu/tính ma trận similarity:

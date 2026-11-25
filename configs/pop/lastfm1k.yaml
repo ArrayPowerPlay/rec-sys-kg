@@ -1,0 +1,5 @@
+# RecBole Pop baseline for Last.fm-1K, loaded after configs/common/lastfm1k.yaml.
+# Pop scores items by their number of train interactions. It is a pointwise model
+# whose "training" counts every row of the batch, so negative sampling must be off:
+# with sampled negatives the counts would include random items.
+train_neg_sample_args: ~

@@ -1,0 +1,9 @@
+# LightGCN baseline values for Last.fm-1K, loaded after configs/common/lastfm1k.yaml
+# (same embedding size, learning rate, weight decay, negatives and early stopping
+# as LightKG). Not tuned (docs/TASKS.md section 1).
+# n_layers matches LightKG's `layer`. reg_weight is 0 (RecBole default 1e-5) so the
+# regularisation is exactly LightKG's: only the optimiser's weight_decay (5e-5).
+# Keeping both would regularise LightGCN twice (RecBole warns about it), and
+# Table 1 must differ from LightKG only by the KG. See docs/TRAINING.md section 5.
+n_layers: 2
+reg_weight: 0.0

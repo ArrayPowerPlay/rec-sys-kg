@@ -1,8 +1,8 @@
 # TRAINING.md - quá trình huấn luyện LightKG
 
-File này mô tả cách ta train LightKG trên Last.fm-1K, các tham số đã chọn và lý do, và những tham số có thể cần tune. Quyết định về dữ liệu và KG nằm ở `DECISION_LOG.md`; các thí nghiệm ablation KG nằm ở `EXPERIMENTS.md`. Hướng dẫn lệnh ngắn của code nằm ở `src/rec_sys_kg/lightkg/README.md`.
+File này mô tả cách ta train LightKG (và hai baseline LightGCN, Pop) trên Last.fm-1K, các tham số đã chọn và lý do, và những tham số có thể cần tune. Quyết định về dữ liệu và KG nằm ở `DECISION_LOG.md`; các thí nghiệm ablation KG và **quy ước báo cáo (Bảng 1 / Bảng 2)** nằm ở `EXPERIMENTS.md` mục "Quy ước chung"; số liệu đã đo nằm ở `EXPERIMENT_RESULTS.md`; việc cần làm ở `TASKS.md`. Hướng dẫn lệnh ngắn của code nằm ở `src/rec_sys_kg/lightkg/README.md`.
 
-**Trạng thái (2026-11-24):** chưa có lần train đầy đủ nào. Mọi con số về thời gian dưới đây được ghi rõ là **đo** hay **ước lượng**.
+**Trạng thái (2026-11-25):** đã train LightKG cấu hình mẫu ("base") đủ 3 seed trên A100 (kết quả: `EXPERIMENT_RESULTS.md` mục 1) và chạy Pop của RecBole (mục 3 của file đó). Runner đã có thêm `--model lightgcn|pop` và `--test-checkpoint` (mục 3 dưới đây); hai tính năng này mới chạy thử trên CPU với dữ liệu thu nhỏ, chưa chạy trên GPU. Mọi con số về thời gian dưới đây được ghi rõ là **đo** hay **ước lượng**.
 
 ---
 
@@ -35,7 +35,7 @@ Code ở `src/rec_sys_kg/lightkg/`, chọn bằng `--implementation`:
 | `on-demand` | scipy trên CPU | Chỉ để đối chiếu; **đo được ~8 giây/batch trên CPU 16 luồng của máy local, tức ~18 giờ/epoch** |
 | `full` | Dựng trước toàn ma trận `A²` | Không chạy nổi trên dữ liệu này (~38,6 GB RAM) |
 
-Ba bản cho cùng giá trị similarity. Bản `gpu` đã được kiểm trên CPU: khớp công thức scipy trên đồ thị ngẫu nhiên (chênh lệch 0,0), cho cùng loss một batch với bản `on-demand` và chạy trọn vẹn 3 epoch + đánh giá test trên dữ liệu thu nhỏ (80 user). **Chưa kiểm trên dữ liệu đầy đủ và GPU thật**; việc đó là các bước 2–4 của mục 3.
+Ba bản cho cùng giá trị similarity. Bản `gpu` đã được kiểm trên CPU: khớp công thức scipy trên đồ thị ngẫu nhiên (chênh lệch 0,0), cho cùng loss một batch với bản `on-demand` và chạy trọn vẹn 3 epoch + đánh giá test trên dữ liệu thu nhỏ (80 user). Ngày 2026-11-25 bản này đã được kiểm trên dữ liệu đầy đủ và GPU A100 thật (các bước 1–4 của mục 3 đều đạt): một batch forward và backward chạy xong với loss 0,693 (xấp xỉ ln 2, đúng giá trị mong đợi khi chưa học), và khối similarity trên GPU khớp phép tính tham chiếu trên các cặp user-user và item-item được lấy mẫu.
 
 ## 3. Chạy train (trên server)
 
@@ -57,29 +57,123 @@ python -m rec_sys_kg.lightkg.train --implementation gpu --check-similarity
 # 4. Đo tốc độ thật: in giây/batch và phút/epoch
 python -m rec_sys_kg.lightkg.train --implementation gpu --benchmark-batches 50
 
-# 5. Train (chạy nền); chốt --max-epochs theo bước 4
-nohup python -m rec_sys_kg.lightkg.train --implementation gpu --max-epochs 30 > train.log 2>&1 &
-tail -f train.log
+# 5. Train một seed (chạy nền); --max-epochs 50 chỉ là mức trần, dừng sớm có thể cắt ngắn
+nohup python -m rec_sys_kg.lightkg.train --implementation gpu --max-epochs 50 --seed 2020 \
+  --evaluate-test --wandb --run-name base_s2020 > train_base_s2020.log 2>&1 &
+tail -f train_base_s2020.log
 ```
+
+Chạy 3 seed song song (cấu hình mặc định, có loss tương phản), mỗi seed một GPU. Kiểm tra `nvidia-smi` trước để chắc mỗi GPU còn trống ≥ 25 GB:
+
+```bash
+for i in 0 1 2; do
+  seed=$((2020 + i))
+  CUDA_VISIBLE_DEVICES=$i nohup python -m rec_sys_kg.lightkg.train \
+    --implementation gpu --max-epochs 50 --seed $seed --evaluate-test \
+    --wandb --run-name base_s$seed > train_base_s$seed.log 2>&1 &
+done
+```
+
+`--evaluate-test` được dùng vì cấu hình là mặc định, không chọn theo test, nên test chỉ chạy một lần cho mỗi seed, sau khi dừng.
 
 - Test **không** được đánh giá trong lúc chọn cấu hình. Chỉ thêm `--evaluate-test` khi đã chốt cấu hình, và chạy một lần (quy ước ở `EXPERIMENTS.md`).
 - Môi trường: project riêng `envs/lightkg/` (khác `pyproject.toml` gốc của pipeline dữ liệu vì RecBole 1.1.1 cần `numpy<1.24`, `pandas<2`): Python 3.9–3.11, torch 2.0.0 CUDA 11.8, `torch_sparse`/`torch_scatter` bản dựng sẵn, RecBole 1.1.1, wandb; phiên bản được khóa trong `uv.lock`. `torch_sparse` import cả `torch_scatter` dù metadata không khai báo, nên cả hai đều phải có.
-- Kết quả: checkpoint ở `runs/lightkg/gpu/checkpoints/*.pth`, log RecBole ở `log/LightKGGpu/`. Tải về bằng Jupyter (chuột phải → Download).
+- Kết quả: checkpoint ở `runs/lightkg/gpu/<run-name>/checkpoints/*.pth` (chỉ một file: checkpoint tốt nhất theo valid), tóm tắt máy đọc được ở `runs/lightkg/gpu/<run-name>/result.json` (valid tốt nhất, epoch tốt nhất, số epoch, test nếu có, lệnh chạy), log RecBole ở `log/LightKGGpu/`. Baseline: `runs/lightgcn/<run-name>/`, `runs/pop/<run-name>/`. Tải về bằng Jupyter (chuột phải → Download).
 - Code chỉ chạy một tiến trình, một GPU. Bốn GPU chỉ có ích khi chạy bốn cấu hình hoặc bốn seed song song (mỗi lệnh một `CUDA_VISIBLE_DEVICES` khác nhau).
+
+### 3.1. Baseline: LightGCN và Pop
+
+Cùng runner, chọn bằng `--model` (mặc định `lightkg`). Mọi mô hình dùng chung `configs/common/lastfm1k.yaml` (split, `learning_rate`, `weight_decay`, `embedding_size`, lấy mẫu âm, dừng sớm, chỉ số) cộng file riêng `configs/<model>/lastfm1k.yaml`, nên ngoài KG ra mọi thứ giống LightKG base (Bảng 1 của `EXPERIMENTS.md`).
+
+```bash
+# LightGCN một seed (GPU; không đọc .kg/.link). Không tune nên chạy kèm --evaluate-test như base
+python -m rec_sys_kg.lightkg.train --model lightgcn --max-epochs 50 --seed 2020 \
+  --evaluate-test --wandb --run-name lightgcn_s2020
+
+# Pop của RecBole (không cần GPU, ~15 giây trên CPU); đã chạy, kết quả ở EXPERIMENT_RESULTS.md mục 3
+python -m rec_sys_kg.lightkg.train --model pop --evaluate-test --run-name pop
+```
+
+- `--implementation`, `--no-ssl`, `--check-similarity` chỉ dành cho LightKG (dùng với baseline sẽ báo lỗi). `--check-data`, `--check-train-step`, `--benchmark-batches`, `--set`, `--seed` dùng được cho mọi mô hình.
+- Biến thể Pop "gần đây" (không có sẵn trong RecBole) tính bằng `uv run python experiments/pop_baselines.py` ở môi trường gốc.
+
+### 3.2. Đánh giá test từ checkpoint có sẵn (`--test-checkpoint`)
+
+Lần chạy sàng lọc không có `--evaluate-test` (để test sạch). Khi đã chốt cấu hình, chấm test **một lần** từ checkpoint của chính lần chạy đó, không cần train lại:
+
+```bash
+python -m rec_sys_kg.lightkg.train --implementation gpu --set learning_rate=0.0001 \
+  --run-name tune_lr1e-4_s2020 --test-checkpoint runs/lightkg/gpu/tune_lr1e-4_s2020/checkpoints/*.pth
+```
+
+- Phải truyền **cùng** `--model`/`--implementation`/`--set` như lần train; runner so với cấu hình lưu trong checkpoint và dừng với thông báo nếu khác (ví dụ quên `--set`).
+- Kết quả in ra màn hình và ghi `test_result.json` cạnh thư mục `checkpoints/`. Không ghi W&B.
+- Đã kiểm trên CPU, dữ liệu thu nhỏ: số test từ `--test-checkpoint` trùng từng chữ số với `--evaluate-test` của cùng lần chạy (LightGCN và LightKG).
+
+### 3.3. Kế hoạch dùng 4 GPU (thứ tự đã thống nhất với chủ dự án ngày 2026-11-25)
+
+Ưu tiên tune LightKG trước vì dùng được cả 4 GPU; LightGCN chạy khi có GPU trống. Mọi lệnh dùng `scripts/server/launch_run.sh <gpu> <run-name> [tùy chọn train]`: script kiểm GPU còn trống ≥ 25 GB (đổi bằng `MIN_FREE_MB`), thêm `--wandb --run-name`, chạy nền và ghi log ở `runs/logs/<run-name>.log`. Xem kết quả mọi run: `python scripts/server/summarize_runs.py`.
+
+**Bước 0 (15 giây, nên làm): kiểm dữ liệu trên server trùng bản local.** `NO_WANDB=1 MIN_FREE_MB=2000 bash scripts/server/launch_run.sh 0 pop_server --model pop --evaluate-test`, rồi `python scripts/server/summarize_runs.py`. Phải thấy valid NDCG@10 0,0431 và test ~0,0351 như bản local (`EXPERIMENT_RESULTS.md` mục 3; số test có thể lệch chút ít ở chữ số cuối vì RecBole Pop phụ thuộc thứ tự batch); valid khác thì dữ liệu upload khác bản local, dừng lại kiểm trước khi train.
+
+**Đợt 1: sàng lọc 4 cấu hình LightKG, 1 seed (2020), không test** (T4 trong `TASKS.md`; ~3,5 giờ, riêng `learning_rate=1e-4` có thể lâu hơn vì đỉnh đến muộn hơn):
+
+```bash
+L="bash scripts/server/launch_run.sh"
+C="--implementation gpu --max-epochs 50 --seed 2020"
+$L 0 tune_lr1e-4_s2020   $C --set learning_rate=0.0001
+$L 1 tune_il1e-6_s2020   $C --set item_loss=1e-6
+$L 2 tune_wd5e-4_s2020   $C --set weight_decay=5e-4
+$L 3 tune_mdrop0.3_s2020 $C --set mess_dropout_rate=0.3
+```
+
+- Bốn cấu hình này là cấu hình 1, 2 và hai biến thể của cấu hình 4 trong `TASKS.md` T4. `cos_loss=0` (cấu hình 3) để sau, chỉ chạy khi đủ thời gian (quy ước Bảng 1).
+- Dropout dùng `mess_dropout_rate`, **không** dùng `node_dropout_rate`: mã LightKG không hề đọc `node_dropout_rate` (đã kiểm bằng tìm trong `src/`), đổi nó không có tác dụng.
+- **Cách chọn:** so valid NDCG@10 tốt nhất với base **cùng seed 2020 (0,0915)**. Chênh dưới ~0,005 là trong nhiễu của 1 seed: coi như hòa với base.
+
+**Đợt 2: xác nhận cấu hình dẫn đầu + LightGCN.** Lần chạy seed 2020 của cấu hình thắng đã có ở đợt 1, nên chỉ cần thêm seed 2021 và 2022; GPU còn lại dành cho LightGCN. Ví dụ cấu hình thắng là `learning_rate=1e-4`:
+
+```bash
+$L 0 tune_lr1e-4_s2021 --implementation gpu --max-epochs 50 --seed 2021 --set learning_rate=0.0001
+$L 1 tune_lr1e-4_s2022 --implementation gpu --max-epochs 50 --seed 2022 --set learning_rate=0.0001
+$L 2 lightgcn_s2020 --model lightgcn --max-epochs 50 --seed 2020 --evaluate-test
+$L 3 lightgcn_s2021 --model lightgcn --max-epochs 50 --seed 2021 --evaluate-test
+```
+
+- Không thêm `--evaluate-test` cho cấu hình đang xác nhận: chốt bằng trung bình valid 3 seed trước, rồi mới chấm test (đợt 3). LightGCN không tune nên chạy `--evaluate-test` ngay như base.
+- Nếu **không** cấu hình nào hơn base rõ ràng: cấu hình chốt là base (đã có đủ 3 seed và test), đợt 2 thành LightGCN 3 seed trên GPU 0–2, GPU 3 có thể chạy `cos_loss=0` seed 2020 (`--no-ssl`).
+- Nếu hai cấu hình sát nhau (TASKS cho phép 1–2 cấu hình): mỗi cấu hình thêm seed 2021/2022 (4 GPU), LightGCN dời sang đợt 3.
+- Thời gian một epoch LightGCN chưa đo (nhẹ hơn LightKG vì không có loss tương phản); có thể chạy `--model lightgcn --benchmark-batches 50` trước để biết.
+
+**Đợt 3: LightGCN seed còn lại + test một lần cho cấu hình chốt.**
+
+```bash
+$L 2 lightgcn_s2022 --model lightgcn --max-epochs 50 --seed 2022 --evaluate-test
+# Cấu hình chốt (ví dụ learning_rate=1e-4): test một lần cho từng seed, vài phút mỗi lệnh
+for seed in 2020 2021 2022; do
+  CUDA_VISIBLE_DEVICES=0 python -m rec_sys_kg.lightkg.train --implementation gpu --set learning_rate=0.0001 \
+    --run-name tune_lr1e-4_s$seed --test-checkpoint runs/lightkg/gpu/tune_lr1e-4_s$seed/checkpoints/*.pth
+done
+```
+
+Kế hoạch ban đầu là "3 GPU cho cấu hình tốt nhất + 1 GPU LightGCN"; chủ dự án đồng ý (2026-11-25) đổi sang cách trên vì GPU thứ ba chỉ chạy lại seed 2020 đã có ở đợt 1, không thêm thông tin, và cách trên rút được cả một đợt chạy.
 
 ## 4. Thời gian dự kiến
 
 | Mục | Giá trị | Nguồn |
 |---|---|---|
-| Số batch mỗi epoch | 8.085 (1.655.786 × 10 negative / 2048) | tính |
+| Số batch mỗi epoch | 8.117 (tính thô 1.655.786 × 10 / 2048 ≈ 8.085; số thật do RecBole báo hơi lớn hơn) | **đo** (2026-11-25) |
 | Bản `on-demand` (CPU) | ~8 giây/batch → ~18 giờ/epoch | **đo** (microbenchmark khối similarity, không chạy mô hình đầy đủ) |
-| Bản `gpu`, 1 A100 | ~0,1 giây/batch → ~8–20 phút/epoch | **ước lượng**, chưa đo; số thật lấy từ `--benchmark-batches` |
-| 30 epoch | ~4–10 giờ | ước lượng |
-| 100 epoch | ~13–33 giờ | ước lượng |
+| Bản `gpu`, 1 A100 | **0,119 giây/batch → ~16,1 phút/epoch** | **đo** (2026-11-25, `--benchmark-batches 50`, trung bình 49 batch; chưa gồm thời gian đánh giá valid) |
+| 30 epoch | ~8,1 giờ | tính từ số đo, chưa gồm đánh giá valid |
+| **50 epoch (mức trần đang dùng)** | **~13,4 giờ** | tính từ số đo; dừng sớm có thể rút ngắn |
+| 100 epoch | ~26,8 giờ | tính từ số đo |
+
+**Đo trên 3 lần train base (2026-11-25):** mỗi run dừng sớm sau 12–13 epoch và mất ~3,2–3,5 giờ (khoảng 16 phút mỗi epoch kể cả đánh giá valid, nên đánh giá valid chỉ tốn khoảng một phút hoặc ít hơn). Vì đỉnh valid đến ở epoch 2–3, mức trần 50 epoch gần như không bao giờ chạm tới; ước lượng ~13 giờ cho 50 epoch chỉ là trường hợp xấu nhất.
 
 ## 5. Tham số đã chọn
 
-Nguồn là `configs/lightkg/lastfm1k.yaml`. Giá trị lấy từ file yaml Last.FM của LightKG gốc (bài báo dò 30 lượt Bayesian trên tập nhỏ hơn dữ liệu ta khoảng 40 lần), chưa tune lại cho dữ liệu của ta.
+Nguồn là `configs/common/lastfm1k.yaml` (phần dùng chung với baseline) cộng `configs/lightkg/lastfm1k.yaml` (phần riêng của LightKG); hai file này cho đúng cấu hình như file yaml duy nhất trước đây (đã so `final_config_dict`: không khác khóa nào). Giá trị lấy từ file yaml Last.FM của LightKG gốc (bài báo dò 30 lượt Bayesian trên tập nhỏ hơn dữ liệu ta khoảng 40 lần), chưa tune lại cho dữ liệu của ta.
 
 | Tham số | Giá trị | Ghi chú |
 |---|---|---|
@@ -97,8 +191,17 @@ Nguồn là `configs/lightkg/lastfm1k.yaml`. Giá trị lấy từ file yaml Las
 | `seed` | 2020 mặc định, đổi bằng `--seed N` (khởi tạo mô hình dùng `(200 + N - 2020) mod 2^32`, nên mặc định giống LightKG gốc: 200 rồi 2020) | |
 | `valid_metric` | `NDCG@10` | Chọn checkpoint theo chỉ số này |
 | `metrics`, `topk` | Recall, NDCG, MRR; K = 10, 20 | Xếp hạng toàn bộ item (`mode: full`) |
-| **Số epoch tối đa** | **30 cho lần chạy đầu** (`--max-epochs`) | LightKG gốc không đặt số epoch cố định mà để RecBole dừng sớm. Mỗi epoch của ta có ~8.000 lần cập nhật, nhiều gấp khoảng 40 lần bài báo nên dự kiến hội tụ sau ít epoch hơn; **chưa kiểm chứng**. Nếu NDCG@10 valid còn tăng ở epoch 30 thì chạy lại với 50 |
-| **`stopping_step`** | **8** (bài báo: 20) | Ngừng khi 8 epoch liên tiếp không cải thiện. Đổi vì mỗi epoch tốn hàng phút; patience 20 trong giới hạn 30 epoch gần như không bao giờ dừng sớm. Chỉ ảnh hưởng lúc dừng, không ảnh hưởng checkpoint tốt nhất |
+| **Số epoch tối đa** | **50 cho lần chạy đầu** (`--max-epochs`; mặc định trong code là 100) | LightKG gốc không đặt số epoch cố định mà để RecBole dừng sớm. Mỗi epoch của ta có ~8.000 lần cập nhật, nhiều gấp khoảng 40 lần bài báo nên dự kiến hội tụ sau ít epoch hơn; **chưa kiểm chứng**. Đây chỉ là mức trần: dừng sớm (`stopping_step`) cắt ngắn nếu hội tụ sớm. Chọn 50 thay vì 30 để không phải chạy lại cả lần (~8 giờ) nếu NDCG@10 valid còn tăng sau epoch 30. Nếu còn tăng ở epoch 50 thì nâng trần lên |
+| **`stopping_step`** | **8** (bài báo: 20) | Ngừng khi 8 epoch liên tiếp không cải thiện. Đổi vì mỗi epoch tốn hàng phút; patience 20 trong giới hạn 50 epoch ít khi dừng sớm. Chỉ ảnh hưởng lúc dừng, không ảnh hưởng checkpoint tốt nhất |
+
+**Baseline (cùng phần chung ở trên, chỉ khác phần riêng):**
+
+| Mô hình | Tham số riêng | Ghi chú |
+|---|---|---|
+| LightGCN (`configs/lightgcn/lastfm1k.yaml`) | `n_layers` 2, `reg_weight` 0 | `n_layers` = `layer` của LightKG. `reg_weight` (phạt L2 trên embedding trong loss, mặc định RecBole 1e-5) đặt 0 để điều chuẩn **giống hệt** LightKG: chỉ có `weight_decay` 5e-5 của Adam. Giữ cả hai thì LightGCN bị điều chuẩn hai lần (RecBole cũng cảnh báo điều này), và Bảng 1 không còn "chỉ khác KG". Không có dropout (LightGCN của RecBole không có) |
+| Pop (`configs/pop/lastfm1k.yaml`) | `train_neg_sample_args: ~` (tắt lấy mẫu âm) | Pop đếm mọi dòng của batch, nếu có negative thì đếm cả item ngẫu nhiên. Chạy 1 epoch (RecBole tự đặt) |
+
+Cả hai dùng cùng cách khởi tạo seed như LightKG (`200 + seed - 2020` khi tạo mô hình, rồi `seed` khi train).
 
 ## 6. Log, dừng sớm và cách đọc kết quả
 
@@ -135,27 +238,28 @@ Hai điểm cần nhớ khi dùng NDCG@10 valid:
 
 ## 7. Có cần tune tham số không?
 
-**Trước lần chạy đầu: không tune gì.** Chạy cấu hình mục 5 để có mốc, đo thời gian thật, và xem đường học.
+**Cập nhật 2026-11-25 sau 3 lần train base:** có, nhưng có giới hạn. Đường học của base (`EXPERIMENT_RESULTS.md` mục 1) cho thấy đỉnh valid ở epoch 2–3 rồi giảm chậm trong khi BPR train tiếp tục rơi (0,57 → 0,085), tức **quá khớp**; số hạng tương phản gần như hằng số từ epoch 1 nên ở β_i = 1e-7 nó không chống quá khớp. Vì vậy câu cũ "không cần tune dropout, `weight_decay`" **không còn đúng**: hai tham số này nay là ứng viên chính.
 
-**Sau đó, theo thứ tự ưu tiên** (từ chắc chắn đáng làm đến tùy chọn). Mỗi lần chỉ đổi một tham số, so trên valid:
+**Quy ước:** chỉ tune LightKG; LightGCN và Pop không tune (hết thời gian). Cách chọn và cách báo cáo (Bảng 1 so sánh cùng cấu hình mẫu, Bảng 2 kết quả cuối) ghi ở `EXPERIMENTS.md` mục "Quy ước chung". Tóm tắt: sàng lọc 1 seed trên valid, xác nhận 3 seed, test đúng một lần, chênh dưới 1 độ lệch chuẩn (~0,002 NDCG@10) là hòa và giữ cấu hình mẫu.
 
-1. **Kiểm tra loss tương phản có giúp không** (`cos_loss: 0` so với `1`, cùng seed). Đây là câu hỏi quan trọng nhất vì loss tương phản làm mỗi epoch chậm đi nhiều. Nếu bỏ nó mà NDCG@10 valid không thua cấu hình đầy đủ, ta tiết kiệm được cả thời gian train lẫn bộ nhớ GPU. Chạy bản `--no-ssl` rất rẻ nên nên làm.
-2. **`item_loss` (β_i)**: thử 1e-6 và 1e-8 quanh 1e-7. Loại tham số này nhạy với dữ liệu. Ước tính thô: với batch 2048, số hạng β_i ≈ 1e-7 nhân khoảng 4 triệu phần tử `exp(...)` cho ra phần đóng góp cỡ 0,4, cùng bậc với BPR (~0,7 lúc đầu); đó là lý do không nên mặc định rằng giá trị của bài báo vẫn hợp. `user_loss` đi theo cùng tỉ lệ (1/10), không cần tune riêng.
-3. **`learning_rate`**: thử 0,001 (nhanh hơn, có thể đỡ tốn epoch). Đổi sang 0,0005 hay 0,001 chủ yếu ảnh hưởng tốc độ hội tụ.
-4. **`layer`**: thử 3 (bài báo cho thấy 2 hay 3 thường là tốt nhất). Tốn thêm một lần lan truyền mỗi batch.
-5. **`sample_num` (negative)**: thử 5. Chủ yếu để giảm chi phí (một nửa thời gian mỗi epoch), không để tăng độ chính xác.
+**Đợt sàng lọc (4 GPU, đã chốt, lệnh ở mục 3.3):**
 
-**Không cần tune:** `embedding_size`, hai tỉ lệ dropout, `weight_decay`, nhiệt độ 0,6. Các giá trị này ổn định trong bài báo và tác động nhỏ so với 1–2 ở trên; chỉ đụng tới khi kết quả bất thường.
+1. `learning_rate=0.0001`: làm đỉnh trải ra nhiều epoch hơn, checkpoint tốt nhất ít phụ thuộc vào việc đánh giá thưa (mỗi epoch một lần).
+2. `item_loss=1e-6`: số hạng tương phản đủ mạnh để có thể chống quá khớp (ở 1e-7 nó chỉ có tác dụng ở epoch đầu, xem `EXPERIMENT_RESULTS.md` mục 4). Lưu ý: ở 1e-6 số hạng này lớn hơn BPR khoảng 6 lần lúc đầu (0,40 × 10 so với 0,69), có thể làm chậm việc học BPR; đó chính là điều đợt sàng lọc kiểm.
+3. `weight_decay=5e-4` (gấp 10 lần): chống quá khớp trực tiếp.
+4. `mess_dropout_rate=0.3`: chống quá khớp bằng dropout. (`node_dropout_rate` không được mã đọc.)
 
-**Khuyến nghị về phạm vi:** mục tiêu cuối là hệ gợi ý cho web, không phải bài ablation (D19). Chỉ cần làm mục 1, rồi 2–3 nếu cần. Mỗi lần chạy mất vài giờ và test chỉ chạy một lần, nên không quét lưới. Có bốn GPU nên chạy bốn cấu hình song song, rồi chọn tối đa hai cấu hình dẫn đầu để xác nhận với 3 seed.
+**Để sau:** `cos_loss=0` (bỏ loss tương phản; chỉ khi đủ thời gian), `layer=3`, `sample_num=5` (chủ yếu để giảm chi phí), `learning_rate=0.001` (ngược hướng với 1, không ưu tiên khi đỉnh đã đến quá sớm). Nhiệt độ 0,6 và `embedding_size` giữ nguyên.
 
-**Thứ tự so với thí nghiệm KG:** các nút của KG (A0–A7 trong `EXPERIMENTS.md`) ảnh hưởng nhiều hơn các siêu tham số trên. Siêu tham số nên được chốt **trước** các thí nghiệm KG ở mức "đủ ổn" (mục 1–3), vì mọi so sánh KG sau đó dùng chung một cấu hình; không tune lại cho từng biến thể KG.
+**Khuyến nghị về phạm vi:** mục tiêu cuối là hệ gợi ý cho web, không phải bài ablation (D19). Mỗi lần chạy mất vài giờ và test chỉ chạy một lần, nên không quét lưới: bốn cấu hình song song, chọn tối đa hai cấu hình dẫn đầu để xác nhận với 3 seed.
+
+**Thứ tự so với thí nghiệm KG:** các nút của KG (A0–A7 trong `EXPERIMENTS.md`) ảnh hưởng nhiều hơn các siêu tham số trên. Siêu tham số nên được chốt **trước** các thí nghiệm KG ở mức "đủ ổn", vì mọi so sánh KG sau đó dùng chung một cấu hình; không tune lại cho từng biến thể KG.
 
 ## 8. Việc còn lại
 
-- **Log:** đã có W&B và dòng `loss parts` (mục 6). Chưa có file CSV/JSON; nếu cần thì đọc từ file log hoặc xuất từ W&B.
+- **Log:** đã có W&B, dòng `loss parts` (mục 6) và `result.json` mỗi run (gom bằng `python scripts/server/summarize_runs.py`). Đường học theo epoch vẫn chỉ có ở W&B và file log.
 - **Công cụ:** đã có `--set KEY=VALUE` (lặp lại được, ví dụ `--set learning_rate=0.001 --set layer=3 --set item_loss=1e-6`) và `--seed N`. `--set` không nhận `seed`, `epochs`, `data_path`, `checkpoint_dir` (đã có cờ riêng). Các cờ này đã chạy thử cùng RecBole trên dữ liệu thu nhỏ (CPU); chưa chạy trên GPU thật.
-- **Chạy song song:** khi có `--run-name X`, checkpoint nằm ở `runs/lightkg/<implementation>/X/checkpoints/`, nên nhiều lần chạy khởi động cùng giây không ghi đè nhau. Luôn đặt `--run-name` khi chạy song song.
+- **Chạy song song:** khi có `--run-name X`, checkpoint nằm ở `runs/lightkg/<implementation>/X/checkpoints/` (baseline: `runs/<model>/X/`), nên nhiều lần chạy khởi động cùng giây không ghi đè nhau. Luôn đặt `--run-name` khi chạy song song; `scripts/server/launch_run.sh` làm việc này.
 - **GPU dùng chung:** cần ~20–25 GB trống trên một GPU (ước lượng); nếu người khác chiếm lại bộ nhớ giữa chừng, lần train sẽ lỗi hết bộ nhớ (checkpoint tốt nhất vẫn còn).
-- **So sánh LightGCN** cùng split (D19) và **đánh giá cold-item/cold-user**: chưa làm.
+- **So sánh LightGCN** cùng split (D19): code đã có (`--model lightgcn`, mục 3.1), chưa chạy trên GPU. **Đánh giá tách warm/cold** (T3 trong `TASKS.md`): chưa làm, chờ chốt định nghĩa.
 - **Mô hình cuối** train lại trên `lastfm1k_full` (D24): chưa làm.
