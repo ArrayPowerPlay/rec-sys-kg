@@ -43,9 +43,37 @@ Cập nhật: 2026-11-26 (12 run ablation và run full đã xong). Mọi số l�
 | Pop 20% tương tác cuối | không seed | 0,0046 | 0,0065 | 0,0365 | 0,0330 | 0,0856 | 0,0891 |
 | Pop RecBole (đếm thiếu) | 3 | 0,0016 ± 0,0001 | 0,0027 ± 0,0001 | 0,0341 ± 0,0010 | 0,0294 ± 0,0010 | 0,0792 ± 0,0054 | 0,0831 ± 0,0052 |
 
-Các hàng ablation, `learning_rate=1e-4`, `mess_dropout_rate=0.3` và `full_base_s2020` không có test (không được chọn thay base, hoặc không có tập để chấm, xem mục 4).
+Các hàng ablation, `learning_rate=1e-4`, `mess_dropout_rate=0.3` và `full_base_s2020` không có test (không được chọn thay base, hoặc không có tập để chấm, xem mục 5).
 
-## 3. Kết luận cho các ablation: quy tắc và kết quả
+## 3. Bảng cold (chỉ xếp hạng bài cold, D33)
+
+Bài cold là bài ngoài danh mục huấn luyện nhưng có nghệ sĩ trong KG (36.222 bài; mỗi bài chỉ có một cạnh tới nghệ sĩ). Mỗi user xếp hạng **chỉ các bài cold**; positive là các bài cold user nghe lần đầu trong valid (650 user) hoặc test (652 user). Mô hình train chỉ trên train, nên đây là kết quả sạch. Baseline chỉ dùng dữ liệu train; hòa điểm phá ngẫu nhiên, lấy trung bình 5 lần. LightGCN không chấm được bài cold (không có embedding cho chúng), nên không có trong bảng.
+
+**Valid:**
+
+| Phương pháp | Số seed | Recall@10 | Recall@20 | NDCG@10 | NDCG@20 | MRR@10 | MRR@20 |
+|---|---|---|---|---|---|---|---|
+| Ngẫu nhiên | không seed | 0,0002 | 0,0005 | 0,0026 | 0,0026 | 0,0077 | 0,0091 |
+| Độ phổ biến nghệ sĩ | không seed | 0,0001 | 0,0003 | 0,0021 | 0,0022 | 0,0042 | 0,0046 |
+| Bài của nghệ sĩ user hay nghe | không seed | 0,0071 | 0,0133 | 0,0295 | 0,0300 | 0,0598 | 0,0641 |
+| **LightKG base** | 3 | 0,0013 ± 0,0001 | 0,0026 ± 0,0003 | 0,0107 ± 0,0014 | 0,0104 ± 0,0010 | 0,0202 ± 0,0052 | 0,0216 ± 0,0056 |
+
+**Test:**
+
+| Phương pháp | Số seed | Recall@10 | Recall@20 | NDCG@10 | NDCG@20 | MRR@10 | MRR@20 |
+|---|---|---|---|---|---|---|---|
+| Ngẫu nhiên | không seed | 0,0002 | 0,0003 | 0,0022 | 0,0019 | 0,0061 | 0,0070 |
+| Độ phổ biến nghệ sĩ | không seed | 0,0003 | 0,0005 | 0,0026 | 0,0024 | 0,0058 | 0,0062 |
+| Bài của nghệ sĩ user hay nghe | không seed | 0,0059 | 0,0114 | 0,0285 | 0,0285 | 0,0524 | 0,0567 |
+| **LightKG base** | 3 | 0,0019 ± 0,0013 | 0,0030 ± 0,0010 | 0,0113 ± 0,0047 | 0,0110 ± 0,0040 | 0,0188 ± 0,0057 | 0,0202 ± 0,0052 |
+
+**Cách đọc:**
+- LightKG xếp bài cold tốt hơn ngẫu nhiên khoảng 4 đến 5 lần (NDCG@10 test 0,0113 so với 0,0022), nhưng **kém luật đơn giản** "bài của nghệ sĩ user hay nghe" khoảng 2,5 lần (0,0285). Không nên viết rằng mô hình "dự đoán tốt" bài cold; chỉ nên viết là hơn ngẫu nhiên và độ phổ biến.
+- Test của LightKG lệch nhiều giữa các seed (NDCG@10 0,0136 / 0,0144 / 0,0059), nên std lớn.
+- Một bài cold chỉ có một cạnh tới nghệ sĩ và embedding riêng của nó gần như chưa học, nên điểm của nó chủ yếu phản ánh nghệ sĩ. Đây là nhận định từ số liệu, chưa kiểm chứng sâu hơn.
+- **Hạn chế:** danh sách bài cold được chọn bằng thông tin giai đoạn đánh giá (bài có ≥ 2 user nghe sau `t1`), nên số tuyệt đối lạc quan; mọi phương pháp chịu như nhau nên so sánh vẫn công bằng. Chi tiết: `EXPERIMENT_LOG.md` mục 5.
+
+## 4. Kết luận cho các ablation: quy tắc và kết quả
 
 **Vấn đề:** chạy lại *cùng một cấu hình* với seed khác thì NDCG@10 valid vẫn lệch khoảng 0,0012. Một biến thể hơn base 0,001 có thể chỉ là may rủi của seed.
 
@@ -65,9 +93,9 @@ Các hàng ablation, `learning_rate=1e-4`, `mess_dropout_rate=0.3` và `full_bas
 
 **Kết quả:** không biến thể nào hơn hay kém base một cách phân biệt được. Quan sát (không kiểm chứng nguyên nhân): bốn biến thể ablation đều có trung bình ≥ base (0,0905 đến 0,0927), nên xu hướng nhỏ nghiêng về "bỏ bớt KG không hại"; nhưng với 3 seed không đủ để nói chúng *tốt hơn*. Điều đáng ghi cho báo cáo là **KG tối thiểu (chỉ có nghệ sĩ) ngang với KG đầy đủ**: tag và nghệ sĩ giống nhau không thêm được gì đo được ở thiết lập này. **Chốt: giữ base làm cấu hình triển khai.**
 
-## 4. Giải thích từng hàng
+## 5. Giải thích từng hàng
 
-**LightKG base.** Cấu hình mẫu của bài báo LightKG chạy trên dữ liệu của ta, không tune: 2 lớp lan truyền (`layer=2`), embedding 64, learning rate 0,0005, `weight_decay` 5e-5, loss tương phản bật, KG đầy đủ 5 quan hệ (140.142 bộ ba), dừng sớm 8 epoch (`stopping_step=8`). Chọn làm cấu hình triển khai vì không cấu hình nào khác thắng nó rõ ràng (mục 3 ở trên), và đã có đủ 3 seed cả valid lẫn test. Chi tiết cấu hình: `EXPERIMENT_LOG.md` mục 1.
+**LightKG base.** Cấu hình mẫu của bài báo LightKG chạy trên dữ liệu của ta, không tune: 2 lớp lan truyền (`layer=2`), embedding 64, learning rate 0,0005, `weight_decay` 5e-5, loss tương phản bật, KG đầy đủ 5 quan hệ (140.142 bộ ba), dừng sớm 8 epoch (`stopping_step=8`). Chọn làm cấu hình triển khai vì không cấu hình nào khác thắng nó rõ ràng (mục 4 ở trên), và đã có đủ 3 seed cả valid lẫn test. Chi tiết cấu hình: `EXPERIMENT_LOG.md` mục 1.
 
 **Ablation (bỏ hoặc đổi một phần so với base; mọi thứ khác giữ nguyên, `stopping_step=8`, 3 seed):**
 - **`kg_artist_only`:** KG chỉ giữ quan hệ `performed_by` (bài → nghệ sĩ, 100.884 bộ ba). Câu hỏi: mức KG tối thiểu có đủ không?
@@ -80,6 +108,8 @@ Các hàng ablation, `learning_rate=1e-4`, `mess_dropout_rate=0.3` và `full_bas
 **LightGCN.** Mô hình nền: cùng kiến trúc lan truyền đồ thị nhưng **không có KG và không có loss tương phản**, chỉ dùng tương tác user–bài. Dùng để xem KG và loss của LightKG đem lại bao nhiêu. Lưu ý bắt buộc: LightGCN **không cùng điều chuẩn** với LightKG (`weight_decay` 0 và `reg_weight` 1e-5 theo mặc định RecBole, vì `weight_decay` 5e-5 làm nó không học, `EXPERIMENT_LOG.md` mục 6.1), nên phần chênh có thể một phần do điều chuẩn, không chỉ do KG. LightGCN không được tune.
 
 **Pop.** Mô hình không học: đề xuất những bài được nghe nhiều nhất, cho mọi user giống nhau. Là mức sàn để xem mô hình có hơn "cứ đề xuất bài phổ biến" không. Ba cách tính: *toàn train (đếm đúng)* và *20% tương tác cuối* là bản dùng trong báo cáo (script `experiments/pop_baselines.py`, không seed nên một giá trị); *RecBole* là Pop có sẵn trong RecBole chạy 3 seed, **đếm thiếu một chút** (`EXPERIMENT_LOG.md` mục 3), chỉ để đối chiếu; "std" của nó là nhiễu của cách đếm, không phải nhiễu huấn luyện.
+
+**Ba baseline trong bảng cold.** *Ngẫu nhiên*: xếp bài cold bất kỳ. *Độ phổ biến nghệ sĩ*: bài của nghệ sĩ có nhiều lượt nghe trong train lên trước, giống nhau cho mọi user. *Bài của nghệ sĩ user hay nghe*: với mỗi user, bài của nghệ sĩ mà user đã nghe nhiều trong train lên trước. Luật cuối không cần mô hình, và là thước đo LightKG cần vượt.
 
 **`full_base_s2020`.** Không phải thí nghiệm so sánh mà là **mô hình triển khai**: cấu hình base huấn luyện trên *toàn bộ dữ liệu* (train + valid + test, `lastfm1k_full`, 2.165.206 dòng), đúng 3 epoch cố định (đổi từ epoch tốt nhất của base, `EXPERIMENT_LOG.md` mục 8). Không có metric: không còn tập nào chưa thấy để chấm (chấm trên test sẽ cho số cao giả vì mô hình đã học test), nên chất lượng của nó dựa vào số test của base ở bảng 2. Đã kiểm tra: chạy trọn 3 epoch, loss giảm đều (BPR 0,530 → 0,237 → 0,154), có checkpoint và `id_mappings.json` trong `runs/lightkg/gpu/full_base_s2020/checkpoints/`.
 

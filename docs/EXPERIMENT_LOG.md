@@ -210,10 +210,11 @@ Pop không có tham số học; "seed" chỉ đổi thứ tự xáo batch, mà �
 | Ngẫu nhiên | 0,0026 | 0,0002 | 0,0077 | 0,0022 | 0,0002 | 0,0061 |
 | Độ phổ biến nghệ sĩ (giống nhau cho mọi user) | 0,0021 | 0,0001 | 0,0042 | 0,0026 | 0,0003 | 0,0058 |
 | Bài của nghệ sĩ user hay nghe (đếm lượt nghe nghệ sĩ của user trong train) | 0,0295 | 0,0071 | 0,0598 | 0,0285 | 0,0059 | 0,0524 |
-| LightKG base (3 seed) | chưa chạy | | | chưa chạy | | |
+| LightKG base (3 seed, trung bình) | 0,0107 | 0,0013 | 0,0202 | 0,0113 | 0,0019 | 0,0188 |
 | LightGCN | không áp dụng (không chấm được bài cold) | | | | | |
 
-- **Nhận xét (chưa có LightKG):** độ phổ biến nghệ sĩ không hơn ngẫu nhiên, còn "nghệ sĩ user hay nghe" mạnh hơn ~10 lần. Mức này là thước đo LightKG cần vượt để nói KG giúp gợi ý bài cold. Lưu ý: một bài cold trong LightKG nhận tín hiệu chủ yếu qua cạnh tới nghệ sĩ của nó, nên các bài cùng nghệ sĩ có điểm gần nhau.
+- **Cập nhật 2026-11-26:** đã chạy `eval_cold.py` cho 3 checkpoint base (`runs/lightkg/gpu/base_s*/cold_result.json`); số đầy đủ và std ở `EXPERIMENT_RESULTS.md` mục 3. LightKG hơn ngẫu nhiên khoảng 4–5 lần nhưng kém "nghệ sĩ user hay nghe" khoảng 2,5 lần.
+- **Nhận xét (viết trước khi có LightKG):** độ phổ biến nghệ sĩ không hơn ngẫu nhiên, còn "nghệ sĩ user hay nghe" mạnh hơn ~10 lần. Mức này là thước đo LightKG cần vượt để nói KG giúp gợi ý bài cold. Lưu ý: một bài cold trong LightKG nhận tín hiệu chủ yếu qua cạnh tới nghệ sĩ của nó, nên các bài cùng nghệ sĩ có điểm gần nhau.
 - **Kiểm tra script:** trên dữ liệu thu nhỏ (60 user), số warm tính lại bằng cùng code khớp RecBole đến 4 chữ số (valid 0,0429 = 0,0429, test 0,0172 = 0,0172), xác nhận cách ánh xạ user/item/entity và cách tính chỉ số.
 
 ## 6. Kiểm tra sức khỏe quá trình train (2026-11-25, chiều)

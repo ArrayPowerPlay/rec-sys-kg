@@ -109,6 +109,22 @@ def paired(prefix: str) -> str:
     return (f"| `{prefix}` | {per} | {mean:+.4f} | {sd:.4f} | {t:+.2f} | {verdict} |").replace(".", ",")
 
 
+def cold_table(split: str) -> str:
+    """Cold-item table (D33): LightKG base (3 seeds, mean +- sample std) and the three baselines."""
+    files = [ROOT / "runs/lightkg/gpu" / f"base_s{seed}" / "cold_result.json" for seed in SEEDS]
+    cold = [json.loads(f.read_text())["cold"][split] for f in files if f.exists()]
+    if not cold:
+        return "no cold_result.json"
+    lines = ["| Phương pháp | Số seed | " + " | ".join(METRICS) + " |", "|---|---|" + "---|" * len(METRICS)]
+    for label, key in (("Ngẫu nhiên", "random"), ("Độ phổ biến nghệ sĩ", "artist_popularity"),
+                       ("Bài của nghệ sĩ user hay nghe", "user_artist_affinity")):
+        lines.append(f"| {label} | không seed | " + " | ".join(
+            f"{cold[0][key][m]:.4f}".replace(".", ",") for m in METRICS) + " |")
+    lines.append(f"| **LightKG base** | {len(cold)} | " + " | ".join(
+        fmt([c["lightkg"][m] for c in cold]) for m in METRICS) + " |")
+    return "\n".join(lines)
+
+
 def main() -> None:
     main_rows = [
         ("LightKG base", "base", "lightkg/gpu"),
@@ -131,6 +147,9 @@ def main() -> None:
         for split in ("valid", "test"):
             v = pop[key][split]
             print(f"\n{name} {split}: " + " | ".join(f"{m} {v[m]}" for m in METRICS))
+    for split in ("valid", "test"):
+        print(f"\n## COLD {split} (bài cold, D33)\n")
+        print(cold_table(split))
     print("\n## Hiệu theo cặp seed (valid NDCG@10, biến thể − base)\n")
     print("| Biến thể | Hiệu từng seed 2020/2021/2022 | Trung bình | Std mẫu | t | Kết luận |")
     print("|---|---|---|---|---|---|")
