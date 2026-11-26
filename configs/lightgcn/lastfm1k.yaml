@@ -1,9 +1,14 @@
 # LightGCN baseline values for Last.fm-1K, loaded after configs/common/lastfm1k.yaml
-# (same embedding size, learning rate, weight decay, negatives and early stopping
-# as LightKG). Not tuned (docs/TASKS.md section 1).
-# n_layers matches LightKG's `layer`. reg_weight is 0 (RecBole default 1e-5) so the
-# regularisation is exactly LightKG's: only the optimiser's weight_decay (5e-5).
-# Keeping both would regularise LightGCN twice (RecBole warns about it), and
-# Table 1 must differ from LightKG only by the KG. See docs/TRAINING.md section 5.
+# (same embedding size, learning rate, negatives and early stopping as LightKG).
+# Not tuned (docs/TASKS.md section 1).
+# n_layers matches LightKG's `layer`.
+# Regularisation: RecBole's own LightGCN defaults (weight_decay 0, reg_weight 1e-5).
+# The common weight_decay 5e-5 (Adam L2 over the WHOLE embedding table every step) must NOT be
+# used here: with xavier init on 130k nodes (bound ~0.0068) it shrinks the embeddings to zero
+# faster than BPR can grow them, so LightGCN never leaves loss = ln 2 (valid NDCG@10 ~0.006).
+# Measured 2026-11-25: weight_decay 5e-5 -> train loss 5626.27/epoch (= 8117 x ln 2), valid 0.006;
+# weight_decay 0 -> epoch-0 loss 3896, valid 0.058. LightKG escapes only because its contrastive
+# term gives large gradients at init. See docs/EXPERIMENT_LOG.md.
 n_layers: 2
-reg_weight: 0.0
+weight_decay: 0.0
+reg_weight: 1.0e-5

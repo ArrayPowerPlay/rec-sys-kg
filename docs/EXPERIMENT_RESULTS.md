@@ -1,168 +1,86 @@
 <!--
-EXPERIMENT_RESULTS.md - sổ ghi KẾT QUẢ đã đo/train được (số liệu thật, kèm cấu hình tạo ra số đó).
-Mục đích: để phiên sau (và người khác) biết con số nào đến từ cấu hình nào, đo ngày nào, độ tin cậy ra sao.
-Việc cần làm tiếp nằm ở docs/TASKS.md; kế hoạch thí nghiệm ablation nằm ở docs/EXPERIMENTS.md;
-tham số và quy trình train nằm ở docs/TRAINING.md. File này chỉ ghi những gì ĐÃ có kết quả.
-Quy ước: mỗi mục có "Cấu hình", "Kết quả", "Độ tin cậy / lưu ý". Số chưa kiểm chứng ghi rõ là chưa kiểm chứng.
+EXPERIMENT_RESULTS.md - kết quả CÔ ĐỌNG: bảng các metric theo run (mean ± std khi có 3 seed), cách đọc, kết luận ablation và giải thích từng hàng.
+Nhật ký chi tiết (cấu hình từng run, đường học, sự cố, kiểm tra sức khỏe) nằm ở docs/EXPERIMENT_LOG.md.
+Bảng được tạo bằng: python scripts/server/results_tables.py
 -->
 
-# EXPERIMENT_RESULTS.md - kết quả đã đo
+# EXPERIMENT_RESULTS.md - kết quả
 
-Cập nhật lần cuối: 2026-11-25 (thêm Pop của RecBole, script Pop chính thức, giải thích số user, baseline bảng cold ở mục 5). Mọi chỉ số xếp hạng là **full-ranking** (xếp hạng toàn bộ item, bỏ item đã nghe ở các tập trước), trung bình theo user, K = 10 nếu không ghi khác.
+Cập nhật: 2026-11-26 (12 run ablation và run full đã xong). Mọi số là **full-ranking** (xếp hạng toàn bộ item, bỏ item đã nghe ở tập trước), trung bình theo user. Bảng do `python scripts/server/results_tables.py` tạo từ file kết quả của từng run, không gõ tay. Số user: 669 (valid), 698 (test).
 
-## 0. Dữ liệu dùng chung cho mọi kết quả bên dưới
+**Cách đọc:**
+- Run có 3 seed (2020, 2021, 2022) ghi dạng **trung bình ± std**; run chỉ có 1 seed ghi một giá trị.
+- **Valid** là điểm của checkpoint tốt nhất theo NDCG@10 valid (checkpoint được chọn theo chỉ số này nên valid hơi lạc quan). **Test** chỉ chấm cho base, LightGCN và Pop; các biến thể ablation chưa chấm test vì không biến thể nào được chọn thay base.
+- Valid cao hơn test nhiều (0,09 so với 0,05) vì hai tập khác giai đoạn và khác số user; chỉ so các mô hình với nhau **trong cùng một tập**, không đọc số valid như dự báo cho test.
 
-| Mục | Giá trị | Ghi chú |
-|---|---|---|
-| Thư mục | `data/processed/lastfm1k/` (file sinh ngày 2026-11-04 theo D31) | Bản trên server có thể là bản upload riêng; **chưa đối chiếu** với bản local |
-| `train.inter` | 1.655.786 dòng | thời gian đến 2008-10-06 (t1) |
-| `valid.inter` | 140.650 dòng | 2008-10-06 → 2009-01-29 |
-| `test.inter` | 104.005 dòng | 2009-01-29 → 2009-06-19 |
-| User có positive trong valid / test | 669 / 698 | RecBole đánh giá valid và test **riêng rẽ**, mỗi tập trên các user có ≥ 1 positive trong tập đó (RecBole báo cùng số khi chạy Pop, mục 3). **Đã giải thích con số "~616" của D11** (2026-11-25): đó là số user có positive ở **cả** valid lẫn test (669 ∩ 698 = 616, đếm trên file hiện tại). Không có gì sai trong cách tính; khi báo cáo ghi rõ 669 user cho valid, 698 user cho test |
-| Positive trung bình mỗi user | ~210 (valid), ~149 (test) | chia số dòng cho số user ở trên; kéo Recall@10 xuống rất thấp (trần ≈ 10/210 ≈ 0,048) |
-| KG (`lastfm1k.kg`) | 140.142 bộ ba: `performed_by` 100.884, `similar_to` 23.838, `artist_tag_common` 6.698, `artist_tag_specific` 4.568, `artist_tag_broad` 4.154 | 5 quan hệ theo D20/D31 |
-| Cách chia | `benchmark_filename: [train, valid, test]` (chia theo thời gian, sẵn trong file) | trường `eval_args.split RS [8,1,1]` trong config bị bỏ qua vì có benchmark |
+**Std theo mẫu là gì:** std đo các seed lệch nhau bao nhiêu quanh trung bình. Có hai cách chia: chia cho n (coi 3 seed là toàn bộ các seed có thể có) hoặc chia cho n−1 (coi 3 seed chỉ là một **mẫu** nhỏ lấy từ vô số seed có thể có). File này dùng cách **chia cho n−1 ("std theo mẫu")**, vì mẫu nhỏ hay cho độ lệch thấp hơn thực tế nên cách này an toàn hơn. Ví dụ valid NDCG@10 của base: 0,0915 / 0,0908 / 0,0892, trung bình 0,0905; chia cho 3 ra 0,00096, chia cho 2 ra **0,00118** (số được ghi). Với chỉ 3 seed, std là ước lượng thô, chỉ nên đọc là "cỡ độ lệch giữa các seed".
 
-## 1. Lần train cơ sở LightKG ("base"), 3 seed
+## 1. Bảng Valid (checkpoint tốt nhất theo NDCG@10 valid)
 
-### Cấu hình (giống nhau cho cả 3 seed, chỉ khác `seed`)
+| Mô hình / run | Số seed | Recall@10 | Recall@20 | NDCG@10 | NDCG@20 | MRR@10 | MRR@20 |
+|---|---|---|---|---|---|---|---|
+| **LightKG base** | 3 | 0,0057 ± 0,0001 | 0,0106 ± 0,0004 | **0,0905 ± 0,0012** | 0,0843 ± 0,0007 | 0,1802 ± 0,0022 | 0,1889 ± 0,0023 |
+| `kg_artist_only` | 3 | 0,0059 ± 0,0001 | 0,0105 ± 0,0002 | 0,0921 ± 0,0006 | 0,0849 ± 0,0003 | 0,1857 ± 0,0045 | 0,1941 ± 0,0038 |
+| `kg_no_tag` | 3 | 0,0057 ± 0,0002 | 0,0105 ± 0,0003 | 0,0917 ± 0,0012 | 0,0845 ± 0,0007 | 0,1840 ± 0,0030 | 0,1920 ± 0,0026 |
+| `kg_no_similar` | 3 | 0,0058 ± 0,0003 | 0,0105 ± 0,0003 | 0,0905 ± 0,0016 | 0,0841 ± 0,0007 | 0,1824 ± 0,0041 | 0,1907 ± 0,0035 |
+| `layer3` | 3 | 0,0060 ± 0,0006 | 0,0106 ± 0,0008 | 0,0927 ± 0,0018 | 0,0852 ± 0,0012 | 0,1892 ± 0,0080 | 0,1974 ± 0,0080 |
+| `item_loss=1e-6` | 3 | 0,0058 ± 0,0001 | 0,0102 ± 0,0002 | 0,0908 ± 0,0012 | 0,0840 ± 0,0012 | 0,1822 ± 0,0023 | 0,1909 ± 0,0018 |
+| `learning_rate=1e-4` | 1 | 0,0052 | 0,0114 | 0,0921 | 0,0852 | 0,1826 | 0,1907 |
+| `mess_dropout_rate=0.3` | 1 | 0,0057 | 0,0101 | 0,0889 | 0,0833 | 0,1774 | 0,1858 |
+| LightGCN | 3 | 0,0062 ± 0,0003 | 0,0104 ± 0,0005 | 0,0845 ± 0,0001 | 0,0773 ± 0,0006 | 0,1679 ± 0,0028 | 0,1755 ± 0,0039 |
+| Pop toàn train (đếm đúng) | không seed | 0,0020 | 0,0036 | 0,0431 | 0,0389 | 0,0933 | 0,0988 |
+| Pop 20% tương tác cuối | không seed | 0,0041 | 0,0069 | 0,0676 | 0,0604 | 0,1413 | 0,1458 |
+| Pop RecBole (đếm thiếu) | 3 | 0,0020 ± 0,0001 | 0,0035 ± 0,0003 | 0,0432 ± 0,0006 | 0,0391 ± 0,0002 | 0,0963 ± 0,0006 | 0,1020 ± 0,0012 |
+| `full_base_s2020` | 1 | không có | không có | không có | không có | không có | không có |
 
-Lấy từ `final_config_dict` của W&B; mặc định trong `docs/TRAINING.md` mục 5.
+## 2. Bảng Test (chấm một lần, checkpoint tốt nhất theo valid)
 
-| Tham số | Giá trị |
-|---|---|
-| Mô hình | `LightKGGpu` (`--implementation gpu`; cùng kết quả với `LightKGOnDemand`, similarity tính trên GPU) |
-| `embedding_size` / `layer` | 64 / 2 |
-| `learning_rate` / optimizer | 0,0005 / Adam |
-| `weight_decay` | 5e-5 |
-| `node_dropout_rate` / `mess_dropout_rate` | 0,1 / 0,1 |
-| `cos_loss` (loss tương phản) | 1 (bật) |
-| `user_loss` (β_u) / `item_loss` (β_i) | 1e-8 / 1e-7 |
-| Nhiệt độ loss tương phản | 0,6 (viết cứng trong `on_demand.py`) |
-| `train_batch_size` | 2048 (~8.117 batch/epoch) |
-| Lấy mẫu âm | `sample_num` 10, phân phối đều, không động |
-| `epochs` (trần) / `stopping_step` | 50 / 8 (dừng sau 9 epoch liên tiếp không cải thiện) |
-| `valid_metric` | NDCG@10 (chọn 1 checkpoint tốt nhất theo chỉ số này) |
-| Chỉ số / top-K | Recall, NDCG, MRR / 10 và 20 |
-| `eval_batch_size` | 4096 |
-| Seed | 2020, 2021, 2022 (một GPU mỗi seed, 3 run chạy song song) |
-| Môi trường | `envs/lightkg` (torch 2.0.0 cu118, RecBole 1.1.1) |
-| Mã | commit `60f7f07805c40be4e3d3a634d676508bc00d43b3` (W&B ghi commit của run `4udwnvmo`; chủ dự án xác nhận server dùng commit này). Chưa biết có thay đổi chưa commit trên server hay không |
-| GPU | NVIDIA A100-SXM4-40GB (theo W&B) |
-| Lệnh | `python -m rec_sys_kg.lightkg.train --implementation gpu --max-epochs 50 --seed <seed> --evaluate-test --wandb --run-name base_s<seed>` (đã đọc từ W&B cho seed 2022; hai seed còn lại suy ra từ tên run và config, chưa đọc lệnh) |
-| Thời điểm | 2026-11-25, bắt đầu ~10:13 (+07); mỗi run ~3,2–3,5 giờ (khớp ~16 phút/epoch đo ở `TRAINING.md` mục 4) |
-| W&B | project `lightkg-lastfm1k`, entity `rec-sys-kg` |
+| Mô hình / run | Số seed | Recall@10 | Recall@20 | NDCG@10 | NDCG@20 | MRR@10 | MRR@20 |
+|---|---|---|---|---|---|---|---|
+| **LightKG base** | 3 | 0,0057 ± 0,0003 | 0,0094 ± 0,0003 | **0,0536 ± 0,0020** | 0,0516 ± 0,0012 | 0,1088 ± 0,0053 | 0,1167 ± 0,0054 |
+| LightGCN | 3 | 0,0032 ± 0,0003 | 0,0062 ± 0,0003 | 0,0455 ± 0,0008 | 0,0437 ± 0,0013 | 0,0989 ± 0,0027 | 0,1069 ± 0,0028 |
+| Pop toàn train (đếm đúng) | không seed | 0,0015 | 0,0027 | 0,0340 | 0,0295 | 0,0786 | 0,0825 |
+| Pop 20% tương tác cuối | không seed | 0,0046 | 0,0065 | 0,0365 | 0,0330 | 0,0856 | 0,0891 |
+| Pop RecBole (đếm thiếu) | 3 | 0,0016 ± 0,0001 | 0,0027 ± 0,0001 | 0,0341 ± 0,0010 | 0,0294 ± 0,0010 | 0,0792 ± 0,0054 | 0,0831 ± 0,0052 |
 
-Run: `base_s2020` = `2oqkbvag`, `base_s2021` = `b8pp21fb`, `base_s2022` = `4udwnvmo`
-(ví dụ: `https://forge.coreweave.com/wandb/rec-sys-kg/lightkg-lastfm1k/runs/4udwnvmo`).
+Các hàng ablation, `learning_rate=1e-4`, `mess_dropout_rate=0.3` và `full_base_s2020` không có test (không được chọn thay base, hoặc không có tập để chấm, xem mục 4).
 
-### Kết quả theo seed
+## 3. Kết luận cho các ablation: quy tắc và kết quả
 
-Epoch đánh số từ 0 (như `train/epoch` trong W&B). Cột test lấy từ `eval/*` trong Summary.
+**Vấn đề:** chạy lại *cùng một cấu hình* với seed khác thì NDCG@10 valid vẫn lệch khoảng 0,0012. Một biến thể hơn base 0,001 có thể chỉ là may rủi của seed.
 
-| Seed | Số epoch đã chạy | Epoch tốt nhất | Valid NDCG@10 tốt nhất | Test NDCG@10 | Test Recall@10 | Test MRR@10 |
-|---|---|---|---|---|---|---|
-| 2020 | 13 (0–12) | 3 | 0,0915 | 0,0514 | 0,0055 | 0,1032 |
-| 2021 | 12 (0–11) | 2 | 0,0908 | 0,0550 | 0,0057 | 0,1097 |
-| 2022 | 12 (0–11) | 2 | 0,0892 | 0,0545 | 0,0060 | 0,1136 |
-| **Trung bình** | | 2–3 | **0,0905** (độ lệch chuẩn 0,0012) | **0,0536** (độ lệch chuẩn 0,0020) | 0,0057 | 0,1088 |
+**Cách làm:** với mỗi seed, lấy NDCG@10 valid của biến thể trừ NDCG@10 valid của base *cùng seed* (cùng seed thì khởi tạo giống nhau, nên phép trừ loại bớt một phần nhiễu). Có 3 hiệu; lấy trung bình và làm kiểm định t theo cặp (ngưỡng 5%, 2 bậc tự do: |t| phải từ 4,30 trở lên).
 
-Chỉ số khác, chỉ có cho seed 2022 (chưa lấy cho hai seed còn lại): test NDCG@20 0,0522, Recall@20 0,0096, MRR@20 0,1222; valid tại epoch tốt nhất (epoch 2): Recall@10 0,0057, MRR@10 0,1807, Recall@20 0,0107.
+**Quy tắc:** chỉ khi |t| ≥ 4,30 *và* trung bình hiệu ≥ 0,003 mới kết luận "hơn" (hoặc "kém"); còn lại ghi **"chưa phân biệt được"** và giữ base (đơn giản hơn, đã được kiểm chứng nhiều hơn).
 
-### Đường valid NDCG@10 theo epoch
+**Ngưỡng thực tế:** mức hiệu trung bình tối thiểu để |t| ≥ 4,30 là 4,30 × std(hiệu) / √3. Std của hiệu đo được ở các biến thể là 0,0005 đến 0,0025 (gộp lại ≈ 0,0017), tức cần hiệu trung bình khoảng **0,004**; 0,003 chỉ là sàn tối thiểu thêm vào. Không biến thể nào gần ngưỡng.
 
-| Epoch | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| s2020 | .0807 | .0836 | .0893 | **.0915** | .0878 | .0881 | .0816 | .0852 | .0892 | .0831 | .0820 | .0802 | .0769 |
-| s2021 | .0832 | .0860 | **.0908** | .0859 | .0892 | .0825 | .0836 | .0831 | .0821 | .0818 | .0833 | .0797 | |
-| s2022 | .0823 | .0836 | **.0892** | .0887 | .0857 | .0833 | .0828 | .0835 | .0811 | .0795 | .0792 | .0771 | |
+| Biến thể | Hiệu so với base, seed 2020 / 2021 / 2022 | Trung bình hiệu | Std mẫu của hiệu | t | Kết luận |
+|---|---|---|---|---|---|
+| `kg_artist_only` | +0,0003 / +0,0019 / +0,0025 | +0,0016 | 0,0011 | +2,39 | chưa phân biệt được |
+| `kg_no_tag` | +0,0002 / −0,0003 / +0,0037 | +0,0012 | 0,0022 | +0,95 | chưa phân biệt được |
+| `kg_no_similar` | +0,0006 / −0,0003 / −0,0002 | +0,0000 | 0,0005 | +0,12 | chưa phân biệt được |
+| `layer3` | +0,0019 / −0,0001 / +0,0048 | +0,0022 | 0,0025 | +1,55 | chưa phân biệt được |
+| `item_loss=1e-6` (tune cũ) | +0,0006 / −0,0011 / +0,0014 | +0,0003 | 0,0013 | +0,41 | chưa phân biệt được |
 
-### Đường loss (trung bình mỗi batch; seed 2022, hai seed kia gần như giống)
+**Kết quả:** không biến thể nào hơn hay kém base một cách phân biệt được. Quan sát (không kiểm chứng nguyên nhân): bốn biến thể ablation đều có trung bình ≥ base (0,0905 đến 0,0927), nên xu hướng nhỏ nghiêng về "bỏ bớt KG không hại"; nhưng với 3 seed không đủ để nói chúng *tốt hơn*. Điều đáng ghi cho báo cáo là **KG tối thiểu (chỉ có nghệ sĩ) ngang với KG đầy đủ**: tag và nghệ sĩ giống nhau không thêm được gì đo được ở thiết lập này. **Chốt: giữ base làm cấu hình triển khai.**
 
-| Epoch | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `train/bpr` | 0,568 | 0,263 | 0,183 | 0,127 | 0,099 | 0,091 | 0,089 | 0,087 | 0,087 | 0,086 | 0,085 | 0,085 |
-| `train/contrastive_item` (đã nhân β_i) | 0,409 | 0,409 | 0,403 | 0,401 | 0,401 | 0,401 | 0,401 | 0,401 | 0,401 | 0,401 | 0,401 | 0,401 |
-| `train/contrastive_user` (đã nhân β_u) | 0,0446 | 0,0452 | 0,0432 | 0,0424 | 0,0421 | 0,0421 | 0,0421 | 0,0421 | 0,0421 | 0,0421 | 0,0422 | 0,0422 |
+## 4. Giải thích từng hàng
 
-`train/train_loss` (tổng cả epoch) giảm từ 8297 xuống 4285 ở seed 2022, bằng ~8.117 batch × tổng ba số hạng trên.
+**LightKG base.** Cấu hình mẫu của bài báo LightKG chạy trên dữ liệu của ta, không tune: 2 lớp lan truyền (`layer=2`), embedding 64, learning rate 0,0005, `weight_decay` 5e-5, loss tương phản bật, KG đầy đủ 5 quan hệ (140.142 bộ ba), dừng sớm 8 epoch (`stopping_step=8`). Chọn làm cấu hình triển khai vì không cấu hình nào khác thắng nó rõ ràng (mục 3 ở trên), và đã có đủ 3 seed cả valid lẫn test. Chi tiết cấu hình: `EXPERIMENT_LOG.md` mục 1.
 
-### Nhận xét đã rút ra (từ số liệu, chưa kiểm chứng nguyên nhân)
+**Ablation (bỏ hoặc đổi một phần so với base; mọi thứ khác giữ nguyên, `stopping_step=8`, 3 seed):**
+- **`kg_artist_only`:** KG chỉ giữ quan hệ `performed_by` (bài → nghệ sĩ, 100.884 bộ ba). Câu hỏi: mức KG tối thiểu có đủ không?
+- **`kg_no_tag`:** bỏ 3 quan hệ tag (còn `performed_by` và `similar_to`, 124.722 bộ ba). Câu hỏi: tag có giúp không?
+- **`kg_no_similar`:** bỏ `similar_to` (nghệ sĩ giống nhau; còn `performed_by` và tag, 116.304 bộ ba). Câu hỏi: quan hệ giống nhau có giúp không?
+- **`layer3`:** KG đầy đủ như base nhưng lan truyền 3 lớp thay vì 2 (user → bài → nghệ sĩ → bài cùng nghệ sĩ). Câu hỏi: đi xa hơn một bước khai thác KG tốt hơn không? (không phải ablation KG mà là đổi độ sâu).
 
-- **Đỉnh đến rất sớm** (epoch 2–3) rồi giảm chậm; epoch 0 đã đạt ~92% mức đỉnh. Mức giảm sau đỉnh ~14% tương đối (seed 2022: 0,0892 → 0,0771). Early stopping hoạt động đúng thiết kế.
-- **Dấu hiệu quá khớp:** BPR train rơi từ 0,57 xuống 0,085 trong khi valid không cải thiện.
-- **Số hạng contrastive gần như hằng số** từ epoch 1 (item 0,40, chiếm ~75% tổng loss lúc cuối). Giải thích trong mục 4 (mô phỏng, chưa đo trên mô hình thật).
-- **Test thấp hơn valid nhiều** (0,054 so với 0,090), đồng thời Pop gần đây hơn Pop toàn train 57% ở valid nhưng chỉ 7% ở test (mục 3): nghi do sở thích đổi theo thời gian; **chưa kiểm chứng riêng**.
-- **Độ dao động:** giữa các epoch liền kề valid dao động ±0,003; độ lệch chuẩn giữa 3 seed ~0,001 (valid tốt nhất) và ~0,002 (test). Theo luật hòa của `EXPERIMENTS.md` (chênh dưới 1 độ lệch chuẩn là hòa), chênh lệch dưới ~0,002 NDCG@10 không phân biệt được với 3 seed.
+**Các cấu hình tune cũ (đổi một tham số so với base):** `item_loss=1e-6` (nhân 10 hệ số loss tương phản của item; 3 seed), `learning_rate=1e-4` (học chậm hơn; chỉ 1 seed, đỉnh ở epoch 20 thay vì epoch 2), `mess_dropout_rate=0.3` (dropout lớn hơn; 1 seed). Mục đích: xem có chỉnh nhẹ nào hơn base không; không cái nào hơn (`EXPERIMENT_LOG.md` mục 2). Các cấu hình đã sập khi thử (`weight_decay=5e-4`, `--no-ssl`) không có trong bảng, xem `EXPERIMENT_LOG.md` mục 6.
 
-### Độ tin cậy / lưu ý
+**LightGCN.** Mô hình nền: cùng kiến trúc lan truyền đồ thị nhưng **không có KG và không có loss tương phản**, chỉ dùng tương tác user–bài. Dùng để xem KG và loss của LightKG đem lại bao nhiêu. Lưu ý bắt buộc: LightGCN **không cùng điều chuẩn** với LightKG (`weight_decay` 0 và `reg_weight` 1e-5 theo mặc định RecBole, vì `weight_decay` 5e-5 làm nó không học, `EXPERIMENT_LOG.md` mục 6.1), nên phần chênh có thể một phần do điều chuẩn, không chỉ do KG. LightGCN không được tune.
 
-- Các số `eval/*` là **kết quả test của checkpoint tốt nhất** (đã kiểm ngày 2026-11-25, không còn là giả định). Bằng chứng:
-  1. W&B ghi lệnh chạy của run `4udwnvmo`: `--implementation gpu --max-epochs 50 --seed 2022 --evaluate-test --wandb --run-name base_s2022`, commit `60f7f07805c40be4e3d3a634d676508bc00d43b3` (chủ dự án cũng xác nhận commit trên server là commit này). Cờ `--evaluate-test` làm `train.py:296-302` gọi `trainer.evaluate(test_data)` sau khi train xong.
-  2. RecBole 1.1.1 (`recbole/trainer/trainer.py`, `utils/wandblogger.py`): mỗi lần `evaluate()` kết thúc đều ghi đè `summary["eval/..."]` (kể cả lúc đánh giá valid mỗi epoch), nên `eval/*` là kết quả của **lần `evaluate()` cuối cùng**. Lần cuối là test, với `load_best_model=True` mặc định: nạp lại `state_dict` từ file checkpoint, file này chỉ được ghi đè khi NDCG@10 valid cải thiện (`update_flag`). `train.py` còn đặt `model.test = False` trước khi test để mô hình tính lại embedding từ checkpoint đó, thay vì dùng embedding cache của epoch cuối.
-  3. Số liệu khớp: seed 2022 có `eval/ndcg@10` 0,0545, khác cả valid epoch cuối (0,0771) lẫn valid tốt nhất (0,0892), nên không phải kết quả valid. Ba seed đều cho `eval/*` khác `valid/*` trong Summary.
-  - Chưa chạy lại checkpoint để đo trực tiếp (checkpoint nằm trên server), nên "đúng là checkpoint tốt nhất chứ không phải trọng số epoch cuối" dựa trên đọc mã, không dựa trên đo. Mã đọc là RecBole v1.1.1 tải từ GitHub; chưa so với bản cài trong `envs/lightkg` (cùng số phiên bản và được khóa trong `uv.lock`).
-- Chỉ có 3 seed; chưa có LightGCN hay biến thể nào khác. Chưa tách warm/cold. (Pop của RecBole: đã có, mục 3.)
-- Checkpoint nằm trên server: `runs/lightkg/gpu/base_s<seed>/checkpoints/` (chưa tải về máy này).
+**Pop.** Mô hình không học: đề xuất những bài được nghe nhiều nhất, cho mọi user giống nhau. Là mức sàn để xem mô hình có hơn "cứ đề xuất bài phổ biến" không. Ba cách tính: *toàn train (đếm đúng)* và *20% tương tác cuối* là bản dùng trong báo cáo (script `experiments/pop_baselines.py`, không seed nên một giá trị); *RecBole* là Pop có sẵn trong RecBole chạy 3 seed, **đếm thiếu một chút** (`EXPERIMENT_LOG.md` mục 3), chỉ để đối chiếu; "std" của nó là nhiễu của cách đếm, không phải nhiễu huấn luyện.
 
-## 2. So sánh nhanh với cấu hình khác: chưa có
+**`full_base_s2020`.** Không phải thí nghiệm so sánh mà là **mô hình triển khai**: cấu hình base huấn luyện trên *toàn bộ dữ liệu* (train + valid + test, `lastfm1k_full`, 2.165.206 dòng), đúng 3 epoch cố định (đổi từ epoch tốt nhất của base, `EXPERIMENT_LOG.md` mục 8). Không có metric: không còn tập nào chưa thấy để chấm (chấm trên test sẽ cho số cao giả vì mô hình đã học test), nên chất lượng của nó dựa vào số test của base ở bảng 2. Đã kiểm tra: chạy trọn 3 epoch, loss giảm đều (BPR 0,530 → 0,237 → 0,154), có checkpoint và `id_mappings.json` trong `runs/lightkg/gpu/full_base_s2020/checkpoints/`.
 
-Chưa chạy: LightGCN, LightKG không contrastive (`cos_loss=0`), các cấu hình tune. Xem `docs/TASKS.md`; lệnh chạy ở `docs/TRAINING.md` mục 3.
-
-## 3. Baseline Pop (RecBole `Pop` và script `experiments/pop_baselines.py`)
-
-- **Ngày:** 2026-11-25, chạy trên máy local (CPU, Pop không cần GPU).
-- **Dữ liệu:** như mục 0 (`train/valid/test.inter` của `lastfm1k`). Pop không có tham số học nên không tune; chỉ số là full-ranking như mọi mô hình khác.
-- **Hai cách tính:**
-  1. **RecBole `Pop`**: `python -m rec_sys_kg.lightkg.train --model pop --evaluate-test --run-name pop` (cấu hình `configs/common/lastfm1k.yaml` + `configs/pop/lastfm1k.yaml`, tắt lấy mẫu âm vì Pop đếm mọi dòng của batch). Kết quả lưu ở `runs/pop/pop/result.json` (máy local).
-  2. **Script tự viết** `experiments/pop_baselines.py` (môi trường `uv` gốc, ~10 giây; kết quả `experiments/results/pop_baselines.json`): điểm item = số lần xuất hiện trong train (hoặc trong phần cuối của train), xếp hạng toàn bộ item, bỏ item user đã có ở tập trước (valid: bỏ item train; test: bỏ item train + valid), trung bình theo user có ≥ 1 positive. Đây là bản chính thức của script tạm trước đây trong scratchpad; chạy lại cho **đúng các số cũ**, nên các số cũ được giữ.
-
-| Biến thể Pop | Valid R@10 | Valid NDCG@10 | Valid MRR@10 | Test R@10 | Test NDCG@10 | Test MRR@10 |
-|---|---|---|---|---|---|---|
-| RecBole `Pop` (toàn train, đếm kiểu RecBole, xem lưu ý) | 0,0020 | 0,0431 | 0,0958 | 0,0016 | 0,0351 | 0,0839 |
-| Toàn bộ train (đếm đúng) | 0,0020 | 0,0431 | 0,0933 | 0,0015 | 0,0340 | 0,0786 |
-| **20% tương tác cuối của train** (`pop_last_20pct_inter`, từ 2008-02-18) | 0,0041 | **0,0676** | 0,1413 | 0,0046 | **0,0365** | 0,0856 |
-| 5% tương tác cuối của train (`pop_last_5pct_inter`) | 0,0033 | 0,0355 | 0,0739 | 0,0015 | 0,0114 | 0,0276 |
-| 20% **khoảng thời gian** cuối của train (`pop_last_20pct_time`, từ ~2008-01) | 0,0042 | 0,0704 | 0,1483 | 0,0046 | 0,0397 | 0,0971 |
-
-(Số user: 669 ở valid, 698 ở test, giống RecBole. Pop không có seed nên là một con số; riêng RecBole `Pop` phụ thuộc nhẹ vào thứ tự xáo batch, xem lưu ý.)
-
-So với LightKG base (trung bình 3 seed): valid 0,0905 so với Pop-20% 0,0676 (+34%); test 0,0536 so với Pop-20% 0,0365 (+47%) và so với Pop toàn train 0,0340 (+58%).
-
-**Lưu ý:**
-
-- **RecBole `Pop` đếm thiếu** (đã kiểm 2026-11-25 bằng cách đọc `item_cnt` trong checkpoint): mã RecBole 1.1.1 tăng đếm bằng `item_cnt[item] = item_cnt[item] + 1` cho cả batch, nên một item xuất hiện nhiều lần trong cùng một batch chỉ được cộng 1. Tổng đếm là 1.610.554 thay vì 1.655.786; item phổ biến nhất được đếm 253 thay vì 295. Thứ hạng vì vậy hơi khác Pop đếm đúng: valid NDCG@10 bằng nhau, nhưng test NDCG@10 0,0351 so với 0,0340. Cả hai đều là "Pop toàn train"; báo cáo nên dùng bản đếm đúng (script) và ghi số RecBole làm đối chiếu, hoặc ngược lại, nhưng ghi rõ bản nào.
-- "20% cuối" trong bảng cũ nghĩa là **20% số tương tác cuối** (phân vị 80% của thời điểm), không phải 20% khoảng thời gian; đã xác nhận bằng cách chạy cả hai cách. Biến thể theo khoảng thời gian (dòng cuối) được thêm sau khi đã nhìn valid, nên **không** dùng để thay biến thể chính (tránh chọn baseline theo valid); ghi lại để đầy đủ.
-- Pop không phải mô hình được tune; không có cấu hình nào được chọn theo test.
-- **Bản dùng trong báo cáo (chốt 2026-11-25):** bản đếm đúng của script (dòng "Toàn bộ train" và "20% tương tác cuối"); số RecBole `Pop` chỉ ghi chú để đối chiếu.
-
-## 4. Mô phỏng gradient của số hạng contrastive (không phải đo trên mô hình thật)
-
-- **Mục đích:** kiểm tra số hạng contrastive item có cho gradient không và lớn cỡ nào so với BPR. Code đọc: `src/rec_sys_kg/lightkg/on_demand.py:366-413` (không có `detach`/`no_grad` nên gradient chảy bình thường).
-- **Cách làm:** numpy, batch 2048, `embedding_size` 64, nhiệt độ 0,6, β_i = 1e-7, embedding khởi tạo đều với cận xavier cho N = 130.000 nút (cận ≈ 0,0068; nhân thêm hệ số "scale" để mô phỏng embedding lớn dần). **Đơn giản hóa:** `matrix = 1`, `sim = 1` (chặn trên cho số hạng contrastive); BPR tính trên tích vô hướng trực tiếp (không qua lan truyền đồ thị). Máy local chưa có torch nên không chạy được mô hình thật.
-
-| Scale embedding | Giá trị contrastive item | |grad| mỗi hàng item: contrastive | |grad| mỗi hàng item: BPR | cos trung bình |
-|---|---|---|---|---|
-| ×1 (khởi tạo) | 0,4286 | 2,2e-4 | 7,7e-6 | ≈ 0 |
-| ×10 | 0,4286 | 2,1e-5 | 7,7e-5 | ≈ 0 |
-| ×30 | 0,4286 | 9,7e-6 | 2,3e-4 | ≈ 0 |
-
-- **Kết luận (mô phỏng):** lúc đầu gradient contrastive lớn hơn BPR ~30 lần, nhưng khi embedding lớn lên thì BPR chiếm ưu thế. Giá trị ~0,40 là "đáy" (embedding đã gần trực giao, cos trung bình ≈ 0) nên không giảm thêm. Số hạng này vì vậy hoạt động như ràng buộc "rải đều" đã được thỏa, không giúp chống quá khớp ở β_i = 1e-7.
-- **Chưa kiểm chứng:** đo gradient thật trên server (xem `TASKS.md`). Giá trị mô phỏng (0,4286) cao hơn giá trị thật (0,4095 → 0,4007) vì `matrix`/`sim` thật nhỏ hơn 1.
-
-## 5. Bảng cold riêng (đánh giá cold-item, phương án B)
-
-- **Ngày:** 2026-11-25. **Script:** `src/rec_sys_kg/lightkg/eval_cold.py` (cách tính ghi đầu file; quy ước ở `EXPERIMENTS.md`).
-- **Cách tính:** mỗi user xếp hạng **chỉ** 36.222 bài cold (`cold_tracks.tsv`; mỗi bài có đúng một cạnh `performed_by`, đã kiểm). Positive: `cold_eval_pairs.tsv` (59.178 cặp valid, 55.481 cặp test; 650 / 652 user). Test bỏ khỏi xếp hạng các bài cold user đã nghe ở valid. Chỉ số giống RecBole. Baseline chỉ dùng train (không rò rỉ); hòa điểm phá ngẫu nhiên, lấy trung bình 5 lần.
-- **Hạn chế:** tập bài cold chọn theo D12 (≥ 2 user nghe sau t1), tức dùng thông tin giai đoạn đánh giá; số tuyệt đối lạc quan, nhưng mọi phương pháp chịu như nhau.
-
-| Phương pháp | Valid NDCG@10 | Valid R@10 | Valid MRR@10 | Test NDCG@10 | Test R@10 | Test MRR@10 |
-|---|---|---|---|---|---|---|
-| Ngẫu nhiên | 0,0026 | 0,0002 | 0,0077 | 0,0022 | 0,0002 | 0,0061 |
-| Độ phổ biến nghệ sĩ (giống nhau cho mọi user) | 0,0021 | 0,0001 | 0,0042 | 0,0026 | 0,0003 | 0,0058 |
-| Bài của nghệ sĩ user hay nghe (đếm lượt nghe nghệ sĩ của user trong train) | 0,0295 | 0,0071 | 0,0598 | 0,0285 | 0,0059 | 0,0524 |
-| LightKG base (3 seed) | chưa chạy | | | chưa chạy | | |
-| LightGCN | không áp dụng (không chấm được bài cold) | | | | | |
-
-- **Nhận xét (chưa có LightKG):** độ phổ biến nghệ sĩ không hơn ngẫu nhiên, còn "nghệ sĩ user hay nghe" mạnh hơn ~10 lần. Mức này là thước đo LightKG cần vượt để nói KG giúp gợi ý bài cold. Lưu ý: một bài cold trong LightKG nhận tín hiệu chủ yếu qua cạnh tới nghệ sĩ của nó, nên các bài cùng nghệ sĩ có điểm gần nhau.
-- **Kiểm tra script:** trên dữ liệu thu nhỏ (60 user), số warm tính lại bằng cùng code khớp RecBole đến 4 chữ số (valid 0,0429 = 0,0429, test 0,0172 = 0,0172), xác nhận cách ánh xạ user/item/entity và cách tính chỉ số.
+**Giới hạn cần ghi trong báo cáo:** mỗi cấu hình chỉ 3 seed; run lớp 3 và các biến thể đều đỉnh sớm (epoch 2–6) nên NDCG@10 valid là điểm cực đại trên ít epoch nhiễu; ablation chỉ có valid; run `learning_rate=1e-4` dài hơn nhiều nên có lợi thế chọn "tốt nhất" so với run ngắn (`EXPERIMENT_LOG.md` mục 2).

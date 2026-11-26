@@ -13,6 +13,10 @@ this catalog), or ``full`` to precompute the complete similarity matrix.
 ``--test-checkpoint FILE`` skips training and evaluates test once with a saved
 checkpoint (used after a 1-seed screening run is chosen, see docs/TRAINING.md).
 Each training run writes a machine-readable ``result.json`` in its run folder.
+
+``--full-data --max-epochs N`` trains the deployment model (D24) on every row of
+``lastfm1k_full.inter`` for exactly N epochs (no valid/test, no early stopping)
+and saves the final model plus ``id_mappings.json`` (docs/TRAINING.md section 3.5).
 """
 from __future__ import annotations
 
@@ -30,6 +34,8 @@ import torch
 import yaml
 from recbole.config import Config
 from recbole.data import create_dataset, data_preparation
+from recbole.data.utils import create_samplers, get_dataloader
+from recbole.sampler import KGSampler
 from recbole.model.general_recommender import LightGCN, Pop
 from recbole.trainer import KGTrainer
 from recbole.utils import KGDataLoaderState, ModelType, get_trainer, init_logger, init_seed
@@ -42,6 +48,8 @@ from .on_demand_gpu import LightKGGpu
 MODEL_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = MODEL_DIR.parents[2]
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data" / "processed" / "lastfm1k"
+DEFAULT_FULL_DATA_DIR = PROJECT_ROOT / "data" / "processed" / "lastfm1k_full"
+FULL_DATASET = "lastfm1k_full"  # RecBole file prefix of the full-data variant (D24)
 CONFIG_DIR = PROJECT_ROOT / "configs"
 COMMON_CONFIG_FILE = CONFIG_DIR / "common" / "lastfm1k.yaml"
 LIGHTKG_CLASSES = {"gpu": LightKGGpu, "on-demand": LightKGOnDemand, "full": LightKGFullMatrix}
@@ -80,8 +88,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model", choices=("lightkg", "lightgcn", "pop"), default="lightkg",
                         help="model to train (default: lightkg). Baselines use the same split, "
                              "negatives, early stopping and evaluation as LightKG")
-    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR,
-                        help="folder containing lastfm1k.{train,valid,test}.inter, .kg and .link")
+    parser.add_argument("--data-dir", type=Path,
+                        help="folder containing lastfm1k.{train,valid,test}.inter, .kg and .link "
+                             "(default data/processed/lastfm1k); with --full-data, a folder named "
+                             "lastfm1k_full containing lastfm1k_full.inter, .kg and .link")
     parser.add_argument("--implementation", choices=("gpu", "on-demand", "full"), default="on-demand",
                         help="LightKG similarity implementation (default: on-demand; ignored by baselines)")
     parser.add_argument("--benchmark-batches", type=int,
@@ -94,8 +104,14 @@ def parse_args() -> argparse.Namespace:
                         help="run one forward/backward batch and exit (use a small batch for a smoke check)")
     parser.add_argument("--no-ssl", action="store_true",
                         help="disable contrastive loss for a first memory-safe baseline run")
-    parser.add_argument("--max-epochs", type=int, default=100,
-                        help="maximum epochs; validation early stopping can stop training sooner")
+    parser.add_argument("--max-epochs", type=int,
+                        help="maximum epochs (default 100); validation early stopping can stop training "
+                             "sooner. Required with --full-data, where exactly this many epochs are run")
+    parser.add_argument("--full-data", action="store_true",
+                        help="train the deployment model (D24) on every row of lastfm1k_full.inter: no "
+                             "valid/test, no early stopping; trains exactly --max-epochs epochs and saves "
+                             "the final model plus the id mappings. --data-dir defaults to "
+                             "data/processed/lastfm1k_full")
     parser.add_argument("--train-batch-size", type=int,
                         help="override RecBole train batch size for a smoke run")
     parser.add_argument("--negative-samples", type=int,
@@ -127,6 +143,20 @@ def parse_args() -> argparse.Namespace:
     if args.test_checkpoint and (args.evaluate_test or args.benchmark_batches or args.check_data
                                  or args.check_similarity or args.check_train_step):
         parser.error("--test-checkpoint cannot be combined with training, benchmark or check options")
+    if args.full_data:
+        if args.test_checkpoint or args.evaluate_test:
+            parser.error("--full-data has no valid/test split; it cannot be combined with "
+                         "--test-checkpoint or --evaluate-test")
+        only_checking = (args.check_data or args.check_similarity or args.check_train_step
+                         or args.benchmark_batches)
+        if args.max_epochs is None and not only_checking:
+            parser.error("--full-data needs a fixed --max-epochs N (the chosen config's best epoch + 1, D35)")
+        if not args.run_name and not only_checking:
+            parser.error("--full-data needs --run-name so the deployment model gets its own folder")
+    if args.max_epochs is None:
+        args.max_epochs = 100
+    if args.data_dir is None:
+        args.data_dir = DEFAULT_FULL_DATA_DIR if args.full_data else DEFAULT_DATA_DIR
     return args
 
 
@@ -177,17 +207,121 @@ def to_plain(value):
     return value
 
 
+def count_data_rows(path: Path) -> int:
+    """Number of data rows in a RecBole atomic file (non-empty lines after the header)."""
+    with path.open("r", encoding="utf-8") as handle:
+        next(handle, None)
+        return sum(1 for line in handle if line.strip())
+
+
+def full_training_dataloader(config, dataset):
+    """Build only the train dataloader for --full-data, the way data_preparation does.
+
+    With eval_args split [1, 0, 0] dataset.build() puts every row into the first
+    part; the empty valid/test parts are discarded and get no dataloader.
+    """
+    built_datasets = dataset.build()
+    train_dataset = built_datasets[0]
+    train_sampler, _, _ = create_samplers(config, dataset, built_datasets)
+    if config["MODEL_TYPE"] != ModelType.KNOWLEDGE:
+        return get_dataloader(config, "train")(config, train_dataset, train_sampler, shuffle=config["shuffle"])
+    kg_sampler = KGSampler(dataset, config["train_neg_sample_args"]["distribution"],
+                           config["train_neg_sample_args"]["alpha"])
+    return get_dataloader(config, "train")(config, train_dataset, train_sampler, kg_sampler, shuffle=True)
+
+
+def write_id_mappings(dataset, path: Path) -> dict:
+    """Write RecBole's token lists (index = internal id, 0 is [PAD]) for later inference.
+
+    Users, items and (for KG models) entities and relations. With a KG dataset,
+    item ids are the first entity ids, so item_id[i] and entity_id[i] name the same track.
+    """
+    fields = [dataset.uid_field, dataset.iid_field]
+    for name in ("entity_field", "relation_field"):
+        if getattr(dataset, name, None):
+            fields.append(getattr(dataset, name))
+    mappings = {field: [str(token) for token in dataset.field2id_token[field]] for field in fields}
+    path.write_text(json.dumps(mappings) + "\n", encoding="utf-8")
+    return {field: len(tokens) for field, tokens in mappings.items()}
+
+
+def train_full_data(args, config, model, trainer, train_data, dataset, run_dir, runner_argv, overrides) -> None:
+    """--full-data: train exactly ``config['epochs']`` epochs, then save the final model.
+
+    Mirrors the training half of RecBole's Trainer.fit (same _train_epoch, loss
+    logging and W&B train metrics) without validation, early stopping or
+    best-checkpoint selection. The checkpoint is written once, after the last epoch.
+    """
+    logger = getLogger()
+    epochs = config["epochs"]
+    train_rows = len(train_data._dataset.inter_feat)
+    history = []
+    for epoch_idx in range(epochs):
+        start = time.time()
+        train_loss = trainer._train_epoch(train_data, epoch_idx)
+        end = time.time()
+        logger.info(trainer._generate_train_loss_output(epoch_idx, start, end, train_loss))
+        trainer.wandblogger.log_metrics(
+            {"epoch": epoch_idx, "train_loss": train_loss, "train_step": epoch_idx}, head="train")
+        entry = {"epoch": epoch_idx, "seconds": round(end - start, 1), "train_loss": to_plain(train_loss)}
+        parts = model.pop_loss_parts() if hasattr(model, "pop_loss_parts") else None
+        if parts:
+            logger.info(
+                "epoch %d loss parts (mean per batch): bpr=%.4f, contrastive_user=%.4f, contrastive_item=%.4f"
+                % (epoch_idx, parts["bpr"], parts["contrastive_user"], parts["contrastive_item"])
+            )
+            if args.wandb:
+                import wandb
+                wandb.log({**{f"train/{k}": v for k, v in parts.items()}, "train_step": epoch_idx})
+            entry["loss_parts"] = to_plain(parts)
+        history.append(entry)
+    trainer._save_checkpoint(epochs - 1)
+    checkpoint_dir = Path(trainer.saved_model_file).parent
+    mapping_file = checkpoint_dir / "id_mappings.json"
+    mapping_sizes = write_id_mappings(dataset, mapping_file)
+    print(f"Final model after {epochs} epochs: {trainer.saved_model_file}", flush=True)
+    print(f"Wrote {mapping_file} ({mapping_sizes})", flush=True)
+    result = {
+        "mode": "full",
+        "model": config["model"],
+        "implementation": args.implementation if args.model == "lightkg" else None,
+        "run_name": args.run_name,
+        "seed": args.seed,
+        "command": runner_argv,
+        "overrides": to_plain(overrides),
+        "data_dir": str(args.data_dir.expanduser().resolve()),
+        "train_rows": train_rows,
+        "users": dataset.user_num,
+        "items": dataset.item_num,
+        "entities": dataset.entity_num if hasattr(dataset, "entity_num") else None,
+        "checkpoint": trainer.saved_model_file,
+        "id_mappings": str(mapping_file),
+        "epochs_run": epochs,
+        "epochs": history,
+    }
+    (run_dir / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(f"Wrote {run_dir / 'result.json'}", flush=True)
+
+
 def main() -> None:
     """Build the config, load data and run the requested check, benchmark, training or test."""
     args = parse_args()
     data_dir = args.data_dir.expanduser().resolve()
-    required = [
-        data_dir / "lastfm1k.train.inter",
-        data_dir / "lastfm1k.valid.inter",
-        data_dir / "lastfm1k.test.inter",
-    ]
+    if args.full_data:
+        # RecBole reads <data_path>/<dataset>/<dataset>.inter, so the folder name is the prefix.
+        if data_dir.name != FULL_DATASET:
+            raise SystemExit(f"--full-data expects a folder named {FULL_DATASET}, got {data_dir}")
+        dataset_name = FULL_DATASET
+        required = [data_dir / f"{dataset_name}.inter"]
+    else:
+        dataset_name = "lastfm1k"
+        required = [
+            data_dir / "lastfm1k.train.inter",
+            data_dir / "lastfm1k.valid.inter",
+            data_dir / "lastfm1k.test.inter",
+        ]
     if args.model == "lightkg":
-        required += [data_dir / "lastfm1k.kg", data_dir / "lastfm1k.link"]
+        required += [data_dir / f"{dataset_name}.kg", data_dir / f"{dataset_name}.link"]
     missing = [str(path) for path in required if not path.is_file()]
     if missing:
         raise SystemExit("Missing required dataset files:\n  " + "\n  ".join(missing))
@@ -214,12 +348,25 @@ def main() -> None:
     visible_gpus = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
     if visible_gpus:
         config_dict["gpu_id"] = visible_gpus
+    elif "CUDA_VISIBLE_DEVICES" in os.environ:
+        # CUDA_VISIBLE_DEVICES="" means "no GPU"; without this RecBole would reset it
+        # to its default gpu_id "0" and run on physical GPU 0. An empty gpu_id
+        # makes RecBole 1.1.1 choose the CPU (it ignores `use_gpu` for this).
+        config_dict["gpu_id"] = ""
     overrides = dict(parse_override(item) for item in args.set)
     config_dict.update(overrides)
     if args.train_batch_size:
         config_dict["train_batch_size"] = args.train_batch_size
     if args.negative_samples:
         config_dict["train_neg_sample_args"] = {"sample_num": args.negative_samples}
+    if args.full_data:
+        # One .inter file instead of the train/valid/test benchmark files. The split
+        # [1, 0, 0] keeps every row in the first (train) part: RecBole's
+        # _calcu_split_ids gives the zero-ratio parts 0 rows. The row count is
+        # checked against the file below.
+        config_dict["benchmark_filename"] = None
+        config_dict["eval_args"] = {"split": {"RS": [1, 0, 0]}, "group_by": "user",
+                                    "order": "RO", "mode": "full"}
 
     # RecBole also parses sys.argv. Our runner's options have already been
     # parsed, so hide them from RecBole instead of emitting "unused args".
@@ -233,7 +380,7 @@ def main() -> None:
             model_class = BASELINE_CLASSES[args.model]
         config = Config(
             model=model_class,
-            dataset="lastfm1k",
+            dataset=dataset_name,
             config_file_list=[str(path) for path in config_files],
             config_dict=config_dict,
         )
@@ -245,16 +392,32 @@ def main() -> None:
 
     dataset = create_dataset(config)
     print(f"Dataset loaded: {dataset}", flush=True)
-    train_data, valid_data, test_data = data_preparation(config, dataset)
-    print(
-        "Splits loaded: "
-        f"train={len(train_data._dataset.inter_feat):,} interactions, "
-        f"valid={len(valid_data._dataset.inter_feat):,}, "
-        f"test={len(test_data._dataset.inter_feat):,}; "
-        f"users={dataset.user_num:,}, items={dataset.item_num:,}"
-        + (f", entities={dataset.entity_num:,}" if hasattr(dataset, "entity_num") else ""),
-        flush=True,
-    )
+    if args.full_data:
+        train_data = full_training_dataloader(config, dataset)
+        valid_data = test_data = None
+        train_rows = len(train_data._dataset.inter_feat)
+        file_rows = count_data_rows(data_dir / f"{dataset_name}.inter")
+        print(
+            f"Full data loaded: train={train_rows:,} interactions (file has {file_rows:,} rows), "
+            "no valid/test; "
+            f"users={dataset.user_num:,}, items={dataset.item_num:,}"
+            + (f", entities={dataset.entity_num:,}" if hasattr(dataset, "entity_num") else ""),
+            flush=True,
+        )
+        if train_rows != file_rows:
+            raise SystemExit(f"Training rows ({train_rows:,}) differ from the rows of the .inter file "
+                             f"({file_rows:,}); RecBole dropped or split some rows")
+    else:
+        train_data, valid_data, test_data = data_preparation(config, dataset)
+        print(
+            "Splits loaded: "
+            f"train={len(train_data._dataset.inter_feat):,} interactions, "
+            f"valid={len(valid_data._dataset.inter_feat):,}, "
+            f"test={len(test_data._dataset.inter_feat):,}; "
+            f"users={dataset.user_num:,}, items={dataset.item_num:,}"
+            + (f", entities={dataset.entity_num:,}" if hasattr(dataset, "entity_num") else ""),
+            flush=True,
+        )
     if args.check_data:
         print("Data check complete; model was not constructed and no training was run.", flush=True)
         return
@@ -384,6 +547,10 @@ def main() -> None:
             f"({per_batch * batches * 100 / 3600:.1f} h for 100 epochs, excluding validation)",
             flush=True,
         )
+        return
+
+    if args.full_data:
+        train_full_data(args, config, model, trainer, train_data, dataset, run_dir, runner_argv, overrides)
         return
 
     logger = getLogger()

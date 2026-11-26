@@ -6,7 +6,7 @@ Purpose: compare the screening runs and seeds without opening W&B. Every run of
 `test_result.json`. This script lists them sorted by model and run name, with the
 best valid NDCG@10, its epoch, the number of epochs run and test NDCG@10 if any.
 Runs made before result.json existed (the three base_s* runs) are not listed;
-their numbers are in docs/EXPERIMENT_RESULTS.md.
+their numbers are in docs/EXPERIMENT_RESULTS.md and docs/EXPERIMENT_LOG.md.
 
 Usage (repo root, plain Python 3, no extra packages):
     python scripts/server/summarize_runs.py

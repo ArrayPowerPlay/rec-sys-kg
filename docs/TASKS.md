@@ -6,13 +6,13 @@ Tham số và cách chạy train: docs/TRAINING.md. Kế hoạch ablation KG (A0
 Quy ước: hỏi chủ dự án trước khi quyết bất cứ điều gì ghi "chờ chốt"; không tự đổi quyết định đã chốt.
 -->
 
-# TASKS.md - việc cần làm (cập nhật 2026-11-25, chiều: xong T1, T7, code T2; lệnh chạy T2/T4/T5 sẵn sàng)
+# TASKS.md - việc cần làm (cập nhật 2026-11-26: xong ablation 12 run và run full `full_base_s2020`; cấu hình chốt = base; kết quả ở EXPERIMENT_RESULTS.md)
 
 ## 0. Bối cảnh ngắn
 
 Đã train LightKG cấu hình mẫu ("base") với 3 seed (2020, 2021, 2022). Kết quả: valid NDCG@10 tốt nhất 0,0905 ± 0,0012 ở epoch 2–3, rồi giảm chậm (quá khớp); test NDCG@10 0,0536 ± 0,0020. Pop theo độ phổ biến gần đây (tự tính) đạt valid 0,0676, test 0,0365. Chi tiết và cấu hình: `EXPERIMENT_RESULTS.md`.
 
-Đã có thêm (chiều 2026-11-25): Pop của RecBole và script Pop chính thức (`EXPERIMENT_RESULTS.md` mục 3). Chưa có: LightGCN, cấu hình đã tune, kết quả tách warm/cold.
+Đã có thêm (chiều 2026-11-25): Pop của RecBole và script Pop chính thức (`EXPERIMENT_LOG.md` mục 3). Chưa có: LightGCN, cấu hình đã tune, kết quả tách warm/cold.
 
 ## 1. Quy ước báo cáo đã thống nhất (đã ghi vào `EXPERIMENTS.md` mục "Quy ước chung"; mục này giữ làm bản gốc)
 
@@ -38,12 +38,12 @@ Quy ước: hỏi chủ dự án trước khi quyết bất cứ điều gì ghi
 
 Trạng thái: [ ] chưa làm, [~] đã có code/lệnh nhưng chưa chạy xong trên server, [x] xong.
 
-### T1. Pop thật của RecBole [x] (xong 2026-11-25 trên máy local; kết quả `EXPERIMENT_RESULTS.md` mục 3)
+### T1. Pop thật của RecBole [x] (xong 2026-11-25 trên máy local; kết quả `EXPERIMENT_LOG.md` mục 3)
 - Kết quả: RecBole `Pop` valid NDCG@10 0,0431 / test 0,0351; script đếm đúng 0,0431 / 0,0340. Chênh ở test vì RecBole 1.1.1 đếm thiếu khi một item lặp trong cùng batch (đã kiểm `item_cnt` trong checkpoint). Số user 669/698 là đúng; "~616" ở D11 là số user có positive ở **cả** valid và test.
 - Pop "gần đây" nay là script chính thức `experiments/pop_baselines.py` (chạy lại ra đúng các số cũ; "20% cuối" = 20% số tương tác cuối).
 - Việc gốc (để tham khảo):
 - Chạy `Pop` của RecBole trên cùng `data/processed/lastfm1k`, cùng `benchmark_filename`, cùng chỉ số (Recall/NDCG/MRR @10,20), full ranking.
-- Đối chiếu với số tự tính trong `EXPERIMENT_RESULTS.md` mục 3 (Pop toàn train valid 0,0431 / test 0,0340). Giải thích chênh lệch số user (669/698 tự tính so với "~616" ở D11).
+- Đối chiếu với số tự tính trong `EXPERIMENT_LOG.md` mục 3 (Pop toàn train valid 0,0431 / test 0,0340). Giải thích chênh lệch số user (669/698 tự tính so với "~616" ở D11).
 - Pop theo "gần đây" (20% cuối thời gian train) không có sẵn trong RecBole: nếu muốn giữ biến thể này thì viết riêng và đưa script vào repo (script tự tính hiện nằm ở scratchpad của phiên, có thể mất).
 
 ### T2. LightGCN [~] (code xong 2026-11-25: `--model lightgcn`; chạy theo `TRAINING.md` mục 3.3, đợt 2–3)
@@ -56,7 +56,7 @@ Trạng thái: [ ] chưa làm, [~] đã có code/lệnh nhưng chưa chạy xong
 
 ### T3. Script đánh giá tách warm/cold [~] (cách làm chốt 2026-11-25: phương án B, "bảng cold riêng"; code xong `src/rec_sys_kg/lightkg/eval_cold.py`; chạy theo `TRAINING.md` mục 3.4)
 - Warm = số RecBole hiện có (valid/test chỉ chứa bài có trong train). Cold = bảng riêng: mỗi user xếp hạng **chỉ các bài cold** (36.222 bài của `cold_tracks.tsv`), positive lấy từ `cold_eval_pairs.tsv`. So LightKG với ngẫu nhiên, độ phổ biến nghệ sĩ, và "bài của nghệ sĩ user hay nghe". LightGCN không có trong bảng cold (không chấm điểm được bài cold).
-- Đã chạy baseline trên dữ liệu đầy đủ (`EXPERIMENT_RESULTS.md` mục 5). Script tự kiểm: tính lại số warm bằng cùng code và so với RecBole (khớp đúng trên dữ liệu thu nhỏ).
+- Đã chạy baseline trên dữ liệu đầy đủ (`EXPERIMENT_LOG.md` mục 5). Script tự kiểm: tính lại số warm bằng cùng code và so với RecBole (khớp đúng trên dữ liệu thu nhỏ).
 - Còn lại: chạy với checkpoint base (3 seed, ngay được, chỉ cần CPU) và cấu hình chốt (sau T5); ghi kết quả.
 - Việc gốc (để tham khảo):
 - Mục đích: đo NDCG/Recall/MRR riêng cho (a) positive là item đã có trong catalog train (warm) và (b) positive là cold-item (track ngoài catalog train nhưng nghệ sĩ đã biết; khoảng 25–28% cặp valid/test). Đây là bằng chứng cho D26 và là cách kiểm giả thuyết "lợi ích của KG nằm ở cold-item".
@@ -69,7 +69,7 @@ Trạng thái: [ ] chưa làm, [~] đã có code/lệnh nhưng chưa chạy xong
 - Việc gốc (để tham khảo, 1 seed mỗi cấu hình, chọn theo valid, **không** dùng `--evaluate-test`):
 Đề xuất 4 cấu hình (qua `--set KEY=VALUE`, xem `TRAINING.md` mục 7/8; `--set` không nhận `seed`, `epochs`, `data_path`, `checkpoint_dir`):
 1. `learning_rate=0.0001`: làm đỉnh trải ra nhiều epoch hơn, chọn checkpoint ít nhiễu hơn.
-2. `item_loss=1e-6`: làm số hạng contrastive đủ mạnh để có thể chống quá khớp (với 1e-7 nó chỉ ảnh hưởng ở epoch đầu, xem `EXPERIMENT_RESULTS.md` mục 4).
+2. `item_loss=1e-6`: làm số hạng contrastive đủ mạnh để có thể chống quá khớp (với 1e-7 nó chỉ ảnh hưởng ở epoch đầu, xem `EXPERIMENT_LOG.md` mục 4).
 3. `cos_loss=0` (LightKG không contrastive): thí nghiệm bỏ thử, chỉ làm **khi đủ thời gian**; nếu bỏ thì thay bằng cấu hình dưới đây.
 4. `weight_decay=5e-4` hoặc dropout (`mess_dropout_rate`, `node_dropout_rate`) cao hơn (vd. 0,3): chống quá khớp trực tiếp.
 - Mỗi cấu hình một `CUDA_VISIBLE_DEVICES` khác nhau, mỗi lệnh có `--run-name` riêng (bắt buộc khi chạy song song). Mẫu lệnh ở `TRAINING.md` mục 3. Kiểm `nvidia-smi` trước (cần ~20–25 GB trống mỗi GPU). Mỗi epoch ~16 phút, base dừng sau ~12–13 epoch (~3,2–3,5 giờ).
@@ -78,7 +78,7 @@ Trạng thái: [ ] chưa làm, [~] đã có code/lệnh nhưng chưa chạy xong
 ### T5. Xác nhận 3 seed và test một lần [~] (lệnh ở `TRAINING.md` mục 3.3 đợt 2–3; test bằng `--test-checkpoint`, không cần train lại seed 2020)
 - Chọn 1–2 cấu hình dẫn đầu của T4, chạy seed 2020/2021/2022, chốt bằng valid, rồi test đúng một lần (`--evaluate-test`). Ghi vào `EXPERIMENT_RESULTS.md` kèm cấu hình đầy đủ.
 
-### T6. Số epoch cho mô hình triển khai (D24) [ ] (cách làm đã chốt với chủ dự án 2026-11-25; con số điền sau khi tune)
+### T6. Số epoch cho mô hình triển khai (D24) [x] (2026-11-26: đã chạy `full_base_s2020`, 3 epoch, checkpoint ở `runs/lightkg/gpu/full_base_s2020/checkpoints/`; ghi chú cũ bên dưới giữ nguyên) (cách làm đã chốt với chủ dự án 2026-11-25; con số điền sau khi tune. Code train trên `lastfm1k_full` đã có: `--full-data --max-epochs N`, `TRAINING.md` mục 3.5; đã thử trên CPU với dữ liệu thu nhỏ, chưa chạy trên GPU)
 - Mô hình cuối train lại trên toàn bộ dữ liệu (train+valid+test), nên không còn valid để chọn checkpoint: **cố định số epoch** theo epoch tốt nhất của cấu hình đã chốt ở T5 (đọc `best_epoch` trong `result.json` của 3 seed). Với base, epoch tốt nhất là 2–3 (đánh số từ 0), tức khoảng **3–4 epoch**. Con số cụ thể chốt ngay sau T5 (bản `lastfm1k_full` lớn hơn nên có thể cần nhiều bước hơn một chút).
 
 ### T7. Cập nhật tài liệu [x] (2026-11-25: quy ước vào `EXPERIMENTS.md`, `TRAINING.md` mục 3.1–3.3, 4, 5, 7, 8 sửa trên bản của chủ dự án; số Pop vào `EXPERIMENT_RESULTS.md`)
@@ -88,7 +88,7 @@ Trạng thái: [ ] chưa làm, [~] đã có code/lệnh nhưng chưa chạy xong
 - Khi có số liệu mới (T1–T5) thì ghi vào `EXPERIMENT_RESULTS.md` kèm cấu hình, không ghi chỉ ở nơi khác.
 
 ### T8. (tùy chọn) Đo gradient contrastive thật trên server [ ]
-- Mô phỏng numpy (`EXPERIMENT_RESULTS.md` mục 4) cho thấy gradient contrastive lớn hơn BPR ~30 lần lúc khởi tạo rồi nhỏ dần; chưa đo trên mô hình thật. Có thể đo bằng cách tính norm gradient của hai thành phần trên vài batch của checkpoint epoch 0, 2, 11. Chỉ làm nếu kết quả `cos_loss=0` / `item_loss=1e-6` khó giải thích.
+- Mô phỏng numpy (`EXPERIMENT_LOG.md` mục 4) cho thấy gradient contrastive lớn hơn BPR ~30 lần lúc khởi tạo rồi nhỏ dần; chưa đo trên mô hình thật. Có thể đo bằng cách tính norm gradient của hai thành phần trên vài batch của checkpoint epoch 0, 2, 11. Chỉ làm nếu kết quả `cos_loss=0` / `item_loss=1e-6` khó giải thích.
 
 ## 3. Câu hỏi còn mở (hỏi chủ dự án trước khi quyết)
 

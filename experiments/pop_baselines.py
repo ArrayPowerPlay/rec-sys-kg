@@ -3,7 +3,7 @@
 Purpose: keep the "recent popularity" baseline reproducible. RecBole's `Pop`
 only counts the whole train split; Last.fm listening drifts over time, so a
 popularity score computed on the *end* of train is a much stronger baseline
-(see docs/EXPERIMENT_RESULTS.md section 3). This script scores every item by
+(see docs/EXPERIMENT_LOG.md section 3). This script scores every item by
 its number of train interactions inside a time window, then evaluates exactly
 like RecBole's full ranking:
 
