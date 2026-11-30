@@ -2,6 +2,8 @@
 
 Gợi ý nhạc bằng knowledge graph (mô hình LightKG) trên Last.fm-1K. File này chỉ liệt kê **việc bạn cần làm**; chi tiết từng bước nằm trong `docs/`.
 
+Muốn hiểu cấu trúc toàn repo, vai trò từng file, luồng dữ liệu/train và trạng thái hiện tại: xem [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+
 ## Chuẩn bị (một lần)
 
 1. Cài [uv](https://docs.astral.sh/uv/), rồi `uv sync`.
@@ -24,12 +26,15 @@ Gợi ý nhạc bằng knowledge graph (mô hình LightKG) trên Last.fm-1K. Fil
 Bước 1–7 đã được chạy trên dữ liệu thật ở máy local. Các file trong `data/`
 không được push lên repo; máy khác cần chạy lại pipeline để tạo dữ liệu.
 
-## Việc còn lại của bạn
+## Trạng thái và việc tiếp theo
 
-- Chạy lại giai đoạn 6–7 với ngưỡng KG đã chốt (D31) và ghi số liệu KG kết quả vào `docs/dataset/THRESHOLD.md`.
-- Quyết các mục "chờ chốt / còn mở" trong `docs/DECISION_LOG.md`.
-- Code train LightKG với hai cách tính similarity nằm ở `src/rec_sys_kg/lightkg/`; cách dùng xem `src/rec_sys_kg/lightkg/README.md`. Việc train đủ epoch, chọn siêu tham số, so sánh LightGCN và đánh giá cold-item/cold-user vẫn còn.
-- Dữ liệu chỉ dùng phi thương mại; đọc điều khoản API Last.fm trước khi công khai web.
+Theo kết quả hiện có, pipeline 1–7 đã chạy trên dữ liệu thật; LightKG, LightGCN, Pop, thí nghiệm ablation KG, cold-item cơ bản và mô hình full cũng đã có kết quả. Xem [`docs/EXPERIMENT_RESULTS.md`](docs/EXPERIMENT_RESULTS.md) và [`docs/TASKS.md`](docs/TASKS.md) thay vì các checklist cũ trong những tài liệu hướng dẫn khác.
+
+- Cold-item: chạy thí nghiệm joint warm+cold bằng `eval_joint.py` trên GPU server với checkpoint LightKG eval; chọn trọng số trên valid rồi đánh giá test một lần. Hướng dẫn ở [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+- Cold-user: đã có đánh giá baseline user-disjoint tại `docs/COLD_START.md`; chưa có đánh giá LightKG inductive trên user holdout.
+- Backend phục vụ gợi ý chưa có trong repo này.
+- Nếu clone repo sang máy khác, dữ liệu trong `data/` không được push nên phải tạo lại theo bảy bước ở trên.
+- Trước khi công khai dịch vụ, kiểm tra quyền sử dụng dataset và điều khoản Last.fm API.
 
 ## Tài liệu
 

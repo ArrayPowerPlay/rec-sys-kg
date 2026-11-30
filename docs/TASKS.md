@@ -8,6 +8,24 @@ Quy ước: hỏi chủ dự án trước khi quyết bất cứ điều gì ghi
 
 # TASKS.md - việc cần làm (cập nhật 2026-11-26: xong ablation 12 run và run full `full_base_s2020`; cấu hình chốt = base; kết quả ở EXPERIMENT_RESULTS.md)
 
+## Đối chiếu trạng thái mới nhất (2026-11-30)
+
+Phần này được thêm sau khi rà lại `EXPERIMENT_RESULTS.md`, `EXPERIMENT_LOG.md`, code và dữ liệu hiện có. Nếu checklist cũ bên dưới mâu thuẫn với phần này thì dùng trạng thái ở đây; một số mô tả cũ bên dưới là kế hoạch trước khi chạy xong.
+
+- **Đã xong, không cần chạy lại:** LightKG base 3 seed; LightGCN và Pop 3 seed; đánh giá cold-item cho LightKG base 3 seed; 4 biến thể KG/độ sâu × 3 seed; mô hình triển khai `full_base_s2020` trên dữ liệu full 3 epoch. Kết quả đã được tổng hợp trong `EXPERIMENT_RESULTS.md`.
+- **Chọn cấu hình:** hiện giữ LightKG `base` làm cấu hình triển khai. `item_loss=1e-6` đã có 3 seed nhưng không hơn base một cách phân biệt được. `learning_rate=1e-4` và `mess_dropout_rate=0.3` mới có 1 seed; `weight_decay=5e-4` và `--no-ssl` bị sập. Vì vậy đây là lựa chọn theo bằng chứng đang có, không phải tìm kiếm siêu tham số toàn diện. Chỉ tiếp tục tune nếu nhóm chủ động muốn dành thêm GPU; chọn bằng valid, tuyệt đối không dùng test để chọn.
+- **Cold-item:** bảng hiện có cho thấy LightKG nhỉnh hơn ngẫu nhiên nhưng thua heuristic `user_artist_affinity`. Có hai evaluator với mục tiêu khác nhau: `eval_cold_hybrid.py` (cold-only, thêm lan truyền sở thích qua `similar_to`) xếp hạng các bài cold với nhau; `eval_joint.py` xếp warm+cold chung để đo cold boost và cold exposure trong danh sách gợi ý thực tế. Việc còn lại là chạy đúng evaluator theo câu hỏi nghiên cứu trên GPU server với checkpoint LightKG eval, chọn tham số bằng valid, rồi test đúng một lần. Không cần train lại; cần checkpoint và các file dữ liệu cold.
+- **Cold-user:** đã thêm `src/rec_sys_kg/lightkg/eval_cold_user.py` và chạy một user-disjoint fold (20% user holdout, seed 2026). K=20 artist-affinity chọn theo valid tăng Recall test nhưng giảm NDCG test so với Pop; đây là heuristic, chưa phải LightKG. Protocol và số liệu ở `docs/COLD_START.md`. Còn lại nếu muốn tuyên bố LightKG xử lý cold-user: train fold-specific loại bỏ holdout users và thiết kế profile-to-user embedding; checkpoint base cũ không dùng được vì đã học các user đó.
+- **Trạng thái máy local của phiên rà soát:** dữ liệu `lastfm1k` và `lastfm1k_full` có mặt, nhưng không có thư mục `runs/`/checkpoint và Windows không có `nvidia-smi`; WSL hiện trả `E_ACCESSDENIED`. Do đó không thể khởi chạy tiếp train hay cold-checkpoint evaluation từ máy này. Checkpoint/log thí nghiệm cũ không được commit (đúng theo `.gitignore`); xem/tải chúng trên GPU server nếu muốn làm thử nghiệm cold-item tiếp.
+
+### Việc tiếp theo nếu tiếp tục nghiên cứu
+
+1. Trên GPU server, lấy đúng checkpoint base và dữ liệu eval; chạy `python -m rec_sys_kg.lightkg.eval_joint --checkpoint PATH_TO_EVAL_CHECKPOINT --mode screen` để quét trên **valid**.
+2. Chọn bộ trọng số theo valid, sau đó chạy `eval_joint.py --mode test --model-weight M --artist-weight A --cold-boost B` **một lần** và ghi kết quả mới vào `EXPERIMENT_RESULTS.md`/`EXPERIMENT_LOG.md`.
+3. Chỉ làm user cold-start nếu phạm vi báo cáo yêu cầu: xác định holdout user-disjoint, dùng Pop làm fallback, rồi so sánh cách cá nhân hóa sau khi có lịch sử tối thiểu.
+
+Không chạy lại T2/T3/T6 chỉ vì các ô checklist cũ phía dưới vẫn còn `[~]`; kết quả mới hơn xác nhận các phần đó đã chạy xong.
+
 ## 0. Bối cảnh ngắn
 
 Đã train LightKG cấu hình mẫu ("base") với 3 seed (2020, 2021, 2022). Kết quả: valid NDCG@10 tốt nhất 0,0905 ± 0,0012 ở epoch 2–3, rồi giảm chậm (quá khớp); test NDCG@10 0,0536 ± 0,0020. Pop theo độ phổ biến gần đây (tự tính) đạt valid 0,0676, test 0,0365. Chi tiết và cấu hình: `EXPERIMENT_RESULTS.md`.

@@ -138,13 +138,13 @@ def build_variant(name: str, track_ids: set[int], link_ids: set[int], ctx: dict,
                            "artists_with_edge": len({a for a, _ in sim} | {b for _, b in sim})}
 
     # ---- write files
-    with open(out_dir / f"{name}.kg", "w") as fh:
+    with open(out_dir / f"{name}.kg", "w", encoding="utf-8") as fh:
         fh.write("head_id:token\trelation_id:token\ttail_id:token\n")
         fh.writelines(f"{h}\t{r}\t{t}\n" for h, r, t in edges)
-    with open(out_dir / f"{name}.link", "w") as fh:
+    with open(out_dir / f"{name}.link", "w", encoding="utf-8") as fh:
         fh.write("item_id:token\tentity_id:token\n")
         fh.writelines(f"t_{t}\tt_{t}\n" for t in sorted(link_ids & track_ids))
-    with open(out_dir / "entities.tsv", "w") as fh:
+    with open(out_dir / "entities.tsv", "w", encoding="utf-8") as fh:
         w = csv.writer(fh, delimiter="\t", lineterminator="\n")
         w.writerow(["entity_id", "type", "name", "artist_name", "mbid"])
         for t in sorted(track_ids):
@@ -153,12 +153,12 @@ def build_variant(name: str, track_ids: set[int], link_ids: set[int], ctx: dict,
             w.writerow([f"a_{a}", "artist", artists[a]["name"].replace("\t", " "), "", artists[a]["artist_mbid"] or ""])
         for k in sorted(used_tags, key=lambda k: ctx["tag_id"][k]):
             w.writerow([f"g_{ctx['tag_id'][k]}", "tag", ctx["tag_names"].get(k, k), "", ""])
-    with open(out_dir / "cold_tracks.tsv", "w") as fh:
+    with open(out_dir / "cold_tracks.tsv", "w", encoding="utf-8") as fh:
         w = csv.writer(fh, delimiter="\t", lineterminator="\n")
         w.writerow(["entity_id", "name", "artist_name"])
         for t in sorted(track_ids - link_ids):
             w.writerow([f"t_{t}", tracks[t]["track_name"].replace("\t", " "), artists[tracks[t]["artist_id"]]["name"].replace("\t", " ")])
-    with open(REPORTS / f"stage6_tag_degrees_{name}.csv", "w", newline="") as fh:
+    with open(REPORTS / f"stage6_tag_degrees_{name}.csv", "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.writer(fh)
         w.writerow(["family", "tag", "degree", "degree_frac", "verdict"])
         w.writerows(sorted(degree_rows, key=lambda r: (r[0], -r[2])))

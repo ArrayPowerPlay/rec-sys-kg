@@ -193,7 +193,8 @@ def report(con, counts: dict) -> None:
                 ORDER BY hash(track_id) LIMIT 200)
         SELECT kind, track_id, variants, left(examples, 600) FROM big UNION ALL SELECT * FROM rnd""").fetchall()
     REPORTS.mkdir(exist_ok=True)
-    with open(REPORTS / "stage1_merge_review.csv", "w", newline="") as fh:
+    # Explicit UTF-8 is required on Windows: cp1252 cannot encode some artist / track names.
+    with open(REPORTS / "stage1_merge_review.csv", "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.writer(fh)
         w.writerow(["kind", "track_id", "variants", "raw_names_merged_into_this_track"])
         w.writerows(groups)
