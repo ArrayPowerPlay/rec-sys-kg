@@ -1,6 +1,6 @@
 # Cold-user: cách hoạt động, cách đánh giá và cách xử lý
  
-Tài liệu này mô tả chi tiết bài toán người dùng mới (cold-user) trong repo `rec-sys-kg`: vì sao khó, đang đo như thế nào, kết quả hiện có nói được gì và không nói được gì, chính sách đề xuất cho sản phẩm, và phần còn thiếu (LightKG inductive).
+Tài liệu này mô tả bài toán cold-user, kết quả baseline hiện có, cùng mã thử nghiệm LightKG fold-in. Mã thử nghiệm đã được thêm nhưng chưa có kết quả chạy.
  
 ---
  
@@ -9,7 +9,7 @@ Tài liệu này mô tả chi tiết bài toán người dùng mới (cold-user)
 | Câu hỏi | Trả lời hiện tại |
 |---|---|
 | LightKG có xử lý được user hoàn toàn mới không? | **Không** ở dạng hiện tại. Mỗi user có một embedding học riêng trong train; user mới không có embedding. |
-| Có số liệu cho cold-user chưa? | Có, nhưng **chỉ cho baseline** (Pop và artist affinity) trên một fold user-disjoint. **Chưa có LightKG.** |
+| Có số liệu cho cold-user chưa? | Có số liệu baseline Pop/artist affinity. Evaluator LightKG fold-in đã có code nhưng chưa có kết quả chạy. |
 | Baseline nào tốt hơn? | **Chưa đủ bằng chứng.** Kết quả trái chiều: artist affinity K=20 hơn Pop trên valid nhưng kém Pop (NDCG@10) trên test, và chưa có kiểm định nào về độ bất định. |
 | Nên làm gì khi user chưa có lịch sử? | Gợi ý Pop (bài được nhiều người nghe nhất). Đây là nhánh duy nhất có cơ sở rõ ràng. |
 | Hỏi user chọn nghệ sĩ/thể loại có ích không? | Hợp lý về thiết kế, **chưa được đo** bằng dữ liệu thật. |
@@ -163,7 +163,7 @@ Con số ở đây (NDCG@10 ≈ 0,02) **không so được** với bảng warm (
 | Pop tính từ 80% user, không loại lịch sử nào khỏi xếp hạng | Thấp hơn Pop của bảng warm (0,0431 valid) một phần vì top-K có thể chứa bài user đã nghe; không so trực tiếp |
 | Hồ sơ là K bài **cũ nhất** của user, target nằm ở 2008–2009 | Khoảng cách thời gian lớn giữa hồ sơ và target; khác tình huống user mới nhận gợi ý ngay sau khi nghe K bài |
 | Phá hòa ngẫu nhiên, không dùng độ phổ biến của bài | Có thể làm affinity bị đánh giá thấp (mục 9) |
-| Chưa có LightKG | Chưa trả lời được "KG giúp user mới thế nào" |
+| Chưa có kết quả LightKG | Chưa trả lời được "KG giúp user mới thế nào" |
  
 ---
  
@@ -227,35 +227,165 @@ Quy tắc khi thử:
 - Nếu nhìn test của biến thể đầu rồi mới thêm biến thể này, ghi rõ trong báo cáo đây là lần nhìn test thứ hai.
 ---
  
-## 10. LightKG inductive cho user mới **[Đề xuất, chưa làm]**
+## 10. LightKG inductive cho user mới **[Đã có code, chưa có kết quả chạy]**
  
 ### 10.1 Vì sao không dùng checkpoint base
  
 Checkpoint base đã **học trên toàn bộ user, gồm cả 177 user holdout**. Chấm điểm họ bằng embedding đã học sẽ là gian lận (rò rỉ), không còn là user mới.
  
-### 10.2 Các việc cần làm
+### 10.2 Protocol và cách triển khai
  
 1. **Tách hai bộ dữ liệu, đừng xóa hẳn dữ liệu của holdout.**
-   - **Bộ để train:** dùng đúng hàm chọn user của `eval_cold_user.py` (`seed=2026`) rồi loại 177 user khỏi `.train.inter`, `.valid.inter` và `.test.inter` của **bản sao dùng để train**. Như vậy họ không vào đồ thị train và không ảnh hưởng valid nội bộ dùng chọn checkpoint hay early stopping.
+   - **Bộ để train:** chạy `scripts/prepare_cold_user_fold.py` với `split_seed=2026`. Script chia phân tầng theo số tương tác train thành 5 nhóm, sau đó lấy 20% user làm holdout. Những user này bị loại khỏi `.train.inter`, `.valid.inter` và `.test.inter` của **bản sao dùng để train**. Như vậy họ không vào đồ thị train và không ảnh hưởng valid nội bộ dùng chọn checkpoint hay early stopping.
    - **Bộ để đánh giá:** giữ nguyên các file gốc. Evaluator riêng đọc từ đây để lấy K bài làm profile và phần còn lại làm target của holdout.
    - Họ vắng mặt trong dữ liệu mô hình được học, nhưng dữ liệu của họ vẫn được bảo toàn cho phép đánh giá.
-2. **Giữ nguyên cấu hình base và KG.** Kiểm tra catalog sau khi bỏ user còn 64.662 item (hoặc ghi số mới). Để dữ liệu mới ngoài Git.
-3. **Train checkpoint mới** (GPU). LightKG đạt đỉnh sớm (epoch 2–3), nên không tốn.
-4. **Tạo vector user từ hồ sơ.** Hai cách rẻ:
-   - **Trung bình embedding:** `user_vec = mean(embedding sau lan truyền của các bài trong hồ sơ)`.
-   - **Nút user tạm:** thêm một nút user nối với các bài trong hồ sơ rồi cho lan truyền một lần.
-   **Chưa giải quyết:** trung bình embedding item chỉ là một baseline thử được, chưa chắc tương thích với cách LightKG lan truyền và chấm điểm (thang embedding, số lớp, chuẩn hóa theo bậc). "Nút user tạm" cũng cần định nghĩa chính xác cách nối cạnh và tính biểu diễn. Cần đọc `on_demand.py`, cài evaluator riêng, rồi chọn cách tạo vector bằng valid của nhóm holdout trước khi chạm vào test.
-5. **Chấm điểm:** `score(c) = user_vec · embedding(c)` cho mọi bài trong catalog, rồi đánh giá đúng protocol mục 4 (cùng 177 user, cùng K, cùng cách loại trừ).
-6. **So sánh** với Pop và artist affinity trên **cùng nhóm user**.
+2. **Giữ cấu hình base.** Script tạo catalog chỉ từ tương tác train của seen users; valid/test và KG/link được lọc theo catalog này. Không đưa dữ liệu tạo fold lên Git.
+3. **Train checkpoint mới** (GPU), chọn checkpoint theo validation của seen users và early stopping. Không dùng checkpoint base vì checkpoint đó đã thấy holdout users.
+4. **Tạo vector user từ hồ sơ.** Evaluator đã có hai biến thể: trung bình embedding LightKG của K item profile, và BPR fold-in tối ưu vector user tạm trong khi giữ cố định embedding LightKG. Đây là phương pháp inductive bổ sung do project đề xuất, không phải kiến trúc user-inductive gốc của LightKG.
+5. **Chọn cấu hình bằng holdout valid:** quét K = 5/10/20 và hệ số L2; sau đó dùng JSON lựa chọn để chấm holdout test đúng một lần. Evaluator so với Pop và artist affinity trên cùng cohort/candidate catalog, đồng thời báo coverage.
 ### 10.3 Hạn chế dự kiến
  
 - Mỗi fold cần train lại; chỉ nên làm 1–2 fold nên kết quả nhiễu tương tự.
 - Embedding item học khi các user khác còn trong train; với user holdout thật sự không ảnh hưởng vì họ bị loại, nhưng cần ghi rõ cách xử lý bài chỉ họ nghe.
+
+### 10.4 Runbook chạy LightKG cold-user bằng GPU
+
+Phần này là runbook để giao cho người có GPU. **Không train trực tiếp trên thư mục eval gốc.** Repo đã có script tạo fold và evaluator fold-in. Fold `data/processed/cold_user/fold_2026/` đã được tạo ở máy làm việc này; sau khi push code, cần chuyển nguyên thư mục fold đó sang máy GPU qua kênh chia sẻ file phù hợp. Git bỏ qua dữ liệu và checkpoint nên chúng không được chuyển theo lệnh pull. Nếu người chạy tự tạo lại fold, họ cần có `data/processed/lastfm1k/` trước.
+
+#### Protocol đề xuất cho lượt chạy đầu
+
+Lượt đầu dùng cohort eval sau K-core, giữ 20% user làm holdout với
+`split_seed=2026`. Script chia thành 5 strata theo thứ tự số tương tác train,
+rồi lấy mẫu ngẫu nhiên trong mỗi strata.
+Chỉ dùng số tương tác trong giai đoạn train để chia tầng; không dùng valid/test.
+Đây là đánh giá trên nhóm đã qua K-core, không đại diện cho toàn bộ 992 user thô.
+Fold đã tạo tại workspace hiện tại: 707 seen users, 177 holdout users,
+64.662 item trong catalog; warm-catalog coverage là 100% (29.941 cặp valid,
+20.790 cặp test; lần lượt 133 và 134 user có target). Các con số metric của
+baseline cũ không thể so trực tiếp nếu cohort, candidate masking hoặc fold khác.
+
+Tách riêng hai loại seed:
+
+- `split_seed` chọn danh sách holdout users.
+- `train_seed` khởi tạo LightKG. Lượt chạy đầu dùng `train_seed=2020`; nếu có
+  tài nguyên, chạy thêm train seed 2021/2022 cho cùng fold. Để đo độ nhạy theo
+  cách chia user, tạo thêm fold với `split_seed=2027` và `2028`; ba train seed
+  trên cùng một fold không thay thế cho ba fold khác nhau.
+
+Tạo fold trên máy đã có dữ liệu processed:
+
+```bash
+uv run python scripts/prepare_cold_user_fold.py \
+  --data-dir data/processed/lastfm1k \
+  --output-root data/processed/cold_user/fold_2026 \
+  --holdout-frac 0.2 --split-seed 2026 --strata 5
+```
+
+Script sinh ra hai nơi tách biệt:
+
+```text
+data/processed/cold_user/fold_2026/lastfm1k/     # chỉ seen-user, đưa cho RecBole
+data/processed/cold_user/fold_2026/evaluation/  # holdout ids, profile và target
+```
+
+Thư mục `lastfm1k/` cần có đúng các file mà runner yêu cầu:
+`lastfm1k.train.inter`, `lastfm1k.valid.inter`, `lastfm1k.test.inter`,
+`lastfm1k.kg`, `lastfm1k.link`. Các file tương tác của cả ba split chỉ chứa
+seen users; các item trong valid/test phải thuộc catalog được tạo từ
+seen-user train. `.link` phải khớp catalog này; KG giữ các quan hệ của các item
+được giữ và các artist/tag liên quan. Thư mục `evaluation/` giữ nguyên holdout
+user ids cùng tương tác của họ, nhưng chỉ evaluator riêng được đọc chúng.
+
+Evaluator nên nhận profile gồm đúng K track trong train trước `t1`, rồi chấm
+target valid/test trên cùng warm catalog. Target không thuộc catalog được báo
+coverage riêng và không tính vào metric warm-user-fold. Với mục tiêu gợi ý bài
+chưa nghe, cần loại mọi track user đã nghe trước thời điểm target khỏi candidate
+list; profile dùng để tạo vector vẫn chỉ gồm K track. Giữ cùng cohort user cho
+các phương pháp được so sánh tại mỗi K.
+
+Script ghi manifest gồm hash danh sách holdout, kích thước fold, số dòng và coverage. Evaluator kiểm tra hash và xác nhận holdout không xuất hiện trong ba split của model.
+
+#### Lệnh GPU sau khi đã có fold files
+
+Trên máy GPU Linux/WSL, từ root repo, cài đúng môi trường mô hình và khai báo
+package path. `uv` ở đây là môi trường riêng cho LightKG, không phải môi
+trường `uv` của pipeline dữ liệu:
+
+```bash
+cd envs/lightkg && uv sync --frozen && cd ../..
+source envs/lightkg/.venv/bin/activate
+export PYTHONPATH="$PWD/src"
+nvidia-smi
+```
+
+Giả sử GPU 0 còn trống và fold đã nằm ở
+`data/processed/cold_user/fold_2026/lastfm1k/`, kiểm tra dữ liệu trước:
+
+```bash
+python -m rec_sys_kg.lightkg.train \
+  --data-dir data/processed/cold_user/fold_2026/lastfm1k \
+  --implementation gpu --check-data
+```
+
+Sau đó kiểm tra một bước forward/backward nhỏ trên GPU:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python -m rec_sys_kg.lightkg.train \
+  --data-dir data/processed/cold_user/fold_2026/lastfm1k \
+  --implementation gpu --check-train-step \
+  --train-batch-size 16 --negative-samples 1
+```
+
+Nếu hai bước trên qua, train checkpoint fold. Cấu hình dùng YAML base hiện
+hành; `--max-epochs 50` là trần, chọn checkpoint theo NDCG@10 validation của
+seen users và dừng sớm theo `stopping_step=8`. Không thêm
+`--evaluate-test` trong lượt này:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python -m rec_sys_kg.lightkg.train \
+  --data-dir data/processed/cold_user/fold_2026/lastfm1k \
+  --implementation gpu --max-epochs 50 --seed 2020 \
+  --run-name colduser_f2026_s2020
+```
+
+Checkpoint và `result.json` dự kiến nằm trong
+`runs/lightkg/gpu/colduser_f2026_s2020/`. Gửi lại cả checkpoint,
+`result.json`, `fold_manifest.json` và log; không gửi riêng checkpoint vì cần
+biết chính xác ánh xạ token/id và fold đã dùng.
+
+#### Đánh giá checkpoint
+
+Sau train, chạy sweep valid:
+
+```bash
+python -m rec_sys_kg.lightkg.eval_cold_user_lightkg \
+  --split valid \
+  --checkpoint runs/lightkg/gpu/colduser_f2026_s2020/checkpoints/BEST_CHECKPOINT.pth \
+  --model-data-dir data/processed/cold_user/fold_2026/lastfm1k \
+  --evaluation-dir data/processed/cold_user/fold_2026/evaluation \
+  --device cuda:0 \
+  --out runs/lightkg/gpu/colduser_f2026_s2020/cold_user_lightkg_valid.json
+```
+
+Valid sinh `cold_user_lightkg_selection.json` với K/L2 chọn theo NDCG@10 valid. Sau khi chốt cấu hình, chạy test đúng một lần:
+
+```bash
+python -m rec_sys_kg.lightkg.eval_cold_user_lightkg \
+  --split test \
+  --checkpoint runs/lightkg/gpu/colduser_f2026_s2020/checkpoints/BEST_CHECKPOINT.pth \
+  --model-data-dir data/processed/cold_user/fold_2026/lastfm1k \
+  --evaluation-dir data/processed/cold_user/fold_2026/evaluation \
+  --selection-json runs/lightkg/gpu/colduser_f2026_s2020/cold_user_lightkg_selection.json \
+  --device cuda:0 \
+  --out runs/lightkg/gpu/colduser_f2026_s2020/cold_user_lightkg_test.json
+```
+
+Thay `BEST_CHECKPOINT.pth` bằng checkpoint tốt nhất theo `result.json`/log. Người chạy cần trả lại checkpoint, `result.json`, log, hai JSON đánh giá và `fold_manifest.json`; cần chuyển riêng toàn bộ thư mục `data/processed/cold_user/fold_2026/` vì Git bỏ qua dữ liệu. Đây là BPR fold-in trên vector LightKG đã đóng băng, không phải LightKG có embedding user-inductive được huấn luyện trực tiếp.
 ---
  
 ## 11. Cách chạy và mở rộng
  
-### 11.1 Chạy baseline hiện có
+Chạy baseline hiện có
  
 ```bash
 # Từ root repo, trong environment lightkg
@@ -268,20 +398,9 @@ python -m rec_sys_kg.lightkg.eval_cold_user --split valid
 python -m rec_sys_kg.lightkg.eval_cold_user --split test --profile-sizes 20
 ```
  
-Chạy trên CPU, không cần checkpoint.
- 
-### 11.2 Nên làm thêm (rẻ, không cần GPU)
- 
-1. **Nhiều fold:** chia user thành 5 phần, lần lượt giữ mỗi phần làm holdout, để mọi user được đánh giá đúng một lần. Báo cáo trung bình và độ lệch giữa các fold.
-2. **Khoảng tin cậy bootstrap theo user** cho hiệu `NDCG(affinity) − NDCG(Pop)`. Nếu khoảng chứa 0 thì ghi "chưa phân biệt được".
-3. **Đếm số lượt trúng thật (hits)** thay vì chỉ trình bày Recall rất nhỏ.
-4. **Mốc tham chiếu:** chạy artist affinity với toàn bộ lịch sử trên đúng nhóm holdout để biết hồ sơ ngắn làm mất bao nhiêu.
-5. **Biến thể Pop phá hòa** (mục 9).
----
- 
 ## 12. Checklist cho báo cáo
  
-- [ ] Ghi rõ cold-user mới có baseline, **chưa có LightKG**.
+- [ ] Ghi rõ baseline cold-user đã có; evaluator LightKG fold-in đã có code nhưng chưa có kết quả.
 - [ ] Trình bày kết quả valid và test cạnh nhau, nói rõ chiều đảo.
 - [ ] Nêu số user có target (142 / 135), không chỉ 177.
 - [ ] Ghi định nghĩa "phổ biến" = số user đã nghe, không phải lượt xem.
@@ -304,4 +423,3 @@ Chạy trên CPU, không cần checkpoint.
 | Pop | Xếp theo số user đã nghe bài đó, giống nhau cho mọi user |
 | Full-ranking | Xếp hạng toàn bộ catalog, không lấy mẫu |
 | Fold | Một lần chia user thành nhóm holdout và phần còn lại |
- 
