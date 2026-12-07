@@ -5,7 +5,10 @@ import { Status, TrackList } from '../components.jsx'
 
 const STRATEGY = {
   popular: 'Bạn chưa chọn sở thích nên đây là các bài được nhiều người nghe nhất.',
-  fold_in: 'Dựa trên các bài và nghệ sĩ bạn thích.',
+  artist_rule:
+    'Bạn mới chọn ít sở thích nên đây là bài của nghệ sĩ và thể loại bạn chọn, mở rộng sang nghệ sĩ giống, ' +
+    'rồi đến bài phổ biến. Chọn từ 5 mục trở lên để dùng mô hình.',
+  fold_in: 'Dựa trên mô hình, từ các bài, nghệ sĩ và thể loại bạn thích.',
   trained: 'Dựa trên lịch sử nghe của người dùng Last.fm bạn đang đóng vai.',
   blend: 'Kết hợp lịch sử nghe Last.fm với các mục bạn thích thêm trên web.',
 }

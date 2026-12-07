@@ -31,10 +31,11 @@ def client(tmp_path):
     write(data / "entities.tsv", [("entity_id", "type", "name", "artist_name", "mbid")]
           + [(f"t_{t}", "track", f"Song {t}", artists[a], "") for t, a in tracks.items()]
           + [(f"a_{a}", "artist", n, "", "") for a, n in artists.items()]
-          + [("g_1", "tag", "rock", "", "")])
+          + [("g_1", "tag", "rock", "", ""), ("g_2", "tag", "jazz", "", "")])
     write(data / "lastfm1k_full.kg", [("head_id:token", "relation_id:token", "tail_id:token")]
           + [(f"t_{t}", "performed_by", f"a_{a}") for t, a in tracks.items()]
-          + [("a_1", "similar_to", "a_2"), ("a_1", "artist_tag_common", "g_1"), ("a_2", "artist_tag_common", "g_1")])
+          + [("a_1", "similar_to", "a_2"), ("a_1", "artist_tag_common", "g_1"), ("a_2", "artist_tag_common", "g_1"),
+             ("a_3", "artist_tag_specific", "g_2")])
     listens = {"user_000001": [1, 2], "user_000002": [5, 6, 8], "user_000003": [3, 7]}
     write(data / "lastfm1k_full.inter",
           [("user_id:token", "item_id:token", "rating:float", "timestamp:float")]
@@ -78,20 +79,65 @@ def test_requires_login_and_valid_input(client):
     assert unknown.status_code == 400
 
 
-def test_new_user_goes_from_popular_to_fold_in(client):
+def test_new_user_popular_then_artist_rule_then_fold_in(client):
     headers = sign_up(client)
     assert client.get("/api/recommendations", headers=headers).json()["strategy"] == "popular"
     assert client.put("/api/me/likes/artist/a_1", headers=headers).status_code == 204
     assert client.put("/api/me/likes/track/t_404", headers=headers).status_code == 404
+
+    # Few likes: liked artist first, then its similar_to neighbour, popular tracks fill the rest.
     result = client.get("/api/recommendations", headers=headers).json()
-    assert result["strategy"] == "fold_in"
-    assert result["items"][0]["artist_id"] == "a_1"
+    assert result["strategy"] == "artist_rule"
+    assert [(i["id"], i["reason"]["type"]) for i in result["items"]][:4] == [
+        ("t_1", "same_artist"), ("t_2", "same_artist"), ("t_3", "similar_artist"), ("t_7", "similar_artist")]
+    assert {i["reason"]["type"] for i in result["items"][4:]} == {"popular"}
     assert max(sum(i["artist_id"] == a for i in result["items"]) for a in ("a_1", "a_2", "a_3")) <= 2
     assert [c["id"] for c in result["cold"]] == ["t_4"]
-    reasons = {i["artist_id"]: i["reason"]["type"] for i in result["items"]}
-    assert reasons["a_2"] == "similar_artist"
-    assert client.delete("/api/me/likes/artist/a_1", headers=headers).status_code == 204
+
+    # Five likes: the fold-in vector takes over and liked tracks are not recommended.
+    for kind, item in [("track", "t_1"), ("track", "t_2"), ("track", "t_3"), ("artist", "a_2")]:
+        client.put(f"/api/me/likes/{kind}/{item}", headers=headers)
+    result = client.get("/api/recommendations", headers=headers).json()
+    assert result["strategy"] == "fold_in"
+    assert not {"t_1", "t_2", "t_3"} & {i["id"] for i in result["items"]}
+    # mean of the liked vectors = (0.6, 0.4): Gamma (1, 0.1) scores 0.64, Beta (0, 1) 0.4
+    assert result["items"][0]["artist_id"] == "a_3"
+
+    for kind, item in [("artist", "a_1"), ("track", "t_1"), ("track", "t_2"), ("track", "t_3"), ("artist", "a_2")]:
+        assert client.delete(f"/api/me/likes/{kind}/{item}", headers=headers).status_code == 204
     assert client.get("/api/recommendations", headers=headers).json()["strategy"] == "popular"
+
+
+def test_liked_tag_drives_the_rule(client):
+    headers = sign_up(client)
+    tags = client.get("/api/onboarding/tags", headers=headers).json()
+    assert {t["name"] for t in tags} == {"rock", "jazz"}
+    assert client.put("/api/me/likes/tag/g_2", headers=headers).status_code == 204
+    assert client.put("/api/me/likes/tag/g_404", headers=headers).status_code == 404
+    assert client.get("/api/me/likes", headers=headers).json()["tags"] == [{"id": "g_2", "name": "jazz"}]
+    result = client.get("/api/recommendations", headers=headers).json()
+    assert result["strategy"] == "artist_rule"
+    assert result["items"][0]["artist_id"] == "a_3"
+    assert result["items"][0]["reason"] == {"type": "liked_tag", "text": "Thuộc thể loại bạn chọn: jazz"}
+    assert [c["id"] for c in result["cold"]] == ["t_9"]
+
+
+def test_old_account_database_is_upgraded(tmp_path, client):
+    serving = Path(client.app.state.catalog_path).parent
+    old = tmp_path / "old.db"
+    with sqlite3.connect(old) as db:
+        db.executescript("""
+            CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                                password_hash TEXT NOT NULL, lastfm_user TEXT, created_at INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE likes (user_id INTEGER NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('track', 'artist')),
+                                entity_id TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT 0,
+                                PRIMARY KEY (user_id, kind, entity_id));
+            INSERT INTO users (username, password_hash) VALUES ('x', 'y');
+            INSERT INTO likes (user_id, kind, entity_id) VALUES (1, 'artist', 'a_1');""")
+    create_app(serving, old)
+    with sqlite3.connect(old) as db:
+        assert db.execute("SELECT kind, entity_id FROM likes").fetchall() == [("artist", "a_1")]
+        db.execute("INSERT INTO likes (user_id, kind, entity_id) VALUES (1, 'tag', 'g_1')")
 
 
 def test_lastfm_user_never_gets_heard_tracks(client):

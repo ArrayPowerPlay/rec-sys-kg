@@ -81,7 +81,8 @@ không trỏ nhầm bài.
 | Người dùng | Vector dùng để chấm |
 |---|---|
 | Mới, chưa chọn gì | không có: trả bài nhiều người nghe |
-| Mới, đã thích vài mục | trung bình vector các bài đã thích (nghệ sĩ = trung bình 5 bài phổ biến nhất) |
+| Mới, thích 1–4 mục (bài, nghệ sĩ, thể loại) | không dùng vector: luật nghệ sĩ → nghệ sĩ giống (`similar_to`) → chung tag → Pop |
+| Mới, thích từ 5 mục | trung bình vector các mục đã thích (nghệ sĩ = 5 bài phổ biến nhất, thể loại = bài của 3 nghệ sĩ phổ biến nhất) |
 | Đóng vai user Last.fm | vector đã train |
 | Đóng vai, thích thêm | trộn hai vector trên, trọng số lượt thích = n / (n + 10) |
 
@@ -91,7 +92,7 @@ không trỏ nhầm bài.
 - Dòng giải thích lấy từ đường nối trong KG (cùng nghệ sĩ → `similar_to` → chung tag). Đây **không phải**
   lý do mô hình tính ra.
 
-**Tạm thời, chưa chốt:** cách tạo vector cho người dùng mới (fold-in, mục E của `DECISION_LOG.md`) và
+**Tạm thời, chưa chốt:** luật nghệ sĩ, ngưỡng 5 lượt thích, cách tạo vector cho người dùng mới (fold-in, mục E của `DECISION_LOG.md`) và
 các hằng số trong `backend/app/recommender.py` chưa được đánh giá.
 
 ## Giới hạn của bản demo

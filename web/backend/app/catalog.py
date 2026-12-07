@@ -38,9 +38,52 @@ def artist_tags(db: sqlite3.Connection, artist_id: str) -> list[str]:
 
 
 def similar_artist_ids(db: sqlite3.Connection, artist_id: str) -> list[str]:
-    """Neighbours over ``similar_to`` in either direction."""
-    rows = db.execute("""SELECT other_id AS id FROM similar_artists WHERE artist_id = ?
-                         UNION SELECT artist_id FROM similar_artists WHERE other_id = ?""", (artist_id, artist_id))
+    """Neighbours over ``similar_to`` in either direction, most listened first."""
+    rows = db.execute("""SELECT s.id FROM (SELECT other_id AS id FROM similar_artists WHERE artist_id = ?
+                                           UNION SELECT artist_id FROM similar_artists WHERE other_id = ?) s
+                         JOIN artists a ON a.id = s.id ORDER BY a.listeners DESC, s.id""", (artist_id, artist_id))
+    return [r["id"] for r in rows]
+
+
+def tag_artist_ids(db: sqlite3.Connection, tag_id: str, limit: int) -> list[str]:
+    """Most listened artists carrying a tag."""
+    rows = db.execute("""SELECT a.id FROM artist_tags at JOIN artists a ON a.id = at.artist_id
+                         WHERE at.tag_id = ? ORDER BY a.listeners DESC, a.id LIMIT ?""", (tag_id, limit))
+    return [r["id"] for r in rows]
+
+
+def artists_sharing_tags(db: sqlite3.Connection, artist_ids: list[str], exclude: set[str], limit: int) -> list[str]:
+    """Artists with the most tags in common with ``artist_ids``, ties broken by listeners."""
+    if not artist_ids:
+        return []
+    rows = db.execute(f"""
+        SELECT b.artist_id AS id FROM artist_tags a JOIN artist_tags b ON b.tag_id = a.tag_id
+        JOIN artists x ON x.id = b.artist_id
+        WHERE a.artist_id IN ({marks(artist_ids)})
+        GROUP BY b.artist_id ORDER BY count(*) DESC, max(x.listeners) DESC, b.artist_id LIMIT ?""",
+        [*artist_ids, limit + len(exclude)])
+    return [r["id"] for r in rows if r["id"] not in exclude][:limit]
+
+
+def tags_by_id(db: sqlite3.Connection, ids: list[str]) -> list[dict]:
+    """Tags in the order of ``ids``."""
+    if not ids:
+        return []
+    found = {r["id"]: dict(r) for r in db.execute(f"SELECT id, name FROM tags WHERE id IN ({marks(ids)})", ids)}
+    return [found[i] for i in ids if i in found]
+
+
+def onboarding_tags(db: sqlite3.Connection, limit: int) -> list[dict]:
+    """Tags carried by the most artists."""
+    rows = db.execute("""SELECT g.id, g.name, count(*) AS artists FROM artist_tags at JOIN tags g ON g.id = at.tag_id
+                         GROUP BY g.id ORDER BY artists DESC, g.name LIMIT ?""", (limit,))
+    return [dict(r) for r in rows]
+
+
+def artist_warm_tracks(db: sqlite3.Connection, artist_id: str, limit: int) -> list[str]:
+    """An artist's listened tracks, most listeners first."""
+    rows = db.execute("""SELECT id FROM tracks WHERE artist_id = ? AND is_cold = 0
+                         ORDER BY listeners DESC, id LIMIT ?""", (artist_id, limit))
     return [r["id"] for r in rows]
 
 

@@ -11,7 +11,7 @@ import Track from './pages/Track.jsx'
 import Artist from './pages/Artist.jsx'
 import Profile from './pages/Profile.jsx'
 
-const emptyLikes = { tracks: [], artists: [] }
+const emptyLikes = { tracks: [], artists: [], tags: [] }
 
 export default function App() {
   const navigate = useNavigate()

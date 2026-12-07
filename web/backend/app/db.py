@@ -23,9 +23,12 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     expires_at INTEGER NOT NULL
 );
+"""
+
+LIKES_SCHEMA = """
 CREATE TABLE IF NOT EXISTS likes (
     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    kind TEXT NOT NULL CHECK (kind IN ('track', 'artist')),
+    kind TEXT NOT NULL CHECK (kind IN ('track', 'artist', 'tag')),
     entity_id TEXT NOT NULL,
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     PRIMARY KEY (user_id, kind, entity_id)
@@ -34,10 +37,17 @@ CREATE TABLE IF NOT EXISTS likes (
 
 
 def init_app_db(path: Path) -> None:
-    """Create the account database if needed."""
+    """Create the account database if needed, and upgrade an older one."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as db:
         db.executescript(APP_SCHEMA)
+        old = db.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'likes'").fetchone()
+        if old and "'tag'" not in old["sql"]:
+            # Created before tags could be liked: SQLite cannot change a CHECK, so copy the table.
+            db.executescript("ALTER TABLE likes RENAME TO likes_old;" + LIKES_SCHEMA
+                             + "INSERT INTO likes SELECT * FROM likes_old; DROP TABLE likes_old;")
+        else:
+            db.executescript(LIKES_SCHEMA)
 
 
 @contextmanager

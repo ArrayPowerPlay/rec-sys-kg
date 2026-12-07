@@ -46,6 +46,7 @@ input, select { font: inherit; width: 100%; padding: .5rem .7rem; border: 1px so
 
 .meta { color: var(--muted); font-size: .9rem; display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin: .15rem 0; }
 .status { color: var(--muted); padding: .5rem 0; }
+.note { color: var(--muted); font-size: .9rem; }
 .error { color: var(--danger); padding: 0 16px; }
 .banner { margin: 0; padding: .5rem 16px; background: var(--soft); font-size: .9rem; text-align: center; }
 .stale { opacity: .55; }
@@ -66,3 +67,6 @@ input, select { font: inherit; width: 100%; padding: .5rem .7rem; border: 1px so
 .artists .like { margin-top: auto; align-self: flex-start; }
 .tags { display: flex; flex-wrap: wrap; gap: .4rem; }
 .tags span { border: 1px solid var(--line); border-radius: 999px; padding: .1rem .65rem; font-size: .85rem; }
+.tags .chip { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 999px;
+  padding: .25rem .8rem; font-size: .9rem; }
+.tags .chip.liked { background: var(--soft); border-color: var(--accent); color: var(--accent); }

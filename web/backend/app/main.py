@@ -71,7 +71,8 @@ def liked_ids(db: sqlite3.Connection, user_id: int, kind: str) -> list[str]:
 
 
 def profile_of(user: dict = Depends(current_user), db: sqlite3.Connection = Depends(app_db)) -> Profile:
-    return Profile(user["lastfm_user"], liked_ids(db, user["id"], "track"), liked_ids(db, user["id"], "artist"))
+    return Profile(user["lastfm_user"], liked_ids(db, user["id"], "track"), liked_ids(db, user["id"], "artist"),
+                   liked_ids(db, user["id"], "tag"))
 
 
 def public_user(user) -> dict:
@@ -133,6 +134,12 @@ def onboarding(limit: int = Query(48, ge=1, le=100), db: sqlite3.Connection = De
     return catalog.onboarding_artists(db, limit)
 
 
+@api.get("/onboarding/tags")
+def onboarding_tags(limit: int = Query(30, ge=1, le=100), db: sqlite3.Connection = Depends(catalog_db),
+                    _: dict = Depends(current_user)):
+    return catalog.onboarding_tags(db, limit)
+
+
 @api.get("/search")
 def search(q: str = Query(min_length=2, max_length=100), db: sqlite3.Connection = Depends(catalog_db),
            _: dict = Depends(current_user)):
@@ -153,7 +160,7 @@ def track(track_id: str, request: Request, db: sqlite3.Connection = Depends(cata
         "tags": catalog.artist_tags(db, artist_id),
         "similar_artists": catalog.artists_by_id(db, neighbours)[:10],
         "similar_tracks": catalog.tracks_by_id(db, recommender.model.similar(track_id, 10)),
-        "reason": recommender.explain(db, artist_id, recommender._profile_artists(db, profile)),
+        "reason": recommender.explain(db, artist_id, recommender._profile_artists(db, profile), profile.liked_tags),
     }
 
 
@@ -174,13 +181,17 @@ def artist(artist_id: str, db: sqlite3.Connection = Depends(catalog_db), _: dict
 @api.get("/me/likes")
 def likes(profile: Profile = Depends(profile_of), db: sqlite3.Connection = Depends(catalog_db)):
     return {"tracks": catalog.tracks_by_id(db, profile.liked_tracks),
-            "artists": catalog.artists_by_id(db, profile.liked_artists)}
+            "artists": catalog.artists_by_id(db, profile.liked_artists),
+            "tags": catalog.tags_by_id(db, profile.liked_tags)}
+
+
+LIKE_TABLES = {"track": "tracks", "artist": "artists", "tag": "tags"}
 
 
 @api.put("/me/likes/{kind}/{entity_id}", status_code=204)
-def like(kind: Literal["track", "artist"], entity_id: str, user: dict = Depends(current_user),
+def like(kind: Literal["track", "artist", "tag"], entity_id: str, user: dict = Depends(current_user),
          db: sqlite3.Connection = Depends(app_db), cat: sqlite3.Connection = Depends(catalog_db)):
-    table = "tracks" if kind == "track" else "artists"
+    table = LIKE_TABLES[kind]
     if not cat.execute(f"SELECT 1 FROM {table} WHERE id = ?", (entity_id,)).fetchone():
         raise HTTPException(404, "Không tìm thấy mục này")
     db.execute("INSERT OR IGNORE INTO likes (user_id, kind, entity_id) VALUES (?, ?, ?)", (user["id"], kind, entity_id))
@@ -188,7 +199,7 @@ def like(kind: Literal["track", "artist"], entity_id: str, user: dict = Depends(
 
 
 @api.delete("/me/likes/{kind}/{entity_id}", status_code=204)
-def unlike(kind: Literal["track", "artist"], entity_id: str, user: dict = Depends(current_user),
+def unlike(kind: Literal["track", "artist", "tag"], entity_id: str, user: dict = Depends(current_user),
            db: sqlite3.Connection = Depends(app_db)):
     db.execute("DELETE FROM likes WHERE user_id = ? AND kind = ? AND entity_id = ?", (user["id"], kind, entity_id))
     return Response(status_code=204)

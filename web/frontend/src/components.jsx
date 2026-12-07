@@ -53,6 +53,24 @@ export function ArtistGrid({ artists }) {
   )
 }
 
+/** Tags the user can like, shown as toggle chips. */
+export function TagPicker({ tags }) {
+  const { isLiked, toggleLike } = useSession()
+  return (
+    <p className="tags">
+      {tags.map((tag) => {
+        const liked = isLiked('tag', tag.id)
+        return (
+          <button key={tag.id} className={liked ? 'chip liked' : 'chip'} aria-pressed={liked}
+            onClick={() => toggleLike('tag', tag.id)}>
+            {liked ? '✓ ' : ''}{tag.name}
+          </button>
+        )
+      })}
+    </p>
+  )
+}
+
 export function Tags({ tags }) {
   return <p className="tags">{tags.map((tag) => <span key={tag}>{tag}</span>)}</p>
 }
