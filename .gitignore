@@ -19,6 +19,10 @@ data/raw/*
 data/interim/
 data/processed/
 data/crawl/
+data/serving/
+data/web/
+web/frontend/node_modules/
+web/frontend/dist/
 runs/
 log/
 docs/references/LightKG
