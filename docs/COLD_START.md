@@ -1,6 +1,6 @@
 # Cold-start: cold-item và cold-user
 
-Tài liệu này ghi hai protocol cold-start đang có trong repo. Cold-item có kết quả LightKG và baseline; cold-user hiện có user-disjoint baseline, chưa có kết quả LightKG.
+Tài liệu này ghi hai protocol cold-start đang có trong repo và cách web demo đang xử lý (mục 4). Cold-item có kết quả LightKG và baseline; cold-user hiện có user-disjoint baseline, chưa có kết quả LightKG.
 
 ## 1. Cold-item
 
@@ -70,3 +70,54 @@ Holdout 20% = 177 user, seed 2026; mỗi kết quả là trung bình 5 lần ph�
 - Sau khi user cung cấp lịch sử: có thể thử artist affinity như một tín hiệu phụ; trên fold này nó tăng recall nhưng chưa tăng NDCG test.
 - Không tuyên bố LightKG đã giải quyết cold-user cho tới khi có fold-specific checkpoint và đánh giá inductive.
 
+## 4. Web demo đang xử lý cold-start thế nào
+
+Mục này mô tả **code đang chạy** ở `web/backend/app/recommender.py` (nhánh `web-demo`), đối chiếu với số đo ở mục 1–2 và chính sách đề xuất ở `COLD_USER_GUIDE.md` mục 8. Cách dựng dữ liệu cho web: `web/README.md`.
+
+Web không chạy PyTorch: `scripts/09_export_vectors.py` xuất vector user và vector bài sau lan truyền của một checkpoint LightKG, web chấm `điểm = vector user · vector bài`. Hiện web dùng checkpoint **`base_s2020`** (train-only: 884 user, 64.662 bài có vector), chưa phải mô hình triển khai `full_base_s2020` (D24).
+
+### 4.1 Cold-user
+
+| Tình huống | Web làm gì | Cơ sở |
+|---|---|---|
+| Vừa đăng ký, chưa thích gì | Pop: bài có nhiều người nghe nhất (đếm trên toàn bộ dữ liệu full) | Khớp khuyến nghị mục 3 |
+| Màn hình chọn sở thích | 48 nghệ sĩ phổ biến, tối đa 3 nghệ sĩ cùng tag đầu tiên; hoặc tìm kiếm rồi bấm thích | Thiết kế, chưa đo |
+| Đã thích bài/nghệ sĩ | **Fold-in trung bình:** vector user = trung bình vector LightKG của các mục đã thích; một nghệ sĩ = trung bình vector của 5 bài phổ biến nhất của họ; mỗi mục thích tính một lần | **Chưa đo.** Đúng biến thể "trung bình embedding" của `eval_cold_user_lightkg.py`, chưa chạy |
+| Tài khoản đóng vai user Last.fm, thích thêm | Trộn vector đã train và vector fold-in, trọng số phần thích = n / (n + 10) | Hằng số chọn tay, chưa đo |
+
+Ở mọi trường hợp: bỏ bài đã nghe và đã thích (bài toán khám phá, D3); tối đa 2 bài mỗi nghệ sĩ; gợi ý đổi ngay khi bấm thích, không train lại. Mỗi gợi ý kèm một dòng giải thích lấy từ đường nối trong KG (cùng nghệ sĩ → `similar_to` → chung tag); dòng này **không phải** lý do mô hình tính ra.
+
+### 4.2 Cold-item
+
+- Danh sách gợi ý chính **chỉ có bài có vector** (bài warm của checkpoint). Bài cold không được xuất vector.
+- Mục riêng **"Bài khác từ nghệ sĩ của bạn"** dùng **luật**, không dùng mô hình: lấy nghệ sĩ trong hồ sơ (nghệ sĩ đã thích, nghệ sĩ của bài đã thích, rồi 30 nghệ sĩ có nhiều lượt nghe nhất nếu là user Last.fm), lần lượt lấy tối đa 2 bài cold mỗi nghệ sĩ, tổng 10 bài. Tập bài cold là 40.609 bài cold của bản full (D36).
+- Cơ sở: trên bảng cold (mục 1), luật nghệ sĩ đạt NDCG@10 test 0,0285, LightKG 0,0113.
+- Bài cold vẫn tìm, xem và thích được; trang của nó không có "bài tương tự" (cần vector).
+
+### 4.3 Vấn đề đã biết
+
+| # | Vấn đề | Hậu quả |
+|---|---|---|
+| P1 | ~16,2 nghìn bài có người nghe sau `t1` (80.901 bài của bản full trừ 64.662 bài có vector) không có vector, mà catalog cũng không coi là cold | Không bao giờ được gợi ý, kể cả qua luật nghệ sĩ |
+| P2 | Fold-in trung bình chưa có số đo; tài liệu này và `COLD_USER_GUIDE.md` 8.2 cấm nói LightKG giải quyết cold-user | Phần người dùng mới chỉ được báo cáo là heuristic |
+| P3 | Thích bài không có vector (bài cold hoặc bài ở P1) không đóng góp vào vector user, chỉ đóng góp nghệ sĩ | Người dùng chỉ thích các bài như vậy vẫn nhận gợi ý Pop |
+| P4 | Bài cold cùng một nghệ sĩ xếp theo ID, gần như tùy ý | Bài cold đưa ra là mẫu bất kỳ trong các bài của nghệ sĩ |
+| P5 | Luật nghệ sĩ trên web khác bản đã đo: web xếp nghệ sĩ theo lượt thích rồi tổng lượt nghe; `eval_cold.py` dùng số bài train của user với nghệ sĩ, phá hòa bằng độ phổ biến nghệ sĩ | Số 0,0285 chỉ gần đúng cho web |
+| P6 | Pop của web đếm trên toàn bộ dữ liệu; chưa chọn giữa Pop toàn bộ và Pop 20% gần nhất bằng valid (`COLD_USER_GUIDE.md` 8.1) | Có thể chưa phải fallback tốt nhất |
+| P7 | Nghệ sĩ không có trong KG thì bài của họ không có trong catalog | Không gợi ý được, đúng phạm vi của D12/D36 |
+| P8 | Các hằng số (5 bài mỗi nghệ sĩ khi fold-in, n / (n + 10), tối đa 2 bài mỗi nghệ sĩ) chọn tay | Chưa tối ưu, không nên trích như kết quả |
+
+### 4.4 Đề xuất, theo thứ tự ưu tiên
+
+1. **Dùng checkpoint `full_base_s2020`** (cần `.pth`, `id_mappings.json` và đúng thư mục `lastfm1k_full` đã train). Giải quyết P1, tăng lên 980 user và 80.901 bài có vector, đúng D24. Chỉ cần chạy lại script 09 và 08.
+2. **Sửa nhanh P1 và P3 trên web** (vài dòng, làm được ngay): coi mọi bài không có vector là ứng viên của luật nghệ sĩ; khi người dùng chỉ thích bài không có vector, gợi ý bài warm phổ biến của nghệ sĩ đó thay cho Pop.
+3. **Chạy fold cold-user trên GPU** theo `COLD_USER_GUIDE.md` 10.4, so trên valid ba cách: fold-in trung bình (web đang dùng), BPR fold-in, luật nghệ sĩ (có phá hòa bằng độ phổ biến, mục 9 của guide). Web chuyển sang cách thắng; đổi trong hàm `Recommender.user_vector`. Giải quyết P2 và một phần P8.
+4. **Chạy `eval_cold_hybrid.py`** trên valid. Nếu bản trộn hơn luật nghệ sĩ thì dùng nó cho mục bài cold. Rẻ hơn nữa: xuất thêm vector LightKG của bài cold (checkpoint có sẵn) và dùng điểm LightKG để xếp **bên trong** mỗi nghệ sĩ, thay cho thứ tự ID (P4); cần đo trước khi tuyên bố tốt hơn. Đồng thời sửa P5 để luật trên web giống bản đã đo.
+5. **Chọn loại Pop bằng valid** (P6), dùng `experiments/pop_baselines.py`.
+6. **Chỉ trộn bài cold vào danh sách chính** nếu `eval_joint.py` cho thấy không làm giảm chất lượng tổng; trước đó giữ mục riêng như hiện tại.
+
+### 4.5 Cách viết trong báo cáo
+
+- Được nói: web phục vụ được người dùng mới (Pop rồi fold-in từ lượt thích) và bài cold (luật nghệ sĩ, mục riêng); bài cold được gợi ý bằng luật vì luật hơn LightKG trên bảng cold.
+- Không được nói: LightKG giải quyết cold-user; fold-in có hiệu năng X (chưa đo); dòng giải thích là lý do mô hình đưa ra gợi ý.
+- Ghi rõ checkpoint web đang dùng (`base_s2020` hay `full_base_s2020`).
