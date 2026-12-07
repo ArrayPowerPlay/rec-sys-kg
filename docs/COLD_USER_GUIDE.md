@@ -170,40 +170,80 @@ Con số ở đây (NDCG@10 ≈ 0,02) **không so được** với bảng warm (
 ## 8. Chính sách xử lý người dùng mới **[Đề xuất]**
  
 ```
-                       người dùng mới
-                             |
-              có trả lời câu hỏi onboarding?
-                 /                         \
-               không                       có
-                 |                          |
-            Pop toàn cục        dựng hồ sơ từ nghệ sĩ/thể loại đã chọn
-                                            |
-                         mở rộng qua KG (similar_to, tag chung)
-                                            |
-                                trộn thêm Pop để bổ sung
-                                            |
-                      về sau: user nghe thêm bài → gộp vào hồ sơ
+                         người dùng mới
+                               |
+                 đã có lịch sử nghe đưa vào hệ thống?
+                    /                         \
+                  chưa                         rồi
+                   |                            |
+        có trả lời onboarding?          chuẩn hóa/mapping bài nghe
+          /                 \             vào item trong catalog/KG?
+        không               có                /            \
+         |                  |              có               không
+    Pop toàn cục     câu trả lời có         |                 |
+                     nghệ sĩ/tag trong   dựng profile từ   hỏi chọn nghệ sĩ/
+                     KG không?            item/artist đã    thể loại; nếu bỏ
+                    /          \           nhận diện         qua thì Pop
+                  không        có              |
+                   |            |        loại bài đã nghe
+             Pop + hỏi lại    tạo hồ sơ          |
+                             sở thích       profile đủ tín hiệu?
+                                  |          /             \
+                     lấy bài của nghệ sĩ   chưa             đủ
+                     đã chọn; mở rộng qua    |               |
+                     similar_to/tag chung   Pop + profile   xếp hạng theo
+                                  |          hiện có         profile
+                          trộn Pop cho phần                   |
+                          danh sách còn thiếu            cập nhật hồ sơ
+                                                           sau mỗi lượt nghe
 ```
  
 ### 8.1 Chi tiết từng nhánh
  
-**Nhánh 1: bỏ qua câu hỏi → Pop**
+**Nhánh 1: chưa có lịch sử và bỏ qua onboarding → Pop**
 - Danh sách chung, giống nhau cho mọi user.
-- Có bằng chứng thực nghiệm ($K=0$).
+- Pop là fallback khi không có tín hiệu cá nhân hóa. Thử nghiệm user-disjoint
+  có baseline Pop với $K=0$, nhưng đây không phải thử nghiệm A/B onboarding.
 - Nên chọn loại Pop (toàn train hay 20% gần nhất) dựa trên valid. Bằng chứng giữa hai loại chưa chắc: Pop 20% cuối hơn rõ ở valid nhưng chỉ nhỉnh nhẹ ở test.
-**Nhánh 2: trả lời câu hỏi → hồ sơ + KG**
-- Câu hỏi nên hỏi **nghệ sĩ hoặc thể loại** (vì đây là thực thể có sẵn trong KG), không hỏi bài hát cụ thể.
-- Gợi ý bài của nghệ sĩ đã chọn, rồi nghệ sĩ tương tự qua `similar_to`, và nghệ sĩ cùng tag.
-- Trộn thêm Pop để lấp chỗ trống.
+
+**Nhánh 2: trả lời onboarding → hồ sơ khởi tạo**
+- Hỏi **nghệ sĩ hoặc thể loại/tag**; trước khi cá nhân hóa, kiểm tra câu trả lời
+  có ánh xạ được tới nghệ sĩ/tag trong KG hay không.
+- Nếu ánh xạ được: lấy track của nghệ sĩ đã chọn trước; nếu chưa đủ ứng viên,
+  mở rộng sang nghệ sĩ nối qua `similar_to` hoặc nghệ sĩ có tag chung. Trộn Pop
+  vào phần còn thiếu để danh sách vẫn đủ độ dài.
+- Nếu không ánh xạ được lựa chọn nào: không tạo điểm KG giả; dùng Pop làm
+  fallback và có thể yêu cầu người dùng chọn lại từ danh sách có trong hệ thống.
+- Loại khỏi danh sách các track người dùng đã đánh dấu là đã nghe/bỏ qua.
 - **Chưa đo.** Có thể mô phỏng rẻ bằng cách coi $K$ nghệ sĩ nghe nhiều nhất của user holdout là "câu trả lời". Đây chỉ là **mô phỏng thay thế**: người thật chọn theo sở thích tự nhận, có thể khác lịch sử nghe, và chưa biết lệch về phía nào. Không gọi là cận trên và không trích như hiệu năng của câu hỏi onboarding.
-**Nhánh 3: có lịch sử → gộp**
-- Mỗi bài user nghe thêm được đưa vào hồ sơ.
-- Khi hồ sơ đủ dài (ví dụ đủ 20 bài trở lên) có thể cân nhắc đăng ký embedding thật cho user ở lần train lại sau đó.
+
+**Nhánh 3: lịch sử nghe có sẵn hoặc tích lũy sau onboarding**
+- Chỉ dùng track nhận diện/mapping được vào catalog hoặc KG làm tín hiệu cá nhân
+  hóa; bài không nhận diện được không được tự gán embedding.
+- Cập nhật hồ sơ sau mỗi lượt nghe mới; loại các bài đã nghe khỏi candidate nếu
+  mục tiêu là khám phá bài mới.
+- Khi có ít lịch sử, ưu tiên tín hiệu nghệ sĩ/tag và giữ Pop làm fallback; khi
+  có thêm lịch sử, tăng trọng số profile theo lịch sử. Chưa có ngưỡng K hay công
+  thức trộn điểm được xác nhận bằng thực nghiệm.
+- Nếu cần embedding user LightKG, phải fold-in hoặc huấn luyện lại theo một
+  phương pháp riêng. Chỉ thêm lịch sử vào hồ sơ không tự tạo ra embedding user
+  đã được train.
+
+**Phạm vi cold-item trong chính sách**
+- LightKG chỉ được dùng để chấm track có node trong KG và có đường liên kết
+  hữu ích (hiện chủ yếu là `performed_by`). Track không có trong KG không có
+  biểu diễn KG để chấm; cần fallback khác hoặc loại khỏi candidate.
+- Vì vậy, cold-item ở đây nghĩa là **không có tương tác huấn luyện nhưng có
+  trong KG**, không phải zero-shot cho track hoàn toàn vắng khỏi KG. Biểu diễn
+  của track có thể nhận tín hiệu qua lan truyền KG, nhưng không có tín hiệu
+  tương tác trực tiếp của chính track trong train.
 ### 8.2 Điều không nên tuyên bố
  
 - Không nói artist affinity "tốt hơn" Pop cho user mới (chưa có bằng chứng).
 - Không nói LightKG xử lý được cold-user (chưa đo).
 - Không trích số của mô phỏng $K$ như hiệu năng của câu hỏi onboarding.
+- Không nói LightKG gợi ý được track hoàn toàn vắng khỏi KG; kết quả cold-item
+  chỉ áp dụng cho candidate có trong KG.
 ---
  
 ## 9. Một cải tiến rẻ nên thử: Pop làm tiêu chí phá hòa **[Đề xuất]**
@@ -381,7 +421,6 @@ python -m rec_sys_kg.lightkg.eval_cold_user_lightkg \
 ```
 
 Thay `BEST_CHECKPOINT.pth` bằng checkpoint tốt nhất theo `result.json`/log. Người chạy cần trả lại checkpoint, `result.json`, log, hai JSON đánh giá và `fold_manifest.json`; cần chuyển riêng toàn bộ thư mục `data/processed/cold_user/fold_2026/` vì Git bỏ qua dữ liệu. Đây là BPR fold-in trên vector LightKG đã đóng băng, không phải LightKG có embedding user-inductive được huấn luyện trực tiếp.
----
  
 ## 11. Cách chạy và mở rộng
  
