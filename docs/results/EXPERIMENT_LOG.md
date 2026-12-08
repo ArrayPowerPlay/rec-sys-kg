@@ -401,4 +401,15 @@ Baseline chuẩn còn thiếu (T2) được train lại luôn (1 seed, giới h�
 
 `eval_cold_item_foldin.py --lightgcn-checkpoint runs/lightgcn/lightgcn_s2020/checkpoints/LightGCN-Dec-08-2026_06-15-12.pth --device cpu`: warm check khớp RecBole **đúng từng chữ số** (valid 0,0846/0,0846, test 0,0446/0,0446) — xác nhận code chấm đúng trước khi tin số cold. Số cold (`lightgcn_random_pad`): valid NDCG@10 0,0032 (650 user), test 0,0029 (652 user) — rất gần "ngẫu nhiên" ở mục 3 cũ (0,0026/0,0022), đúng như dự đoán vì LightGCN không có kênh nào để biết gì về bài thêm sau khi train. File: `runs/lightgcn/lightgcn_s2020/cold_foldin_result.json`.
 
-**Còn lại:** `colditem_s2020/2021/2022` (LightKG trên fold `data/processed/cold_item/fold_main/`) đang train trên GPU (3 seed song song). Chấm bằng `eval_cold_item_foldin.py --checkpoint ... --device cuda:0` ngay khi mỗi seed có checkpoint; ghi số vào `EXPERIMENT_RESULTS.md` mục 3b khi đủ cả 3.
+**Lỗi tìm thấy khi chấm `colditem_s2020` lần đầu (đã sửa):** `patch_by_token` (dùng cho user/relation/entity) giả định số hàng bảng embedding bằng đúng số token trong vocab — đúng cho user/entity nhưng **sai cho `relation_embedding`**: LightKG tạo bảng này với `2 * n_relations - 1` hàng (forward + reverse quan hệ do model tự thêm, không có token nào đại diện cho nửa sau), nên `src_table[1:]` (12 hàng) không khớp với số token thật (6 hàng) — lỗi `ValueError: shape mismatch` khi chạy, dừng đúng lúc chứ không âm thầm sai số. Đã thêm hàm riêng `patch_relation_table`: kiểm vocab quan hệ giống nhau *từng token, đúng thứ tự* giữa fold và bản gốc (loại cạnh cold-item không đổi loại quan hệ nào, nên vocab phải giống), rồi copy **toàn bảng** theo vị trí (không qua `token2id`). `colditem_s2020` chấm lại sau khi sửa, khớp RecBole đúng từng chữ số (valid 0,0890/0,0890).
+
+**Kết quả seed 2020, 2021 (`--checkpoint runs/lightkg/gpu/colditem_s{seed}/checkpoints/*.pth --device cuda:N`):**
+
+| Seed | Warm check (valid, ours/RecBole) | Cold NDCG@10 valid | Cold NDCG@10 test |
+|---|---|---|---|
+| 2020 | 0,0890 / 0,0890 | 0,0041 | 0,0032 |
+| 2021 | 0,0911 / 0,0914 | 0,0235 | 0,0297 |
+
+**Quan sát đáng chú ý, chưa giải thích được:** hai seed lệch nhau 6–9 lần ở số cold, dù `patched_rows` giống nhau hệt (884 user, 13 hàng relation, 70.168 entity — loại trừ khả năng lỗi vá lệch hàng) và warm check đều sát RecBole (lệch 0,0000 và 0,0003 — mức lệch nhỏ, đúng như tài liệu dự kiến do cạnh cold được phục hồi làm đổi bậc nghệ sĩ). Seed 2021 còn cho số cao hơn cả bảng cũ "edge có lúc train" ở mục 3 (0,0107 ± 0,0014 valid). Giả thuyết: cơ chế này chỉ có **một lần suy luận, không có bước tối ưu nào** (khác BPR fold-in của cold-user), nên kết quả hoàn toàn phụ thuộc vào việc vector khởi tạo ngẫu nhiên (cố định cùng seed 2026 cho mọi lần chấm) "tình cờ" thẳng hàng tới đâu với hướng embedding nghệ sĩ mà checkpoint đó học được — không có gì sửa sai nếu lệch hướng. Cần seed 2022 để biết đây là nhiễu lớn thật của cơ chế (kết luận quan trọng, nên ghi vào báo cáo nếu đúng) hay hai seed này tình cờ là hai cực.
+
+**Còn lại:** `colditem_s2022` đang train trên GPU. Chấm xong sẽ tính trung bình ± std 3 seed và ghi kết luận cuối vào `EXPERIMENT_RESULTS.md` mục 3b.

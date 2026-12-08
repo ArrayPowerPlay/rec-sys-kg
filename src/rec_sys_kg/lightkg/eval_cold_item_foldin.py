@@ -158,6 +158,37 @@ def patch_by_token(src_dataset, src_table: np.ndarray, src_field: str,
     return len(src_tokens)
 
 
+def patch_relation_table(src_dataset, src_table: np.ndarray, src_field: str,
+                          dst_dataset, dst_weight: np.ndarray, dst_field: str) -> int:
+    """Copy LightKG's relation embedding table wholesale (not via token2id, unlike
+    patch_by_token above).
+
+    LightKG sizes ``relation_embedding`` as ``2 * n_relations - 1`` rows: row 0 is
+    [PAD], rows ``1..n_relations-1`` are the forward relations aligned to
+    ``field2id_token``, and the remaining ``n_relations-1`` rows are the *reverse*
+    relations the model adds internally -- positional constructs with no vocabulary
+    token, so ``token2id`` cannot address them. Removing the cold tracks'
+    ``performed_by`` triples changes no relation *type* (only which tracks carry
+    that relation), so the fold's and full dataset's relation vocabularies are
+    expected to be identical, in which case the whole table lines up position by
+    position and can be copied directly.
+    """
+    src_tokens = [str(t) for t in src_dataset.field2id_token[src_field]]
+    dst_tokens = [str(t) for t in dst_dataset.field2id_token[dst_field]]
+    if src_tokens != dst_tokens:
+        raise ValueError(
+            f"{dst_field}: expected the exact same relation vocab (same tokens, same order) "
+            f"between fold and full dataset; fold={src_tokens}, full={dst_tokens}"
+        )
+    if src_table.shape != dst_weight.shape:
+        raise ValueError(
+            f"{dst_field}: relation embedding table shape differs despite identical vocab "
+            f"({src_table.shape} vs {dst_weight.shape}) -- 2*n_relations-1 sizing assumption may be stale"
+        )
+    dst_weight[:] = src_table
+    return src_table.shape[0]
+
+
 def warm_check(dataset, user_emb: np.ndarray, item_emb: np.ndarray, files: dict, splits: list) -> dict:
     """Same ranking code as eval_cold.py's warm check, factored out for reuse here."""
     uid_field, iid_field = dataset.uid_field, dataset.iid_field
@@ -217,8 +248,8 @@ def foldin_cold_results(checkpoint_file: Path, fold_data_dir: Path, full_data_di
 
     n_user = patch_by_token(fold_dataset, tables["user"], uid_field, full_dataset, user_weight, uid_field,
                              require_full_coverage=True)
-    n_relation = patch_by_token(fold_dataset, tables["relation"], relation_field, full_dataset, relation_weight,
-                                 relation_field, require_full_coverage=True)
+    n_relation = patch_relation_table(fold_dataset, tables["relation"], relation_field, full_dataset,
+                                       relation_weight, relation_field)
     n_entity = patch_by_token(fold_dataset, tables["entity"], entity_field, full_dataset, entity_weight,
                                entity_field, require_full_coverage=False)
 
