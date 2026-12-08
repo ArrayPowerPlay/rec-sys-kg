@@ -410,6 +410,29 @@ Baseline chuẩn còn thiếu (T2) được train lại luôn (1 seed, giới h�
 | 2020 | 0,0890 / 0,0890 | 0,0041 | 0,0032 |
 | 2021 | 0,0911 / 0,0914 | 0,0235 | 0,0297 |
 
-**Quan sát đáng chú ý, chưa giải thích được:** hai seed lệch nhau 6–9 lần ở số cold, dù `patched_rows` giống nhau hệt (884 user, 13 hàng relation, 70.168 entity — loại trừ khả năng lỗi vá lệch hàng) và warm check đều sát RecBole (lệch 0,0000 và 0,0003 — mức lệch nhỏ, đúng như tài liệu dự kiến do cạnh cold được phục hồi làm đổi bậc nghệ sĩ). Seed 2021 còn cho số cao hơn cả bảng cũ "edge có lúc train" ở mục 3 (0,0107 ± 0,0014 valid). Giả thuyết: cơ chế này chỉ có **một lần suy luận, không có bước tối ưu nào** (khác BPR fold-in của cold-user), nên kết quả hoàn toàn phụ thuộc vào việc vector khởi tạo ngẫu nhiên (cố định cùng seed 2026 cho mọi lần chấm) "tình cờ" thẳng hàng tới đâu với hướng embedding nghệ sĩ mà checkpoint đó học được — không có gì sửa sai nếu lệch hướng. Cần seed 2022 để biết đây là nhiễu lớn thật của cơ chế (kết luận quan trọng, nên ghi vào báo cáo nếu đúng) hay hai seed này tình cờ là hai cực.
+**Seed 2022 xong, cùng mẫu hình với 2021:**
 
-**Còn lại:** `colditem_s2022` đang train trên GPU. Chấm xong sẽ tính trung bình ± std 3 seed và ghi kết luận cuối vào `EXPERIMENT_RESULTS.md` mục 3b.
+| Seed | Warm check (valid, ours/RecBole) | Cold NDCG@10 valid | Cold NDCG@10 test |
+|---|---|---|---|
+| 2020 | 0,0890 / 0,0890 | 0,0041 | 0,0032 |
+| 2021 | 0,0911 / 0,0914 | 0,0235 | 0,0297 |
+| 2022 | 0,0927 / 0,0936 | 0,0224 | 0,0276 |
+
+**Đã tìm nguyên nhân trực tiếp (không phải lỗi code):** đọc trực tiếp `model.relation_embedding.weight` của mỗi checkpoint fold, mọi quan hệ (không chỉ `performed_by`) — script tạm, CPU, build lại dataset + model từ checkpoint, không cần sửa code.
+
+| Checkpoint | Seed | Fold | `performed_by` | `similar_to` | 3 lớp tag | `[UI-Relation]` |
+|---|---|---|---|---|---|---|
+| `base_s2020` | 2020 | không (KG gốc) | 10,645 | 0,253 | ≈ 0 | 5,304 |
+| `full_base_s2020` | 2020 | không (KG gốc, full) | 10,576 | 0,347 | ≈ 0 | 5,617 |
+| `colduser_f2026_s2020` | 2020 | cold-user | 8,691 | 1,774 | ≈ 0 | ≈ 0 |
+| `colduser_f2026_s2021` | 2021 | cold-user | 8,299 | 1,743 | ≈ 0 | ≈ 0 |
+| `colduser_f2026_s2022` | 2022 | cold-user | −8,365 | 1,532 | ≈ 0 | ≈ 0 |
+| `colditem_s2020` | 2020 | item-fold | **≈ 0,0000** | **≈ 0** | ≈ 0 | **≈ 0,0000** |
+| `colditem_s2021` | 2021 | item-fold | 10,136 | 1,186 | ≈ 0 | 8,351 |
+| `colditem_s2022` | 2022 | item-fold | 10,275 | 1,257 | ≈ 0 | 8,321 |
+
+**Phát hiện quan trọng hơn ban đầu nghĩ:** không phải chỉ `performed_by` bằng 0 ở `colditem_s2020` — **toàn bộ** trọng số quan hệ của checkpoint này (kể cả `[UI-Relation]`, quan hệ user-item, lẽ ra luôn phải khác 0 vì đó là tín hiệu huấn luyện chính) đều sụp về gần 0. Và đây **không phải** hiện tượng chung của "seed 2020": ba checkpoint seed-2020 khác (`base_s2020`, `full_base_s2020`, `colduser_f2026_s2020`, train trên dữ liệu **không** bỏ cạnh cold-item) đều có trọng số bình thường. Vậy hiện tượng có vẻ riêng của tổ hợp **(fold item-fold, seed 2020)**: khi mọi trọng số quan hệ ≈ 0, công thức lan truyền của LightKG (trung bình các lớp, lớp 0 là embedding thô, các lớp sau bị nhân bởi trọng số ≈0 nên ≈0) suy biến thành gần giống chia embedding thô cho (số lớp + 1) — tức **lan truyền đồ thị tắt hẳn**, mô hình học gần như matrix factorization thuần qua BPR trên embedding thô, không qua đồ thị nào. Vẫn đạt NDCG@10 warm bình thường (0,089, mục 3b) vì tín hiệu user-item chính vẫn học được qua embedding thô (không cần lan truyền) — **đây là lý do NDCG warm không phát hiện được hiện tượng này**, phải đọc trực tiếp trọng số quan hệ mới thấy.
+
+**Câu hỏi còn mở, giao agent con điều tra riêng (2026-12-08):** tại sao đúng tổ hợp (item-fold, seed 2020) làm lan truyền sụp hoàn toàn, trong khi seed 2020 trên các fold/dữ liệu khác thì bình thường, và seed 2021/2022 trên cùng item-fold cũng bình thường? Hướng điều tra gợi ý: đọc log W&B/`train/loss parts` theo từng epoch của `colditem_s2020` xem trọng số quan hệ (hoặc tỉ lệ `bpr`/`contrastive`) có dấu hiệu sụp dần hay sụp ngay từ đầu; so khởi tạo `relation_embedding` ban đầu (trước train) của `colditem_s2020` với `colduser_f2026_s2020` (cùng seed 2020, khác fold) xem có khác nhau ở bước khởi tạo hay chỉ khác ở động lực học; kiểm xem loss tương phản (`cos_loss`) hay learning rate có tương tác gì đặc biệt với quy mô entity nhỏ hơn của item-fold (70.169 so với 106.391 bản gốc) làm gradient của `relation_embedding` không ổn định ở đúng seed này.
+
+**Kết luận cho báo cáo (ghi đủ cả 3 seed, không dùng trung bình ± std vì phân phối hai cực, xem `EXPERIMENT_RESULTS.md` mục 3b):** "thêm cạnh sau deploy, suy luận một lần, không train lại" hiệu quả hay không phụ thuộc vào việc lần train đó có lan truyền đồ thị hoạt động thật hay không — một lần sụp lan truyền hoàn toàn (1/3 seed ở đây) làm cơ chế vô dụng dù NDCG warm vẫn bình thường. Gợi ý nếu triển khai thật: kiểm trọng số quan hệ (đặc biệt `[UI-Relation]` và `performed_by`) của checkpoint đang dùng trước khi tin cơ chế này cho bài mới.
