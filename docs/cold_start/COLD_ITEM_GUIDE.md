@@ -18,9 +18,9 @@ trừ khi cần để giải thích cách đọc.
     được thêm cạnh + suy luận một lần (D37, 2026-12-08) — bảng ở `EXPERIMENT_RESULTS.md` mục 3b.
 - Kết quả (A): LightKG hơn ngẫu nhiên/độ phổ biến nghệ sĩ nhưng **thua** luật đơn giản "bài của
   nghệ sĩ user hay nghe".
-- Kết quả (B): dao động mạnh theo seed — 2/3 seed tốt hơn cả (A), 1/3 seed gần như vô dụng vì một
-  lần train hỏng cụ thể một trọng số quan hệ (`performed_by`), không phải lỗi thiết kế cơ chế.
-  Xem mục 4.5.
+- Kết quả (B): dao động mạnh theo seed — 2/4 seed tốt hơn cả (A), **2/4 seed (50%) gần như vô
+  dụng** vì một lần train hỏng cụ thể một trọng số quan hệ (`performed_by`) — tỉ lệ cao, không
+  phải lỗi hiếm gặp. Đây là hạn chế thật của cơ chế, không phải lỗi thiết kế. Xem mục 4.5.
 
 ## 2. Vì sao phải tách hai tình huống
 
@@ -105,30 +105,38 @@ Bảng đầy đủ: `EXPERIMENT_RESULTS.md` mục 3b. Tóm tắt (test NDCG@10)
 | LightKG, vá + suy luận 1 lần | 2020 | 0,0032 (≈ LightGCN, gần như vô dụng) |
 | LightKG, vá + suy luận 1 lần | 2021 | 0,0297 (hơn cả bảng mục 3 cũ 0,0113 ± 0,0047) |
 | LightKG, vá + suy luận 1 lần | 2022 | 0,0276 (tương tự 2021) |
-| LightKG, vá + suy luận 1 lần | 2023 | xem `EXPERIMENT_RESULTS.md` mục 3b (có thể đang cập nhật) |
+| LightKG, vá + suy luận 1 lần | 2023 | 0,0015 (≈ seed 2020, gần như vô dụng) |
 
-**Không dùng trung bình ± std** cho hàng LightKG — phân phối hai cực (một seed hỏng, hai seed
-tốt), không phải nhiễu ngẫu nhiên quanh một giá trị trung tâm.
+**2/4 seed (50%) hỏng, 2/4 bình thường — không dùng trung bình ± std** cho hàng LightKG — phân
+phối hai cực rõ rệt, không phải nhiễu ngẫu nhiên quanh một giá trị trung tâm. Tỉ lệ 50% quan sát
+được ở đây cao hơn nhiều so với "một lần hiếm gặp" — nên coi đây là rủi ro thường gặp của cơ chế,
+không phải ngoại lệ.
 
-### 4.4 Vì sao seed 2020 gần như vô dụng (đã điều tra, xem `EXPERIMENT_LOG.md` mục 13)
+### 4.4 Vì sao 2/4 seed gần như vô dụng (đã điều tra, xem `EXPERIMENT_LOG.md` mục 13, 13.1)
 
-Đọc trực tiếp `model.relation_embedding.weight` của checkpoint `colditem_s2020` (không train
-lại, chỉ load checkpoint) cho thấy: quan hệ **`performed_by`** — đúng và duy nhất loại cạnh nối
-bài cold vào đồ thị — có trọng số **≈ 0 ở cả hai chiều** (mọi checkpoint khác đều ~10,1–10,6 ở
-chiều thuận). Quan hệ user-item (`[UI-Relation]`) vẫn khỏe bình thường ở chiều nghịch, nên NDCG
-warm của checkpoint này vẫn bình thường (0,089) — **không phải** cả KG bị tắt, chỉ riêng con
-đường bài cold cần dùng bị chết. Đã loại trừ khởi tạo xấu (giá trị ban đầu bình thường); đây là
-sụp trong lúc train. Giả thuyết khả tín nhất (chưa kiểm chứng thêm): tín hiệu `performed_by` phần
-lớn trùng lặp với tín hiệu user-item cho warm ranking, nên vùng tối ưu quanh hệ số này khá phẳng
-— các seed có thể hội tụ về các điểm tối-ưu-ngang-nhau-cho-warm khác nhau, một trong số đó triệt
-tiêu hẳn `performed_by`. Không phát hiện được chỉ bằng NDCG warm.
+Đọc trực tiếp `model.relation_embedding.weight` của hai checkpoint hỏng (`colditem_s2020`,
+`colditem_s2023`, không train lại, chỉ load checkpoint) cho thấy cùng một mẫu hình: quan hệ
+**`performed_by`** — đúng và duy nhất loại cạnh nối bài cold vào đồ thị — có trọng số **≈ 0 ở cả
+hai chiều** (hai checkpoint lành, `colditem_s2021/2022`, và mọi checkpoint khác đều ~10,1–10,6 ở
+chiều thuận). Quan hệ user-item (`[UI-Relation]`) vẫn khỏe bình thường ở chiều nghịch ở cả hai
+checkpoint hỏng, nên NDCG warm vẫn bình thường (0,089 và 0,088) — **không phải** cả KG bị tắt,
+chỉ riêng con đường bài cold cần dùng bị chết. Đã loại trừ khởi tạo xấu (giá trị ban đầu bình
+thường, kiểm trên seed 2020); đây là sụp trong lúc train. Giả thuyết khả tín nhất (chưa kiểm
+chứng thêm): tín hiệu `performed_by` phần lớn trùng lặp với tín hiệu user-item cho warm ranking,
+nên vùng tối ưu quanh hệ số này khá phẳng — các seed có thể hội tụ về các điểm tối-ưu-ngang-nhau-
+cho-warm khác nhau, một số trong đó triệt tiêu hẳn `performed_by`. Tỉ lệ 50% quan sát được càng
+ủng hộ giả thuyết "vùng phẳng, dễ rơi vào" hơn là "ngoại lệ hiếm". Không phát hiện được chỉ bằng
+NDCG warm.
 
 ### 4.5 Gợi ý nếu triển khai thật
 
 Trước khi tin cơ chế "thêm cạnh sau deploy, suy luận một lần" cho một checkpoint cụ thể: **kiểm
 `|relation_embedding[performed_by]| > epsilon` (cả hai chiều)** ngay sau khi train. Nếu gần 0,
 coi như checkpoint đó không dùng KG được cho bài mới, bất kể NDCG warm ra sao — đây là cách duy
-nhất phát hiện được vấn đề, NDCG warm không đủ.
+nhất phát hiện được vấn đề, NDCG warm không đủ. **Với tỉ lệ hỏng quan sát được là 50%, không nên
+coi cơ chế này đáng tin cậy mặc định** — nên luôn kiểm trước, và chuẩn bị phương án dự phòng (ví
+dụ train lại với seed khác, hoặc dùng heuristic "bài của nghệ sĩ user hay nghe" ở mục 3 làm
+fallback, vì heuristic này vẫn mạnh hơn mọi kết quả LightKG đo được ở cả hai tình huống).
 
 ## 5. Khuyến nghị triển khai hiện tại
 

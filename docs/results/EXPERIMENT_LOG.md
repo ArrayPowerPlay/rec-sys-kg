@@ -448,3 +448,23 @@ Hai điều rút ra, **khác với nhận định ban đầu** (ghi nhầm là "
 **Giả thuyết khả tín nhất (chưa kiểm chứng thêm, agent con đề xuất):** tín hiệu `performed_by` phần lớn trùng lặp với tín hiệu tương tác user-item cho mục tiêu warm ranking (khớp phát hiện cũ của chính project ở mục 5 của `EXPERIMENT_RESULTS.md`: "KG tối thiểu ≈ KG đầy đủ" cho warm). Với `weight_decay` kéo các hệ số vô hướng ít dùng về 0 và không có gì ép đối xứng giữa hai chiều, vùng tối ưu quanh các hệ số 1 chiều này khá phẳng — seed khác nhau có thể hội tụ về các điểm tối-ưu-ngang-nhau-cho-warm khác nhau, một trong số đó vô tình triệt tiêu hẳn `performed_by`. Có thể đây là đặc tính của cả bộ dữ liệu chính (không riêng item-fold), tình cờ bị phát hiện ở đây; tỉ lệ xảy ra thật (ở đây là 1/9 checkpoint seed-2020/các seed khác quan sát được) **chưa xác nhận**, cần thêm run mới biết chắc — không tự train thêm khi chưa thống nhất vì tốn GPU.
 
 **Kết luận cho báo cáo (ghi đủ cả 3 seed, không dùng trung bình ± std vì phân phối hai cực, xem `EXPERIMENT_RESULTS.md` mục 3b):** "thêm cạnh sau deploy, suy luận một lần, không train lại" hiệu quả hay không phụ thuộc vào việc lần train đó có học được trọng số **`performed_by`** khác 0 hay không (không phải "lan truyền đồ thị nói chung" như ghi nhầm ban đầu) — một thất bại huấn luyện cô lập ở đúng quan hệ này (1/3 seed ở đây) làm cơ chế vô dụng cho bài cold, dù NDCG warm vẫn hoàn toàn bình thường (không phát hiện được nếu chỉ nhìn NDCG warm). Gợi ý nếu triển khai thật: kiểm `|relation_embedding[performed_by]| > epsilon` (cả hai chiều) ngay sau mỗi lần train trước khi tin cơ chế này cho bài mới; chưa implement, chỉ là gợi ý của agent con.
+
+### 13.1 Seed thứ 4 (`colditem_s2023`, 2026-12-08, chiều): lặp lại đúng lỗi, tỉ lệ nay là 2/4
+
+Theo yêu cầu chủ dự án, train thêm `colditem_s2023` (cùng lệnh, chỉ đổi `--seed 2023`) để xem seed
+2020 có phải ngoại lệ hiếm hay không. Kết quả: best epoch 2, valid NDCG@10 warm 0,0879 (bình
+thường). Chấm `eval_cold_item_foldin.py` cho NDCG@10 **0,0021 valid / 0,0015 test** — còn thấp
+hơn cả seed 2020 (0,0041/0,0032), tức gần ngẫu nhiên hơn.
+
+Đọc trực tiếp `relation_embedding` của checkpoint này: `performed_by` thuận = −0,00000, nghịch =
+1,96e-41 (coi như 0, mức nhiễu số học float32) — **đúng mẫu hình đã thấy ở seed 2020**. `similar_to`
+nghịch = 13,03 và `[UI-Relation]` nghịch = 12,10 (cả hai vẫn khỏe, trong khoảng bình thường),
+xác nhận đây vẫn là "chỉ `performed_by` chết", không phải toàn bộ lan truyền tắt.
+
+**Tỉ lệ quan sát được nay là 2/4 seed (2020, 2023) bị, 2/4 seed (2021, 2022) bình thường — 50%,
+không còn là hiện tượng hiếm.** Đây đổi đáng kể cách đọc kết quả: không thể coi lỗi này là "may
+rủi một lần", phải coi nó là một rủi ro thường gặp của chính cơ chế "suy luận một lần không tối
+ưu" trên tham số `performed_by`. Giả thuyết "vùng tối ưu phẳng" (mục 13 phía trên) càng có cơ sở
+hơn với tỉ lệ 50% này, nhưng vẫn chưa kiểm chứng được nguyên nhân gốc chắc chắn hơn — cần nhìn ở
+mức thống kê (nhiều seed hơn, hoặc kiểm trên dữ liệu `lastfm1k` chính không qua item-fold) nếu
+muốn kết luận chắc hơn. File: `runs/lightkg/gpu/colditem_s2023/cold_foldin_result.json`.
