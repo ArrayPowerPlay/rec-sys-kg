@@ -120,9 +120,12 @@ def export_lightkg(args: argparse.Namespace) -> None:
     mapping_file = checkpoint_file.parent / "id_mappings.json"
     if mapping_file.exists():
         saved = json.loads(mapping_file.read_text(encoding="utf-8"))
-        if saved[uid] != users or saved[iid] != items:
-            sys.exit(f"The data in {data_dir} does not match {mapping_file}; use the data the model was trained on.")
-        print("id mappings match the training run", flush=True)
+        # Entities and relations matter too: a different order would scramble the propagation silently.
+        differing = [f for f, tokens in saved.items() if [str(t) for t in dataset.field2id_token[f]] != tokens]
+        if differing:
+            sys.exit(f"The data in {data_dir} does not match {mapping_file} for {differing}; "
+                     "use the data folder the model was trained on.")
+        print(f"id mappings match the training run ({', '.join(saved)})", flush=True)
     elif full:
         sys.exit(f"{mapping_file} not found; copy it together with the checkpoint.")
 

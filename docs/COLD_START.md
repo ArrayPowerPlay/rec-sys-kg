@@ -74,7 +74,7 @@ Holdout 20% = 177 user, seed 2026; mỗi kết quả là trung bình 5 lần ph�
 
 Mục này mô tả **code đang chạy** ở `web/backend/app/recommender.py` (nhánh `web-demo`), đối chiếu với số đo ở mục 1–2 và chính sách đề xuất ở `COLD_USER_GUIDE.md` mục 8. Cách dựng dữ liệu cho web: `web/README.md`.
 
-Web không chạy PyTorch: `scripts/09_export_vectors.py` xuất vector user và vector bài sau lan truyền của một checkpoint LightKG, web chấm `điểm = vector user · vector bài`. Hiện web dùng checkpoint **`base_s2020`** (train-only: 884 user, 64.662 bài có vector), chưa phải mô hình triển khai `full_base_s2020` (D24).
+Web không chạy PyTorch: `scripts/09_export_vectors.py` xuất vector user và vector bài sau lan truyền của một checkpoint LightKG, web chấm `điểm = vector user · vector bài`. Từ 2026-12-08 web dùng checkpoint triển khai **`full_base_s2020`** (D24: train trên toàn bộ dữ liệu, 980 user, 80.901 bài có vector), cùng bộ `data/processed` của server. Trước đó dùng `base_s2020` (train-only, 884 user, 64.662 bài).
 
 ### 4.1 Cold-user
 
@@ -99,7 +99,7 @@ Web không chạy PyTorch: `scripts/09_export_vectors.py` xuất vector user và
 
 | # | Vấn đề | Hậu quả |
 |---|---|---|
-| P1 | ~16,2 nghìn bài có người nghe sau `t1` (80.901 bài của bản full trừ 64.662 bài có vector) không có vector, mà catalog cũng không coi là cold | Chỉ được gợi ý qua luật nghệ sĩ (dưới 5 lượt thích); với fold-in và user Last.fm thì không bao giờ |
+| P1 | **Đã hết từ 2026-12-08 (web dùng `full_base_s2020`).** Trước đó: ~16,2 nghìn bài có người nghe sau `t1` (80.901 bài của bản full trừ 64.662 bài có vector) không có vector, mà catalog cũng không coi là cold | Chỉ được gợi ý qua luật nghệ sĩ (dưới 5 lượt thích); với fold-in và user Last.fm thì không bao giờ |
 | P2 | Fold-in trung bình chưa có số đo; tài liệu này và `COLD_USER_GUIDE.md` 8.2 cấm nói LightKG giải quyết cold-user | Phần người dùng mới chỉ được báo cáo là heuristic |
 | P3 | Thích bài không có vector (bài cold hoặc bài ở P1) không đóng góp vào vector user, chỉ đóng góp nghệ sĩ | Dưới 5 lượt thích: không sao, luật dùng nghệ sĩ của bài. Từ 5 lượt thích mà không mục nào có vector: quay về luật nghệ sĩ |
 | P4 | Bài cold cùng một nghệ sĩ xếp theo ID, gần như tùy ý | Bài cold đưa ra là mẫu bất kỳ trong các bài của nghệ sĩ |
@@ -112,7 +112,7 @@ Web không chạy PyTorch: `scripts/09_export_vectors.py` xuất vector user và
 
 ### 4.4 Đề xuất, theo thứ tự ưu tiên
 
-1. **Dùng checkpoint `full_base_s2020`** (cần `.pth`, `id_mappings.json` và đúng thư mục `lastfm1k_full` đã train). Giải quyết P1, tăng lên 980 user và 80.901 bài có vector, đúng D24. Chỉ cần chạy lại script 09 và 08.
+1. **[Đã làm 2026-12-08]** **Dùng checkpoint `full_base_s2020`** (cần `.pth`, `id_mappings.json` và đúng thư mục `lastfm1k_full` đã train). Giải quyết P1, tăng lên 980 user và 80.901 bài có vector, đúng D24. Chỉ cần chạy lại script 09 và 08.
 2. ~~Sửa nhanh P1 và P3~~: đã làm một phần khi thêm giai đoạn luật nghệ sĩ (luật lấy mọi bài có người nghe, không cần vector; bài không có vector vẫn góp nghệ sĩ). Phần còn lại của P1 hết khi làm đề xuất 1.
 3. **Chạy fold cold-user trên GPU** theo `COLD_USER_GUIDE.md` 10.4, so trên valid ba cách theo từng K: fold-in trung bình, BPR fold-in, luật nghệ sĩ (có phá hòa bằng độ phổ biến, mục 9 của guide). Kết quả quyết định **ngưỡng chuyển** từ luật sang mô hình (hiện là 5, P8) và có nên chuyển hay không. Đổi trong `Recommender.user_vector` và hằng `FOLD_IN_MIN_LIKES`. Giải quyết P2 và một phần P8.
 4. **Giảm P9 nếu số đo ủng hộ:** thay vì đổi hẳn ở ngưỡng, trộn điểm luật và điểm fold-in với trọng số tăng dần theo số lượt thích; hoặc tạo một vector cho mỗi nhóm sở thích rồi xen kẽ kết quả. Chỉ làm sau đề xuất 3.

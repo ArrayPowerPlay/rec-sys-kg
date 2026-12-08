@@ -40,6 +40,10 @@ khi đang dùng nó. Không dùng nó để nhận xét chất lượng LightKG.
 
 1. Lấy từ server: thư mục `checkpoints/` của run full (`.pth` và `id_mappings.json`) **và** đúng thư mục
    `data/processed/lastfm1k_full/` đã dùng để train (`.inter`, `.kg`, `.link`, `entities.tsv`).
+   **Không dùng bản `data/processed` tự dựng lại trên máy khác:** cache crawl mỗi máy hơi khác nhau nên
+   số tag và thứ tự entity lệch (đã gặp: 171.752 so với 171.742 bộ ba, 260 tag lệch số). Script 09 so
+   cả 4 bảng của `id_mappings.json` và dừng nếu lệch, vì khi đó lan truyền sai mà không báo lỗi.
+   Vì vậy cũng **đừng chạy lại stage 4–7** trên máy đang chạy web, nếu không sẽ ghi đè bộ của server.
 2. Xuất vector trong môi trường mô hình `envs/lightkg` (xem `docs/SERVER_SETUP.md`), CPU là đủ.
    Chạy ngay trên server cũng được rồi tải `vectors.npz` về.
 
@@ -70,7 +74,9 @@ $env:PYTHONPATH = "src"
 & $py scripts/09_export_vectors.py lightkg --checkpoint <đường dẫn file .pth>
 ```
 
-Đường xuất từ checkpoint run full (`--full-data`) **chưa được chạy thử**.
+Đã chạy với run full `full_base_s2020` (2026-12-08): 980 user, 80.901 bài có vector, 4 bảng ánh xạ khớp.
+Run full không có tập để chấm; kiểm tra thô là bài user đã nghe chiếm ~72% top-100 của chính user đó
+(ngẫu nhiên ~2,8%), chỉ để biết vector không hỏng, không phải số đo chất lượng.
 
 Tài khoản và lượt thích nằm trong `app.db` nên không mất khi tạo lại catalog. ID bài hát phụ thuộc
 dữ liệu: nếu đổi sang bộ dữ liệu được sinh trên máy khác, hãy xóa `data/web/app.db` để lượt thích cũ
