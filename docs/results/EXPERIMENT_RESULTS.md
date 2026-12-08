@@ -73,6 +73,17 @@ Bài cold là bài ngoài danh mục huấn luyện nhưng có nghệ sĩ trong 
 - Một bài cold chỉ có một cạnh tới nghệ sĩ và embedding riêng của nó gần như chưa học, nên điểm của nó chủ yếu phản ánh nghệ sĩ. Đây là nhận định từ số liệu, chưa kiểm chứng sâu hơn.
 - **Hạn chế:** danh sách bài cold được chọn bằng thông tin giai đoạn đánh giá (bài có ≥ 2 user nghe sau `t1`), nên số tuyệt đối lạc quan; mọi phương pháp chịu như nhau nên so sánh vẫn công bằng. Chi tiết: `EXPERIMENT_LOG.md` mục 5.
 
+### 3b. Bảng cold-item sau khi deploy (item-fold, D37, cùng bài/positive với mục 3 nhưng KG edge thêm *sau* khi train — đang chạy, cập nhật dần)
+
+Trả lời câu hỏi mục 3 **không** đo được: cổng quyết định (`EXPERIMENT_LOG.md` mục 11) cho thấy bài cold ở mục 3 đã dịch khỏi random init ~45% mức dịch của bài warm trong lúc train, nên không đại diện cho "bài hoàn toàn mới sau khi deploy". Bảng này dùng **đúng 36.222 bài cold và đúng cặp valid/test** của mục 3, chỉ đổi: checkpoint train trên fold đã bỏ cạnh `performed_by` của các bài này (`data/processed/cold_item/fold_main/`), rồi phục hồi cạnh + suy luận một lần (`eval_cold_item_foldin.py`, cơ chế ở D37/`TASKS.md`).
+
+| Phương pháp | Số seed | NDCG@10 valid | NDCG@10 test | Ghi chú |
+|---|---|---|---|---|
+| LightGCN, thêm hàng ngẫu nhiên lúc chấm (`lightgcn_random_pad`) | 1 | 0,0032 | 0,0029 | Gần bằng "ngẫu nhiên" ở mục 3 (0,0026 / 0,0022) — đúng như dự đoán: LightGCN không có kênh KG nên không làm tốt hơn ngẫu nhiên được cho bài thêm sau khi deploy. Warm check khớp RecBole **đúng từng chữ số** (0,0846/0,0446), xác nhận code chấm đúng. |
+| LightKG, vá embedding theo token + suy luận 1 lần (`lightkg_foldin_patch`) | đang chạy (0/3) | — | — | `colditem_s2020/2021/2022` đang train trên GPU (`TASKS.md`); chấm ngay khi có checkpoint. |
+
+**Dự kiến đọc khi đủ số:** nếu `lightkg_foldin_patch` > `lightgcn_random_pad` rõ rệt và > mức "ngẫu nhiên"/"độ phổ biến nghệ sĩ" ở mục 3, đó là bằng chứng lan truyền một lần qua nghệ sĩ thật sự giúp được cho bài mới sau khi deploy (không chỉ là hiệu ứng "đã có mặt lúc train" của mục 3). Nếu `lightkg_foldin_patch` ≈ `lightgcn_random_pad` ≈ ngẫu nhiên, nghĩa là lợi ích ở mục 3 hoàn toàn đến từ việc bài có mặt lúc train, không đến từ cơ chế lan truyền sau deploy.
+
 ## 4. Bảng cold-user (fold-in BPR trên LightKG, một fold)
 
 Hỏi "cold-item nghe thế nào" đã có mục 3; mục này là cho **cold-user**: user hoàn toàn không có tương tác trong dữ liệu train của mô hình. Fold `fold_2026` (`scripts/prepare_cold_user_fold.py --split-seed 2026 --holdout-frac 0.2`): từ 884 user của cohort eval (sau K-core), giữ ngẫu nhiên-phân tầng 177 user làm holdout, 707 user còn lại dùng để train một checkpoint LightKG **riêng** (`train_seed=2020`, cấu hình base không đổi, không dùng checkpoint `base_s2020` vì checkpoint đó đã học toàn bộ 884 user — xem `EXPERIMENT_LOG.md` mục 10). Catalog warm giữ đủ 64.662 item, coverage 100%. Vector của user holdout được tạo từ đúng K track đầu lộ ra (K ∈ {5,10,20}) bằng hai cách: trung bình embedding LightKG của K track (không tối ưu gì thêm), hoặc **BPR fold-in** (tối ưu riêng vector user bằng BPR trên K track, giữ cố định embedding LightKG đã train, hệ số L2 quét cùng K). So với Pop (từ 707 user còn lại) và artist affinity. Chọn K/L2 bằng valid, chấm test đúng một lần: **K=20, L2=1e-4**.
