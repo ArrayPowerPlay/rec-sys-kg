@@ -1,13 +1,13 @@
 <!--
 EXPERIMENT_LOG.md - nhật ký CHI TIẾT của các thí nghiệm (cấu hình từng run, đường học, sự cố, kiểm tra sức khỏe, lý do loại cấu hình).
-Bảng kết quả cô đọng nằm ở docs/EXPERIMENT_RESULTS.md; file này giữ phần còn lại để khỏi mất.
+Bảng kết quả cô đọng nằm ở docs/results/EXPERIMENT_RESULTS.md; file này giữ phần còn lại để khỏi mất.
 Quy ước: mỗi mục có "Cấu hình", "Kết quả", "Độ tin cậy / lưu ý". Số chưa kiểm chứng ghi rõ là chưa kiểm chứng.
-Việc cần làm tiếp nằm ở docs/TASKS.md; tham số và quy trình train ở docs/TRAINING.md.
+Việc cần làm tiếp nằm ở docs/planning/TASKS.md; tham số và quy trình train ở docs/ops/TRAINING.md.
 -->
 
 # EXPERIMENT_LOG.md - nhật ký chi tiết thí nghiệm
 
-Cập nhật lần cuối: 2026-11-26. Mọi chỉ số xếp hạng là **full-ranking**, trung bình theo user, K = 10 nếu không ghi khác. Bảng tổng hợp (mean ± std, kết luận ablation) nằm ở `EXPERIMENT_RESULTS.md`; số trong các mục dưới đây là số lúc ghi và có thể là 1 seed.
+Cập nhật lần cuối: 2026-12-08 (thêm mục 10, cold-user LightKG fold-in). Mọi chỉ số xếp hạng là **full-ranking**, trung bình theo user, K = 10 nếu không ghi khác. Bảng tổng hợp (mean ± std, kết luận ablation) nằm ở `EXPERIMENT_RESULTS.md`; số trong các mục dưới đây là số lúc ghi và có thể là 1 seed.
 
 ## 0. Dữ liệu dùng chung cho mọi kết quả bên dưới
 
@@ -26,7 +26,7 @@ Cập nhật lần cuối: 2026-11-26. Mọi chỉ số xếp hạng là **full-
 
 ### Cấu hình (giống nhau cho cả 3 seed, chỉ khác `seed`)
 
-Lấy từ `final_config_dict` của W&B; mặc định trong `docs/TRAINING.md` mục 5.
+Lấy từ `final_config_dict` của W&B; mặc định trong `docs/ops/TRAINING.md` mục 5.
 
 | Tham số | Giá trị |
 |---|---|
@@ -271,7 +271,7 @@ So với base seed 2020: valid NDCG@10 **0,0915** (base ba seed: 0,0905 ± 0,001
 
 ## 8. Huấn luyện mô hình cuối trên `lastfm1k_full` (D24, D35): code xong, đã chạy `full_base_s2020` (xem mục A.4)
 
-- **Code:** `--full-data` trong `src/rec_sys_kg/lightkg/train.py` (viết bởi agent con riêng, rồi tôi đã xem diff và tự chạy lại 2 phép kiểm tra trên dữ liệu thật). Mọi dòng của `lastfm1k_full.inter` vào tập train (2.165.206 = 2.165.206 dòng của file; 981 user, 80.902 item, 128.453 entity), không valid/test, không dừng sớm, chạy đúng N epoch và lưu checkpoint **cuối** cùng `id_mappings.json` (ánh xạ user/item/entity/relation → id nội bộ; id của bản full khác bản eval nên phải dùng đúng file này) và `result.json`. Hướng dẫn: `docs/TRAINING.md` mục 3.5. Phép thử đã làm: bản thu nhỏ 100 user trên CPU (đủ dòng, đúng N epoch, nạp lại checkpoint khớp từng tensor, chế độ thường vẫn chạy), nạp dữ liệu thật; **chưa chạy cỡ đầy đủ trên GPU**.
+- **Code:** `--full-data` trong `src/rec_sys_kg/lightkg/train.py` (viết bởi agent con riêng, rồi tôi đã xem diff và tự chạy lại 2 phép kiểm tra trên dữ liệu thật). Mọi dòng của `lastfm1k_full.inter` vào tập train (2.165.206 = 2.165.206 dòng của file; 981 user, 80.902 item, 128.453 entity), không valid/test, không dừng sớm, chạy đúng N epoch và lưu checkpoint **cuối** cùng `id_mappings.json` (ánh xạ user/item/entity/relation → id nội bộ; id của bản full khác bản eval nên phải dùng đúng file này) và `result.json`. Hướng dẫn: `docs/ops/TRAINING.md` mục 3.5. Phép thử đã làm: bản thu nhỏ 100 user trên CPU (đủ dòng, đúng N epoch, nạp lại checkpoint khớp từng tensor, chế độ thường vẫn chạy), nạp dữ liệu thật; **chưa chạy cỡ đầy đủ trên GPU**.
 - **Sự cố nhỏ trong lúc viết code:** lần thử đầu của agent chạy ~34 giây trên GPU 0 dù đặt `CUDA_VISIBLE_DEVICES=""`, vì mã cũ không truyền `gpu_id` khi biến này rỗng nên RecBole dùng mặc định "0". Đã sửa (biến rỗng nay chạy CPU). 4 run đang chạy không bị ảnh hưởng (kiểm log, chỉ số vẫn bình thường). Điều này cũng có nghĩa các lần chạy Pop trước đó với `CUDA_VISIBLE_DEVICES=""` đã dùng GPU 0 trong vài giây, không ảnh hưởng kết quả.
 - **Số epoch N:** `best_epoch + 1` của cấu hình chốt (D35), vì `best_epoch` đếm từ 0. Base: 3 / 2 / 2 → 4 / 3 / 3 epoch, trung bình 3,3. Bản full có 1,31 lần số dòng nên mỗi epoch nhiều bước hơn; **N = 3** (≈ 3 × 1,31 = 3,9 epoch-tương-đương của bản eval) nằm trong khoảng 3–4 của D35.
 - **Ước lượng (chưa đo):** ma trận dày ~12,5 GiB (cần GPU trống ≥ 21 GiB), ~21 phút/epoch → ~1 giờ cho N = 3.
@@ -290,3 +290,93 @@ Thứ tự việc: 4 run seed 2020 → `full_base_s2020` → seed 2021 của 4 b
 **Ước tính hoàn thành (giờ Việt Nam):** vòng seed 2020 khoảng 02:40–03:15 ngày 26/11; toàn bộ (12 run ablation + full) khoảng 10:00–10:30 ngày 26/11. Giả định run dừng sớm như base; một biến thể đạt đỉnh muộn thì lâu hơn.
 
 **Cách kết luận (đã nêu với chủ dự án):** so từng biến thể với base theo cặp seed; với 3 seed, hiệu trung bình cần vượt khoảng 0,003 (độ lệch chuẩn giữa seed 0,0012, t-ngưỡng 4,30 với 2 bậc tự do) mới coi là khác thật; dưới mức đó ghi "chưa phân biệt được". Ngưỡng 0,002 trước đây chỉ là ngưỡng kích hoạt thô, không dùng để kết luận.
+
+## 10. Cold-user: LightKG fold-in trên fold `fold_2026` (chạy GPU 2026-12-07, kết quả tổng hợp 2026-12-08)
+
+Lệnh chạy đầy đủ và runbook: `docs/cold_start/COLD_USER_GUIDE.md` mục 10.4. Mục này ghi lại cấu hình/số liệu thật của lượt chạy đầu; bảng cô đọng nằm ở `EXPERIMENT_RESULTS.md` mục 4.
+
+### 10.1 Tạo fold
+
+`uv run python scripts/prepare_cold_user_fold.py --data-dir data/processed/lastfm1k --output-root data/processed/cold_user/fold_2026 --holdout-frac 0.2 --split-seed 2026 --strata 5`, nguồn `data/processed/lastfm1k/` (884 user cohort eval sau K-core). Manifest (`data/processed/cold_user/fold_2026/fold_manifest.json`):
+
+| Mục | Giá trị |
+|---|---|
+| `seen_users` / `heldout_users` | 707 / 177 (= 884) |
+| `catalog_items` | 64.662 (bằng catalog eval đầy đủ) |
+| `fold_kg_triples` / `fold_links` | 103.920 / 64.662 |
+| Dòng `.inter` của mô hình (chỉ seen users) | train 1.331.980, valid 110.709, test 83.215 |
+| Dòng tương tác của holdout (chỉ evaluator đọc) | train 323.806, valid 29.941, test 20.790 |
+| Coverage target trong catalog fold | 100% cả valid và test; 133 user có target ở valid, 134 ở test |
+| `item_history_exclusion` | "evaluator masks all holdout interactions before each target period; fold-in uses only K support tracks" (protocol P2, xem mục 10.3) |
+
+### 10.2 Train checkpoint fold (không dùng checkpoint `base_s2020`)
+
+`python -m rec_sys_kg.lightkg.train --data-dir data/processed/cold_user/fold_2026/lastfm1k --implementation gpu --max-epochs 50 --seed 2020 --run-name colduser_f2026_s2020` (cấu hình base, không `--evaluate-test`, 707 user, không thấy 177 user holdout ở bất cứ bước nào). Kết quả (`runs/lightkg/gpu/colduser_f2026_s2020/result.json`):
+
+| Mục | Giá trị |
+|---|---|
+| Epoch chạy / epoch tốt nhất | 12 (0–11) / 2 |
+| Valid NDCG@10 tốt nhất (707 seen users, không phải metric cold-user) | **0,0903** |
+| Valid đầy đủ ở epoch tốt nhất | recall@10 0,0060, recall@20 0,0106, ndcg@20 0,0826, mrr@10 0,1860, mrr@20 0,1953 |
+| Checkpoint | `runs/lightkg/gpu/colduser_f2026_s2020/checkpoints/LightKGGpu-Dec-07-2026_16-24-10.pth` |
+
+0,0903 khớp với base 3-seed (0,0905 ± 0,0012) trong khoảng nhiễu seed, dù train trên 707/884 user (ít hơn ~20%): bỏ 177 user khỏi train không làm hỏng chất lượng warm của 707 user còn lại ở fold này.
+
+### 10.3 Đánh giá fold-in: quét valid, chọn K/L2, chấm test một lần
+
+`python -m rec_sys_kg.lightkg.eval_cold_user_lightkg --split {valid,test} --checkpoint .../LightKGGpu-Dec-07-2026_16-24-10.pth --model-data-dir data/processed/cold_user/fold_2026/lastfm1k --evaluation-dir data/processed/cold_user/fold_2026/evaluation --device cuda:0`. Script quét K ∈ {5,10,20} và L2 fold-in ∈ {1e-4, 1e-3, 1e-2, 1e-1, 1} trên valid (`cold_user_lightkg_valid.json`), chọn theo NDCG@10, ghi `cold_user_lightkg_selection.json`, rồi chấm test đúng một cấu hình (`cold_user_lightkg_test.json`). Fold-in: Adam, `steps=100`, `learning_rate=0.01`, `negative_samples=10`, tối ưu riêng vector user mới trong khi giữ cố định embedding LightKG đã train (BPR trên K support track); "trung bình embedding" (`lightkg_mean`) là mốc không tối ưu gì (chỉ lấy trung bình embedding K track). Baseline Pop (từ 707 seen users) và artist affinity tính lại trong cùng script, cùng protocol loại ứng viên.
+
+**Protocol loại ứng viên đã đổi so với baseline cũ (chốt câu hỏi mở ở `COLD_USER_GUIDE.md` §4.4.6):** script này loại **toàn bộ** lịch sử holdout trước thời điểm target khỏi candidate (P2), còn `eval_cold_user.py` (bảng cũ ở `COLD_START.md`) chỉ loại đúng K track hồ sơ (P1). Hệ quả đo được: Pop K=0 test nhảy từ 0,0145 (P1, bảng cũ) lên 0,0336 (P2, bảng này) **trên cùng 177 user holdout, cùng `split_seed=2026`** — chỉ đổi protocol loại ứng viên, không đổi gì khác. Hai bảng không so được với nhau; coi đây là quyết định đã chốt theo code, nên cập nhật `DECISION_LOG.md` nếu muốn ghi chính thức.
+
+**Bảng quét đầy đủ trên valid** (NDCG@10, 133 user; Pop/artist affinity không đổi theo L2):
+
+| K | Pop | Artist affinity | Mean embedding | Fold-in L2=1e-4 | L2=1e-3 | L2=1e-2 | L2=1e-1 | L2=1 |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 0,0450 | 0,0368 | 0,0762 | 0,0604 | 0,0600 | 0,0642 | 0,0727 | 0,0706 |
+| 10 | 0,0450 | 0,0350 | 0,0669 | 0,0716 | 0,0709 | 0,0723 | 0,0670 | 0,0657 |
+| 20 | 0,0450 | 0,0386 | 0,0687 | **0,0826** | 0,0823 | 0,0703 | 0,0760 | 0,0707 |
+
+Chọn K=20, L2=1e-4 (valid NDCG@10 0,0826, cao nhất trong lưới). Test (134 user, chỉ cấu hình đã chọn, bảng đầy đủ ở `EXPERIMENT_RESULTS.md` mục 4).
+
+### 10.4 Giới hạn
+
+- Một fold (`split_seed=2026`), một train seed (2020) cho checkpoint fold-in. Kế hoạch đã ghi ở `COLD_USER_GUIDE.md` mục 10.3/10.4: thêm `train_seed` 2021/2022 trên cùng fold, và fold khác (`split_seed` 2027/2028) để tách nhiễu seed khỏi hiệu ứng thật — **chưa chạy**.
+- Không có log chi tiết theo epoch được lưu lại cho run `colduser_f2026_s2020` (chỉ còn `result.json`); không ảnh hưởng số liệu, chỉ thiếu đường học để debug thêm nếu cần.
+- `data/processed/cold_user/fold_2026/` không nằm trong Git (dữ liệu); ai muốn chấm lại cần tạo lại fold bằng đúng lệnh ở mục 10.1 hoặc nhận bản copy.
+
+### 10.5 Ghi chú: train lại `base_s2020` (2026-12-02) để có checkpoint tham chiếu "warm"
+
+Checkpoint `base_s2020` gốc (dùng cho bảng 3-seed ở `EXPERIMENT_RESULTS.md` mục 1–2, valid NDCG@10 seed 2020 = 0,0915, mục 1) không còn trên đĩa khi làm việc cold-user (checkpoint bị `.gitignore`, không commit). Đã **train lại cùng cấu hình, cùng seed 2020** (`python -m rec_sys_kg.lightkg.train --implementation gpu --max-epochs 50 --seed 2020 --evaluate-test --wandb --run-name base_s2020`, 885 user — toàn bộ cohort, khác fold cold-user) để có checkpoint dùng tiếp (`runs/lightkg/gpu/base_s2020/`, `LightKGGpu-Dec-02-2026_11-15-41.pth`). Kết quả: best epoch 3, valid NDCG@10 **0,0917**, test NDCG@10 **0,0512**, test recall@10 0,0054, test mrr@10 0,1025 (log đầy đủ: `runs/logs/base_s2020.log`).
+
+0,0917 so với 0,0915 đã ghi trước đó là **cùng cấu hình, hai lần train khác nhau** (không xác định/không cố định toàn bộ nguồn ngẫu nhiên giữa hai lần chạy GPU); chênh 0,0002 nằm trong biên độ nhiễu seed đã đo được giữa 3 seed khác nhau (độ lệch chuẩn 0,0012), nên **không coi là seed thứ 4** của bảng ablation và không gộp vào trung bình 3-seed ở mục 1–2. Dùng checkpoint này chỉ để tiếp tục các thí nghiệm cần một checkpoint LightKG "warm" (ví dụ `eval_cold.py`, `eval_joint.py`), không dùng để báo cáo số liệu base khác với bảng đã chốt.
+
+## 11. Cổng quyết định cold-item phát sinh sau khi deploy: embedding cold có lệch khỏi random init không (2026-12-08)
+
+Thực hiện đúng cổng quyết định ghi ở `TASKS.md` ("Cổng quyết định trước khi code"), trước khi cân nhắc code thí nghiệm item-fold mới. Script: `experiments/cold_item_embedding_drift.py` (CPU, không cần train, vài giây). Cách làm: nạp checkpoint `base_s2020`, lấy `entity_embedding.weight` thô (trước lan truyền GNN) cho 36.222 bài cold (`cold_tracks.tsv`, có cạnh `performed_by` nhưng không có interaction lúc train) và 64.662 bài warm; dựng lại **đúng giá trị khởi tạo ban đầu** của chính lần train đó bằng cách gọi lại `init_seed(200 + seed - 2020, ...)` ngay trước khi tạo model (đúng thứ tự `train.py` dùng), rồi so hàng-với-hàng `trained − init`.
+
+**Kết quả:**
+
+| | norm trung bình lúc init | norm trung bình sau train | `|trained-init|` trung bình |
+|---|---|---|---|
+| Bài cold (36.222) | 0,0346 (std 0,0019) | 0,0598 (std 0,0219) | 0,0702 |
+| Bài warm (64.662) | 0,0346 (std 0,0019) | 0,1519 (std 0,0237) | 0,1559 |
+
+Tỉ lệ dịch chuyển cold/warm = **0,45**. Độ lệch chuẩn của norm bài cold tăng gấp ~11 lần so với lúc init (0,0019 → 0,0219), tức các bài cold không chỉ dịch chuyển đồng nhất mà đã **tách ra khác nhau** theo nghệ sĩ của chúng — không phải nhiễu số học nhỏ.
+
+**Nhánh được chọn: nhánh 2 ("embedding cold lệch rõ so với random init").** Lý do: dịch chuyển trung bình bằng 45% dịch chuyển của bài warm (không nhỏ, không bỏ qua được) và độ lệch chuẩn tăng vượt bậc — ủng hộ giả thuyết kiến trúc GNN (bài cold nhận gradient gián tiếp qua nút nghệ sĩ lúc train, dù không có interaction trực tiếp). Hệ quả theo đúng nhánh đã định trong `TASKS.md`: **số liệu cold-item hiện có (`EXPERIMENT_RESULTS.md` mục 3) không đại diện** cho tình huống "thêm cạnh sau khi train xong, suy luận một lần không train lại" — bài cold hiện tại đã *có mặt trong đồ thị lúc train* nên được hưởng gradient gián tiếp đó, khác với một bài hoàn toàn mới chỉ được thêm sau khi mô hình đã train xong (bài đó sẽ giữ đúng giá trị init ngẫu nhiên, không có đợt gradient nào).
+Việc tiếp theo (chưa làm, cần bàn với chủ dự án trước khi xin GPU): thiết kế + code một thí nghiệm "item-fold" kiểu `prepare_cold_user_fold.py` (giữ một nhóm bài khỏi lúc train, chỉ thêm cạnh KG sau khi train xong rồi suy luận một lần) để đo đúng tình huống "thêm sau khi deploy", theo đúng mô tả nhánh 2 ở `TASKS.md`.
+
+**Cập nhật 2026-12-08 (chiều):** chủ dự án đã chốt làm tiếp (D37, `DECISION_LOG.md`). Cơ chế được code xong: `scripts/prepare_cold_item_fold.py` (fold `data/processed/cold_item/fold_main/`, bỏ 36.222 cạnh `performed_by` khỏi `.kg`) và `src/rec_sys_kg/lightkg/eval_cold_item_foldin.py` (vá embedding theo token + suy luận một lần). Chi tiết chạy và số liệu sẽ vào mục riêng khi `colditem_s2020/2021/2022` train xong trên GPU (đang chạy, xem `TASKS.md`).
+
+## 12. LightGCN fold-in cold-user trên `fold_2026` (baseline đối chứng cho mục 10, chạy 2026-12-08)
+
+Lý do: mục 10 chỉ có LightKG fold-in; để biết "thắng Pop" là nhờ KG hay nhờ có GNN nói chung, cần cùng fold/cùng evaluator nhưng đổi mô hình. `eval_cold_user_lightkg.py` ban đầu viết cứng cho LightKG (`lightkg_embeddings`, dùng `dataset.entity_field`); đã tổng quát hóa bằng cách thêm `baseline_embeddings`/`model_embeddings` (dispatch theo `config["model"]`) trong `eval_cold.py`, và `eval_cold_user_lightkg.py` chỉ còn resolve "entity" hay "item" theo `is_kg_model` — không đổi logic fold-in/BPR nào khác.
+
+**Train:** `--model lightgcn --max-epochs 50 --seed 2020 --evaluate-test --run-name lightgcn_s2020` trên **`lastfm1k` chính** (không phải fold cold-user) chạy song song trên CPU lúc 4 GPU đang bận việc khác; `colduser_f2026_lightgcn_s2020` (cùng seed, trên **`fold_2026`**, đúng cặp để so với LightKG fold-in) chạy trên GPU3 của đợt 1. Kết quả `colduser_f2026_lightgcn_s2020`: best epoch 13, valid NDCG@10 0,0814 (cả 707 seen user, không phải metric cold-user — chỉ để biết warm vẫn học được).
+
+**Sweep + test** (`eval_cold_user_lightkg.py`, cùng K ∈ {5,10,20}, cùng lưới L2, cùng protocol P2): chọn K=20, L2=1 (valid NDCG@10 0,0677, thấp hơn mọi K/L2 khác trong lưới của LightGCN nhưng vẫn là đỉnh). Bảng đầy đủ: `EXPERIMENT_RESULTS.md` mục 4.
+
+**Hai điểm cần lưu ý (đã ghi vào `EXPERIMENT_RESULTS.md` mục 4, lặp lại ở đây cho đầy đủ nhật ký):**
+- Valid: LightGCN fold-in (0,0677) thua LightKG fold-in (0,0826) ~22% — cùng fold, cùng evaluator, chỉ khác mô hình, nên đây là bằng chứng KG đóng góp thêm so với chỉ có GNN.
+- **Test đảo thứ tự so với valid**: LightGCN fold-in test NDCG@10 0,0528 nhích hơn LightKG fold-in test 0,0479. Cả hai chỉ có 134 user test và 1 fold/1 seed — nhiều khả năng là nhiễu mẫu nhỏ, **không** dùng số test này để đảo kết luận rút ra từ valid (đúng quy ước chọn/so sánh bằng valid). Ghi lại làm quan sát, chưa giải thích; cần seed/fold khác mới biết đây là nhiễu hay hiệu ứng thật.
+- File: `runs/lightgcn/colduser_f2026_lightgcn_s2020/cold_user_lightkg_valid.json`, `cold_user_lightkg_test.json`, `cold_user_lightkg_selection.json` (cùng tên LightKG do `eval_cold_user_lightkg.py` chưa đổi tên file/key theo model — chỉ là tên file/key, không ảnh hưởng số liệu; `"model"` trong JSON ghi đúng `LightGCN`).

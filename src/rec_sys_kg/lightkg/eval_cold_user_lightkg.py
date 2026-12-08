@@ -1,9 +1,14 @@
-"""Evaluate LightKG fold-in for users omitted from the model-training fold.
+"""Evaluate fold-in for users omitted from the model-training fold.
 
 The checkpoint is trained only on seen users. This evaluator uses K held-out
-train tracks as support, fits a temporary user vector with frozen LightKG item
+train tracks as support, fits a temporary user vector with frozen item
 embeddings, and ranks the seen-user warm catalog. Validation sweeps K and L2;
 test requires the saved validation selection and evaluates only that setting.
+Works with a LightKG checkpoint (item vectors = propagated KG entity
+embeddings) or a plain LightGCN baseline checkpoint on the same fold (item
+vectors = propagated item embeddings, no KG) -- see ``model_embeddings`` in
+``eval_cold.py``. LightGCN fold-in on the same fold answers whether "beats
+Pop" needs the KG at all, or just a GNN (TASKS.md).
 
 Run after ``scripts/prepare_cold_user_fold.py`` and fold-specific GPU training:
     python -m rec_sys_kg.lightkg.eval_cold_user_lightkg --split valid \\
@@ -24,7 +29,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from .eval_cold import METRIC_KEYS, lightkg_embeddings, rank_metrics
+from .eval_cold import METRIC_KEYS, model_embeddings, rank_metrics
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -172,18 +177,22 @@ def evaluate(args) -> dict:
     model_data_dir = args.model_data_dir.expanduser().resolve()
     evaluation_dir = args.evaluation_dir.expanduser().resolve()
     manifest, heldout, holdout_events = load_fold(model_data_dir, evaluation_dir)
-    dataset, _seen_user_vectors, entity_vectors, config = lightkg_embeddings(
+    dataset, _seen_user_vectors, entity_vectors, config, is_kg_model = model_embeddings(
         checkpoint_path, model_data_dir, args.device
     )
     item_field = dataset.iid_field
-    entity_field = dataset.entity_field
     candidates = [str(token) for token in dataset.field2id_token[item_field][1:]]
     candidate_set = set(candidates)
     item_ids = id_array(dataset, item_field, candidates)
-    entity_ids = id_array(dataset, entity_field, candidates)
-    if not np.array_equal(item_ids, entity_ids):
-        raise ValueError("LightKG item/entity IDs for fold catalog do not align")
-    item_vectors = entity_vectors[entity_ids]
+    if is_kg_model:
+        entity_field = dataset.entity_field
+        entity_ids = id_array(dataset, entity_field, candidates)
+        if not np.array_equal(item_ids, entity_ids):
+            raise ValueError("LightKG item/entity IDs for fold catalog do not align")
+        item_vectors = entity_vectors[entity_ids]
+    else:
+        # Plain baseline (e.g. LightGCN): entity_vectors are already item embeddings.
+        item_vectors = entity_vectors[item_ids]
     candidate_pos = {item: i for i, item in enumerate(candidates)}
     if len(candidates) <= max(TOPK):
         raise ValueError(f"Fold catalog has only {len(candidates)} items; cannot rank top-{max(TOPK)}")

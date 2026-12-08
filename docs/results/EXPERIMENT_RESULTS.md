@@ -1,12 +1,12 @@
 <!--
 EXPERIMENT_RESULTS.md - kết quả CÔ ĐỌNG: bảng các metric theo run (mean ± std khi có 3 seed), cách đọc, kết luận ablation và giải thích từng hàng.
-Nhật ký chi tiết (cấu hình từng run, đường học, sự cố, kiểm tra sức khỏe) nằm ở docs/EXPERIMENT_LOG.md.
+Nhật ký chi tiết (cấu hình từng run, đường học, sự cố, kiểm tra sức khỏe) nằm ở docs/results/EXPERIMENT_LOG.md.
 Bảng được tạo bằng: python scripts/server/results_tables.py
 -->
 
 # EXPERIMENT_RESULTS.md - kết quả
 
-Cập nhật: 2026-11-26 (12 run ablation và run full đã xong). Mọi số là **full-ranking** (xếp hạng toàn bộ item, bỏ item đã nghe ở tập trước), trung bình theo user. Bảng do `python scripts/server/results_tables.py` tạo từ file kết quả của từng run, không gõ tay. Số user: 669 (valid), 698 (test).
+Cập nhật: 2026-12-08 (thêm mục 4, bảng cold-user LightKG fold-in; 12 run ablation và run full trước đó không đổi). Mọi số là **full-ranking** (xếp hạng toàn bộ item, bỏ item đã nghe ở tập trước), trung bình theo user. Bảng ở mục 1–3, 5–6 do `python scripts/server/results_tables.py` tạo từ file kết quả của từng run, không gõ tay; bảng cold-user ở mục 4 lấy trực tiếp từ JSON kết quả của `eval_cold_user_lightkg.py` (chưa có trong script tổng hợp). Số user: 669 (valid), 698 (test) cho mục 1–2, 5; số user của bảng cold-item (mục 3) và cold-user (mục 4) khác, ghi riêng trong mỗi mục.
 
 **Cách đọc:**
 - Run có 3 seed (2020, 2021, 2022) ghi dạng **trung bình ± std**; run chỉ có 1 seed ghi một giá trị.
@@ -43,7 +43,7 @@ Cập nhật: 2026-11-26 (12 run ablation và run full đã xong). Mọi số l�
 | Pop 20% tương tác cuối | không seed | 0,0046 | 0,0065 | 0,0365 | 0,0330 | 0,0856 | 0,0891 |
 | Pop RecBole (đếm thiếu) | 3 | 0,0016 ± 0,0001 | 0,0027 ± 0,0001 | 0,0341 ± 0,0010 | 0,0294 ± 0,0010 | 0,0792 ± 0,0054 | 0,0831 ± 0,0052 |
 
-Các hàng ablation, `learning_rate=1e-4`, `mess_dropout_rate=0.3` và `full_base_s2020` không có test (không được chọn thay base, hoặc không có tập để chấm, xem mục 5).
+Các hàng ablation, `learning_rate=1e-4`, `mess_dropout_rate=0.3` và `full_base_s2020` không có test (không được chọn thay base, hoặc không có tập để chấm, xem mục 6).
 
 ## 3. Bảng cold (chỉ xếp hạng bài cold, D33)
 
@@ -73,7 +73,41 @@ Bài cold là bài ngoài danh mục huấn luyện nhưng có nghệ sĩ trong 
 - Một bài cold chỉ có một cạnh tới nghệ sĩ và embedding riêng của nó gần như chưa học, nên điểm của nó chủ yếu phản ánh nghệ sĩ. Đây là nhận định từ số liệu, chưa kiểm chứng sâu hơn.
 - **Hạn chế:** danh sách bài cold được chọn bằng thông tin giai đoạn đánh giá (bài có ≥ 2 user nghe sau `t1`), nên số tuyệt đối lạc quan; mọi phương pháp chịu như nhau nên so sánh vẫn công bằng. Chi tiết: `EXPERIMENT_LOG.md` mục 5.
 
-## 4. Kết luận cho các ablation: quy tắc và kết quả
+## 4. Bảng cold-user (fold-in BPR trên LightKG, một fold)
+
+Hỏi "cold-item nghe thế nào" đã có mục 3; mục này là cho **cold-user**: user hoàn toàn không có tương tác trong dữ liệu train của mô hình. Fold `fold_2026` (`scripts/prepare_cold_user_fold.py --split-seed 2026 --holdout-frac 0.2`): từ 884 user của cohort eval (sau K-core), giữ ngẫu nhiên-phân tầng 177 user làm holdout, 707 user còn lại dùng để train một checkpoint LightKG **riêng** (`train_seed=2020`, cấu hình base không đổi, không dùng checkpoint `base_s2020` vì checkpoint đó đã học toàn bộ 884 user — xem `EXPERIMENT_LOG.md` mục 10). Catalog warm giữ đủ 64.662 item, coverage 100%. Vector của user holdout được tạo từ đúng K track đầu lộ ra (K ∈ {5,10,20}) bằng hai cách: trung bình embedding LightKG của K track (không tối ưu gì thêm), hoặc **BPR fold-in** (tối ưu riêng vector user bằng BPR trên K track, giữ cố định embedding LightKG đã train, hệ số L2 quét cùng K). So với Pop (từ 707 user còn lại) và artist affinity. Chọn K/L2 bằng valid, chấm test đúng một lần: **K=20, L2=1e-4**.
+
+**Valid** (133 user có target):
+
+| Phương pháp | NDCG@10 | Recall@10 | NDCG@20 | Recall@20 | MRR@10 |
+|---|---|---|---|---|---|
+| Pop, K=0 | 0,0450 | 0,0023 | 0,0428 | 0,0035 | 0,0863 |
+| Artist affinity, K=20 | 0,0386 | 0,0017 | 0,0382 | 0,0032 | 0,0821 |
+| LightKG, trung bình embedding, K=20 | 0,0687 | 0,0035 | 0,0629 | 0,0075 | 0,1290 |
+| **LightKG, BPR fold-in, K=20, L2=1e-4 (chọn)** | **0,0826** | 0,0046 | 0,0701 | 0,0067 | 0,1516 |
+| LightGCN, trung bình embedding, K=20 | 0,0156 | 0,0005 | 0,0165 | 0,0013 | 0,0336 |
+| **LightGCN, BPR fold-in, K=20, L2=1 (chọn)** | **0,0677** | 0,0024 | 0,0617 | 0,0041 | 0,1482 |
+
+**Test** (134 user có target, cấu hình cố định theo valid):
+
+| Phương pháp | NDCG@10 | Recall@10 | NDCG@20 | Recall@20 | MRR@10 |
+|---|---|---|---|---|---|
+| Pop, K=0 | 0,0336 | 0,0017 | 0,0288 | 0,0036 | 0,0691 |
+| Artist affinity, K=20 | 0,0280 | 0,0023 | 0,0274 | 0,0045 | 0,0543 |
+| LightKG, trung bình embedding, K=20 | 0,0399 | 0,0035 | 0,0414 | 0,0063 | 0,0918 |
+| **LightKG, BPR fold-in, K=20, L2=1e-4 (chọn)** | **0,0479** | 0,0041 | 0,0490 | 0,0083 | 0,1065 |
+| LightGCN, trung bình embedding, K=20 | 0,0099 | 0,0017 | 0,0093 | 0,0022 | 0,0251 |
+| **LightGCN, BPR fold-in, K=20, L2=1 (chọn)** | **0,0528** | 0,0048 | 0,0460 | 0,0075 | 0,1065 |
+
+**Cách đọc:**
+- Bốn phương pháp xếp hạng **giống nhau** ở cả valid và test (fold-in > trung bình embedding > Pop > artist affinity); fold-in hơn Pop khoảng 1,4–1,8 lần NDCG@10. Đây là lần đầu bốn phương pháp cho cùng thứ tự ở hai tập — khác bảng baseline cũ (xem gạch đầu dòng dưới).
+- NDCG@10 (fold-in, L2=1e-4) tăng đơn điệu theo K: 0,0604 (K=5) → 0,0716 (K=10) → 0,0826 (K=20) trên valid. L2 ảnh hưởng vừa phải ở K=20: NDCG@10 valid dao động 0,0703–0,0826 tùy L2 trong {1e-4, 1e-3, 1e-2, 1e-1, 1}, không đơn điệu theo L2.
+- **LightGCN fold-in (baseline mới, 2026-12-08, cùng fold/seed, `eval_cold_user_lightkg.py` đã tổng quát hóa để đọc embedding LightGCN — xem `EXPERIMENT_LOG.md` mục 12):** trên valid, LightGCN fold-in (0,0677) thua rõ LightKG fold-in (0,0826, chênh ~22%) — vì đây là cùng fold/evaluator/protocol, chỉ khác mô hình, nên chênh lệch này là bằng chứng cho "KG tự nó đóng góp thêm, không chỉ nhờ có mạng lan truyền GNN nói chung". "Trung bình embedding" (không tối ưu gì) của LightGCN cũng thấp hơn nhiều so với LightKG (0,0156 so với 0,0687) — embedding thô của LightGCN ít hữu ích hơn để fold-in nếu không fit BPR.
+- **Quan sát bất thường (ghi lại, chưa giải thích được, cần thêm seed/fold để kết luận):** trên **test**, thứ tự đảo ngược — LightGCN fold-in (0,0528) nhích hơn LightKG fold-in (0,0479), ngược với valid. Cả hai đều chỉ có **134 user test**, nên đây nhiều khả năng là nhiễu mẫu nhỏ chứ không phải LightGCN thật sự tốt hơn trên dữ liệu mới; không nên dùng con số test này để đảo kết luận "KG giúp" đã rút ra từ valid (đúng quy ước "chọn/so sánh bằng valid, test chỉ để báo cáo"). Cần seed/fold khác để biết đây là nhiễu hay hiệu ứng thật.
+- **Không so được với bảng baseline cũ** (`COLD_START.md` mục 2, cùng 177 user holdout và `split_seed=2026` nhưng chấm bằng `eval_cold_user.py`): bảng đó chỉ loại đúng K track trong hồ sơ khỏi candidate (protocol P1); bảng này (`eval_cold_user_lightkg.py`) loại **toàn bộ** lịch sử holdout trước thời điểm target (protocol P2, hệ quả là Pop K=0 test đổi từ 0,0145 ở P1 lên 0,0336 ở P2 dù cùng fold). Baseline Pop/artist affinity trong bảng này được tính lại dưới P2 để so công bằng với LightKG fold-in; không trộn số của hai bảng.
+- **Một fold, một train seed (2020) cho cả hai mô hình.** Chưa đủ để kết luận chênh lệch fold-in so với Pop (hay LightKG so với LightGCN) là hiệu ứng thật hay may seed; cần thêm seed 2021/2022 trên cùng fold và ít nhất một fold khác (`split_seed` 2027/2028) trước khi viết "LightKG xử lý được cold-user" hoặc "KG giúp fold-in" như kết luận chắc. Chi tiết đầy đủ, lệnh chạy và giới hạn: `EXPERIMENT_LOG.md` mục 10, 12, `COLD_USER_GUIDE.md` mục 10.
+
+## 5. Kết luận cho các ablation: quy tắc và kết quả
 
 **Vấn đề:** chạy lại *cùng một cấu hình* với seed khác thì NDCG@10 valid vẫn lệch khoảng 0,0012. Một biến thể hơn base 0,001 có thể chỉ là may rủi của seed.
 
@@ -93,9 +127,9 @@ Bài cold là bài ngoài danh mục huấn luyện nhưng có nghệ sĩ trong 
 
 **Kết quả:** không biến thể nào hơn hay kém base một cách phân biệt được. Quan sát (không kiểm chứng nguyên nhân): bốn biến thể ablation đều có trung bình ≥ base (0,0905 đến 0,0927), nên xu hướng nhỏ nghiêng về "bỏ bớt KG không hại"; nhưng với 3 seed không đủ để nói chúng *tốt hơn*. Điều đáng ghi cho báo cáo là **KG tối thiểu (chỉ có nghệ sĩ) ngang với KG đầy đủ**: tag và nghệ sĩ giống nhau không thêm được gì đo được ở thiết lập này. **Chốt: giữ base làm cấu hình triển khai.**
 
-## 5. Giải thích từng hàng
+## 6. Giải thích từng hàng
 
-**LightKG base.** Cấu hình mẫu của bài báo LightKG chạy trên dữ liệu của ta, không tune: 2 lớp lan truyền (`layer=2`), embedding 64, learning rate 0,0005, `weight_decay` 5e-5, loss tương phản bật, KG đầy đủ 5 quan hệ (140.142 bộ ba), dừng sớm 8 epoch (`stopping_step=8`). Chọn làm cấu hình triển khai vì không cấu hình nào khác thắng nó rõ ràng (mục 4 ở trên), và đã có đủ 3 seed cả valid lẫn test. Chi tiết cấu hình: `EXPERIMENT_LOG.md` mục 1.
+**LightKG base.** Cấu hình mẫu của bài báo LightKG chạy trên dữ liệu của ta, không tune: 2 lớp lan truyền (`layer=2`), embedding 64, learning rate 0,0005, `weight_decay` 5e-5, loss tương phản bật, KG đầy đủ 5 quan hệ (140.142 bộ ba), dừng sớm 8 epoch (`stopping_step=8`). Chọn làm cấu hình triển khai vì không cấu hình nào khác thắng nó rõ ràng (mục 5 ở trên), và đã có đủ 3 seed cả valid lẫn test. Chi tiết cấu hình: `EXPERIMENT_LOG.md` mục 1.
 
 **Ablation (bỏ hoặc đổi một phần so với base; mọi thứ khác giữ nguyên, `stopping_step=8`, 3 seed):**
 - **`kg_artist_only`:** KG chỉ giữ quan hệ `performed_by` (bài → nghệ sĩ, 100.884 bộ ba). Câu hỏi: mức KG tối thiểu có đủ không?

@@ -237,6 +237,56 @@ def lightkg_embeddings(checkpoint_file: Path, data_dir: Path, device: str):
     return dataset, user_emb.cpu().numpy(), entity_emb.cpu().numpy(), config
 
 
+def baseline_embeddings(checkpoint_file: Path, data_dir: Path, device: str):
+    """Like ``lightkg_embeddings`` but for a plain RecBole baseline (LightGCN) checkpoint.
+
+    LightGCN has no KG entities, so it never scores cold tracks; this only
+    returns the propagated user/item embeddings over the model's own catalog
+    (needed for fold-in evaluators that only rank warm items, e.g.
+    ``eval_cold_user_lightkg.py``).
+    """
+    import torch
+    from recbole.data import create_dataset, data_preparation
+    from recbole.model.general_recommender import LightGCN
+
+    classes = {"LightGCN": LightGCN}
+    checkpoint = torch.load(checkpoint_file, map_location="cpu")
+    config = checkpoint["config"]
+    if config["model"] not in classes:
+        raise SystemExit(f"{config['model']} is not a supported baseline checkpoint (LightGCN only)")
+    config.final_config_dict["data_path"] = str(data_dir)
+    config.final_config_dict["device"] = torch.device(device)
+    runner_argv = sys.argv
+    sys.argv = [runner_argv[0]]
+    try:
+        dataset = create_dataset(config)
+        train_data, _, _ = data_preparation(config, dataset)
+    finally:
+        sys.argv = runner_argv
+    model = classes[config["model"]](config=config, dataset=train_data._dataset).to(device)
+    model.load_state_dict(checkpoint["state_dict"])
+    model.load_other_parameter(checkpoint.get("other_parameter"))
+    model.eval()
+    with torch.no_grad():
+        user_emb, item_emb = model.forward()
+    return dataset, user_emb.cpu().numpy(), item_emb.cpu().numpy(), config
+
+
+def model_embeddings(checkpoint_file: Path, data_dir: Path, device: str):
+    """Dispatch to ``lightkg_embeddings`` or ``baseline_embeddings`` by checkpoint model.
+
+    Returns ``(dataset, user_emb, item_or_entity_emb, config, is_kg_model)``.
+    """
+    import torch
+
+    config = torch.load(checkpoint_file, map_location="cpu")["config"]
+    if config["model"] == "LightGCN":
+        dataset, user_emb, item_emb, config = baseline_embeddings(checkpoint_file, data_dir, device)
+        return dataset, user_emb, item_emb, config, False
+    dataset, user_emb, entity_emb, config = lightkg_embeddings(checkpoint_file, data_dir, device)
+    return dataset, user_emb, entity_emb, config, True
+
+
 def lightkg_results(files: dict, checkpoint_file: Path, data_dir: Path, device: str, splits: list) -> dict:
     """Cold metrics of a LightKG checkpoint, plus the warm check against RecBole's numbers."""
     dataset, user_emb, entity_emb, config = lightkg_embeddings(checkpoint_file, data_dir, device)
