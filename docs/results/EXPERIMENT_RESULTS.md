@@ -124,6 +124,15 @@ Hỏi "cold-item nghe thế nào" đã có mục 3; mục này là cho **cold-us
 | LightGCN, trung bình embedding, K=20 (1 seed) | 0,0099 | 0,0017 | 0,0093 | 0,0022 | 0,0251 |
 | **LightGCN, BPR fold-in, K=20, L2=1 (chọn, 1 seed)** | **0,0528** | 0,0048 | 0,0460 | 0,0075 | 0,1065 |
 
+**Pop 20% tương tác cuối trên cùng fold** (`experiments/cold_user_recent_pop.py`, chạy local không cần GPU, cùng user, cùng ứng viên, cùng protocol P2; script này tính lại Pop toàn train ra 0,0451 / 0,0337, lệch bảng trên tối đa 0,0004 ở mọi chỉ số):
+
+| Split | NDCG@10 | Recall@10 | NDCG@20 | Recall@20 | MRR@10 |
+|---|---|---|---|---|---|
+| Valid | 0,0728 | 0,0040 | 0,0623 | 0,0059 | 0,1488 |
+| Test | 0,0370 | 0,0031 | 0,0326 | 0,0056 | 0,0898 |
+
+So với Pop này, LightKG BPR fold-in (K=20) chỉ hơn ~9% trên valid và ~25% trên test; trung bình embedding và LightGCN fold-in thấp hơn Pop 20% trên valid.
+
 **Cách đọc:**
 - **Cập nhật 2026-12-08: đã có đủ 3 seed train (2020/2021/2022) cho LightKG trên fold `fold_2026`** (trước đó chỉ có seed 2020). Cả 3 seed đều chọn K=20 trên valid (L2 khác nhau: 1e-4, 1e-4, 0,1 — xem `EXPERIMENT_LOG.md` mục 10.3/10.6), và cả 3 đều xếp theo đúng thứ tự fold-in > trung bình embedding > Pop > artist affinity ở cả valid và test — **không seed nào đảo thứ tự**, nên kết luận "LightKG fold-in hơn Pop" không phải do may một seed. NDCG@10 fold-in valid 0,0796 ± 0,0027 so với Pop 0,0450 (~1,8 lần); test 0,0461 ± 0,0018 so với Pop 0,0336 (~1,4 lần, độ lệch chuẩn giữa seed 0,0018 không nhỏ so với độ chênh 0,0125, nên biên an toàn hẹp hơn ở test).
 - NDCG@10 (fold-in, seed 2020, L2=1e-4) tăng đơn điệu theo K: 0,0604 (K=5) → 0,0716 (K=10) → 0,0826 (K=20) trên valid. L2 ảnh hưởng vừa phải ở K=20: NDCG@10 valid dao động trong khoảng 0,07–0,083 tùy L2 và seed, không đơn điệu theo L2.
