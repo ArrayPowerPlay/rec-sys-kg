@@ -2,7 +2,7 @@
 
 Tài liệu này giải thích repo đang làm gì, vai trò các thư mục/file chính, luồng dữ liệu, luồng train/evaluate và cách tìm trạng thái hiện tại. Dùng từ thư mục gốc repo.
 
-> **Quy tắc đọc trạng thái:** các README ở root và `src/rec_sys_kg/lightkg/README.md` có vài đoạn được viết trước khi các run GPU hoàn tất. Trạng thái thí nghiệm đã tổng hợp nằm ở [`EXPERIMENT_RESULTS.md`](EXPERIMENT_RESULTS.md), nhật ký chi tiết ở [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md), và danh sách việc mới nhất ở [`TASKS.md`](TASKS.md). Các quyết định dữ liệu/KG nằm ở [`DECISION_LOG.md`](DECISION_LOG.md). Nếu một mô tả cũ mâu thuẫn với kết quả mới, ưu tiên các tài liệu này theo thứ tự vừa nêu.
+> **Quy tắc đọc trạng thái:** các README ở root và `src/rec_sys_kg/lightkg/README.md` có vài đoạn được viết trước khi các run GPU hoàn tất. Trạng thái thí nghiệm đã tổng hợp nằm ở [`EXPERIMENT_RESULTS.md`](results/EXPERIMENT_RESULTS.md), nhật ký chi tiết ở [`EXPERIMENT_LOG.md`](results/EXPERIMENT_LOG.md), và danh sách việc mới nhất ở [`TASKS.md`](planning/TASKS.md). Các quyết định dữ liệu/KG nằm ở [`DECISION_LOG.md`](planning/DECISION_LOG.md). Nếu một mô tả cũ mâu thuẫn với kết quả mới, ưu tiên các tài liệu này theo thứ tự vừa nêu.
 
 ## 1. Mục tiêu và phạm vi
 
@@ -43,7 +43,7 @@ Các file `data/`, `runs/`, log train và cache crawl thường bị Git bỏ qu
 
 | File | Vai trò |
 |---|---|
-| `README.md` | Hướng dẫn khởi đầu ngắn, cài môi trường data, chạy pipeline 0–7. Có một số mục “việc còn lại” cũ; xem lưu ý đầu tài liệu này và `TASKS.md`. |
+| `README.md` | Hướng dẫn khởi đầu ngắn, cài môi trường data, chạy pipeline 0–7. Có một số mục “việc còn lại” cũ; xem lưu ý đầu tài liệu này và `docs/planning/TASKS.md`. |
 | `CLAUDE.md` | Hướng dẫn cho công cụ lập trình Claude: quyết định cần đọc, lệnh phổ biến, quy ước dữ liệu/KG. Tài liệu có phần mô tả kiến trúc/kế hoạch cũ; các kết quả train sau này nằm ở docs thí nghiệm. |
 | `.gitignore` | Bỏ qua môi trường ảo, dữ liệu raw/interim/processed/crawl, `runs/`, log và thư mục mã tham khảo LightKG. Do đó dữ liệu/checkpoint local không tự được commit. |
 | `.gitmodules` | Khai báo nguồn mã gốc LightKG tại `docs/references/LightKG`. Thư mục tham khảo bị ignore; nếu cần lấy lại thì cần khởi tạo/cập nhật submodule theo cấu hình Git. |
@@ -96,10 +96,14 @@ Chi tiết schema và quy tắc từng stage xem `docs/dataset/data_processing/s
 | `src/rec_sys_kg/lightkg/dense_block.py` | Hàm không phụ thuộc RecBole để chuyển adjacency 0/1 sang dense float16 trên GPU và tính từng similarity block bằng GEMM float32. |
 | `src/rec_sys_kg/lightkg/on_demand_gpu.py` | Kế thừa LightKG on-demand nhưng thay tính block SciPy bằng dense adjacency trên GPU. Đây là implementation dùng cho run server A100. |
 | `src/rec_sys_kg/lightkg/eval_cold.py` | Đánh giá cold riêng: chỉ xếp hạng cold candidates, so LightKG với random/artist popularity/user-artist affinity; có warm check đối chiếu metric RecBole. Cần checkpoint mới chấm LightKG; baseline thì không cần checkpoint. |
-| `src/rec_sys_kg/lightkg/eval_cold_user.py` | User-disjoint cold-start baseline: giữ riêng 20% user khỏi fold train, đo Pop cho K=0 và artist affinity với K-shot profile; chỉ dùng numpy/pandas, không cần GPU/checkpoint. Kết quả và hạn chế ở `docs/COLD_START.md`. |
+| `src/rec_sys_kg/lightkg/eval_cold_user.py` | User-disjoint cold-start baseline (protocol P1, lịch sử): giữ riêng 20% user khỏi fold train, đo Pop cho K=0 và artist affinity với K-shot profile; chỉ dùng numpy/pandas, không cần GPU/checkpoint. Kết quả và hạn chế ở `docs/cold_start/COLD_USER_BASELINE_LEGACY.md`; nguồn hiện hành là `eval_cold_user_lightkg.py` (protocol P2), xem `COLD_USER_GUIDE.md` mục 10. |
 | `src/rec_sys_kg/lightkg/eval_cold_hybrid.py` | Hybrid **cold-only**: trộn affinity user-artist, mở rộng qua `similar_to`, độ phổ biến nghệ sĩ và LightKG; quét `alpha/beta/gamma` trên valid, rồi nhận một bộ tham số cho test. Khác `eval_joint.py`: file này chỉ xếp hạng trong danh sách cold, không đo cold boost so với bài warm. |
 | `src/rec_sys_kg/lightkg/eval_joint.py` | Đánh giá hướng hybrid cold-item trong cùng danh sách ứng viên warm+cold. Quét trọng số LightKG, sở thích nghệ sĩ và cold boost trên valid; test mode yêu cầu truyền đúng một bộ ba trọng số đã chọn. Báo cáo chất lượng tổng thể, recall warm/cold và tỷ lệ cold xuất hiện trong top-K. Cần checkpoint LightKG eval. |
-| `src/rec_sys_kg/lightkg/README.md` | Tài liệu ngắn riêng cho runner. Một số mô tả tiến độ/các phiên bản cần đọc cùng `docs/TRAINING.md` và `TASKS.md`, vì có nội dung cũ. |
+| `scripts/prepare_cold_item_fold.py` | Tạo fold item-fold (D37): bỏ cạnh `performed_by` của 36.222 bài cold khỏi `.kg` trước khi train, để đo đúng tình huống "bài hoàn toàn mới ra sau khi deploy". Xem `docs/cold_start/COLD_ITEM_GUIDE.md` mục 4. |
+| `src/rec_sys_kg/lightkg/eval_cold_item_foldin.py` | Chấm checkpoint train trên item-fold: vá embedding thô theo token vào model dựng trên `lastfm1k` gốc rồi suy luận một lần (`--checkpoint`); hoặc đối chứng LightGCN bằng cách thêm hàng ngẫu nhiên (`--lightgcn-checkpoint`). Kết quả: `docs/results/EXPERIMENT_RESULTS.md` mục 3b. |
+| `scripts/prepare_cold_user_fold.py` | Tạo fold cold-user: giữ hẳn một nhóm user khỏi train/valid/test để train checkpoint riêng, phục vụ `eval_cold_user_lightkg.py`. Xem `docs/cold_start/COLD_USER_GUIDE.md` mục 10. |
+| `src/rec_sys_kg/lightkg/eval_cold_user_lightkg.py` | BPR fold-in cho user mới (protocol P2): tối ưu riêng vector user mới trên K track hồ sơ, giữ cố định embedding đã train (LightKG hoặc LightGCN, dùng `model_embeddings` dispatcher trong `eval_cold.py`). Kết quả: `docs/results/EXPERIMENT_RESULTS.md` mục 4. |
+| `src/rec_sys_kg/lightkg/README.md` | Tài liệu ngắn riêng cho runner. Một số mô tả tiến độ/các phiên bản cần đọc cùng `docs/ops/TRAINING.md` và `docs/planning/TASKS.md`, vì có nội dung cũ. |
 
 **Cách hiểu phép tính similarity:** adjacency `A` ở phần user/item được dùng để tính số đường đi dài hai `A²[i,j]` và cạnh trực tiếp `A[i,j]`. Loss cần block theo batch, do đó GPU/on-demand có thể tránh giữ ma trận đầy đủ `A²` toàn cục. Model vẫn dùng lan truyền trên collaborative KG để tạo embedding; phép similarity này phục vụ loss tương phản.
 
@@ -109,7 +113,7 @@ Các script này phân tích chất lượng dữ liệu/KG hoặc tính baselin
 
 | File | Vai trò |
 |---|---|
-| `experiments/EXPERIMENTS.md` | Kế hoạch/thuyết minh các thử nghiệm ngưỡng KG. Phân biệt với `docs/EXPERIMENTS.md`, tài liệu quy ước so sánh mô hình/ablation. |
+| `experiments/EXPERIMENTS.md` | Kế hoạch/thuyết minh các thử nghiệm ngưỡng KG. Phân biệt với `docs/results/EXPERIMENTS.md`, tài liệu quy ước so sánh mô hình/ablation. |
 | `experiments/threshold_sweep.py` | Quét ngưỡng tag (min count, top-N, degree cap, lớp tag) và `similar_top_k`; đo độ phủ/cấu trúc/độ nhiễu KG để hỗ trợ chọn threshold. |
 | `experiments/top_tags_signal.py` | Đo tín hiệu các top tag theo tương tác/độ phổ biến để xem tag nào có khả năng hữu ích. |
 | `experiments/top_tags_coverage_check.py` | Kiểm tra độ phủ top tags theo track/artist và tác động của chọn top-N. |
@@ -127,15 +131,17 @@ Các JSON hiện có gồm `top_tags_signal.json`, `tag_count_signal.json`, `ins
 | File | Đọc khi… |
 |---|---|
 | `docs/REPO_GUIDE.md` | Cần bản đồ repo và luồng công việc; tài liệu hiện tại. |
-| `docs/DECISION_LOG.md` | Cần biết quyết định đã chốt (D-numbers), lý do và các mục còn mở; không tự đổi quyết định đã thống nhất. |
+| `docs/planning/DECISION_LOG.md` | Cần biết quyết định đã chốt (D-numbers), lý do và các mục còn mở; không tự đổi quyết định đã thống nhất. |
 | `docs/dataset/THRESHOLD.md` | Cần lý do/ngưỡng xử lý dữ liệu và KG, bằng chứng quét ngưỡng. |
-| `docs/EXPERIMENTS.md` | Cần quy ước so sánh baseline, tuning, ablation, valid/test và cách báo cáo. |
-| `docs/TRAINING.md` | Cần hướng dẫn môi trường train, lệnh, cấu hình và vận hành GPU server. Một số phần trạng thái ở đầu file cũ hơn kết quả mới. |
-| `docs/EXPERIMENT_RESULTS.md` | Cần bảng kết quả cô đọng để trích vào báo cáo: valid, test, cold và kết luận. Đây là nguồn số liệu tổng hợp. |
-| `docs/EXPERIMENT_LOG.md` | Cần nhật ký dài: từng run, đường loss, lỗi, phép kiểm tra và giới hạn diễn giải. |
-| `docs/COLD_START.md` | Cần protocol, kết quả và giới hạn riêng cho cold-item/cold-user. |
-| `docs/TASKS.md` | Cần biết việc nào xong/còn lại; mục “Đối chiếu trạng thái mới nhất” ở đầu file được thêm để khắc phục checklist cũ phía dưới. |
-| `docs/SERVER_SETUP.md` | Cần clone/pull trên Linux GPU server, setup SSH/deploy key, data, environment và W&B. Không đặt private key/API key trong Git hoặc chat. |
+| `docs/results/EXPERIMENTS.md` | Cần quy ước so sánh baseline, tuning, ablation, valid/test và cách báo cáo. |
+| `docs/ops/TRAINING.md` | Cần hướng dẫn môi trường train, lệnh, cấu hình và vận hành GPU server. Một số phần trạng thái ở đầu file cũ hơn kết quả mới. |
+| `docs/results/EXPERIMENT_RESULTS.md` | Cần bảng kết quả cô đọng để trích vào báo cáo: valid, test, cold và kết luận. Đây là nguồn số liệu tổng hợp. |
+| `docs/results/EXPERIMENT_LOG.md` | Cần nhật ký dài: từng run, đường loss, lỗi, phép kiểm tra và giới hạn diễn giải. |
+| `docs/cold_start/COLD_ITEM_GUIDE.md` | Cần toàn bộ chi tiết cold-item: hai tình huống (cạnh có lúc train D12/D26 vs. thêm sau deploy D37), script đánh giá, kết quả, phát hiện seed lỗi, khuyến nghị. |
+| `docs/cold_start/COLD_USER_GUIDE.md` | Cần toàn bộ chi tiết cold-user: vì sao khó, ba tình huống người dùng mới, protocol baseline và LightKG fold-in, runbook GPU, kết quả, chính sách xử lý đề xuất. |
+| `docs/cold_start/COLD_USER_BASELINE_LEGACY.md` | Chỉ cần tham khảo lịch sử: baseline-chỉ đầu tiên của cold-user (protocol P1), đã bị thay bằng LightKG fold-in (P2) ở `COLD_USER_GUIDE.md` mục 10. |
+| `docs/planning/TASKS.md` | Cần biết việc nào xong/còn lại; mục “Đối chiếu trạng thái mới nhất” ở đầu file được thêm để khắc phục checklist cũ phía dưới. |
+| `docs/ops/SERVER_SETUP.md` | Cần clone/pull trên Linux GPU server, setup SSH/deploy key, data, environment và W&B. Không đặt private key/API key trong Git hoặc chat. |
 
 #### Tài liệu dữ liệu/KG
 
@@ -183,8 +189,8 @@ Các report trên là kết quả hiện có trong checkout này, không phải 
 | `scripts/server/launch_run.sh` | Wrapper Linux để xác nhận GPU còn đủ VRAM, đặt `CUDA_VISIBLE_DEVICES`, run-name, log, W&B và chạy một lệnh train. |
 | `scripts/server/run_queue.py` | Bộ lập lịch batch cũ được viết cho ablation 12 run và full model; đó là một kế hoạch lịch sử, không khởi chạy tự động nếu không chạy script này. Kiểm tra cấu hình/job list trước khi dùng lại. |
 | `scripts/server/summarize_runs.py` | Đọc các `result.json` trong thư mục runs và in tóm tắt. |
-| `scripts/server/results_tables.py` | Tổng hợp run/checkpoint JSON thành các bảng valid/test/cold; dùng để tạo/cập nhật bảng trong `EXPERIMENT_RESULTS.md`. |
-| `scripts/server/git_ssh_setup.sh` | Kiểm tra/cấu hình lệnh SSH GitHub trên GPU server theo `SERVER_SETUP.md`. |
+| `scripts/server/results_tables.py` | Tổng hợp run/checkpoint JSON thành các bảng valid/test/cold; dùng để tạo/cập nhật bảng trong `docs/results/EXPERIMENT_RESULTS.md`. |
+| `scripts/server/git_ssh_setup.sh` | Kiểm tra/cấu hình lệnh SSH GitHub trên GPU server theo `docs/ops/SERVER_SETUP.md`. |
 
 ## 4. Hai bộ dữ liệu đầu ra
 
@@ -231,7 +237,7 @@ Stage 5 cần `LASTFM_API_KEY`; SQLite cache cho phép chạy tiếp nếu bị 
 
 ### C. Train/evaluate
 
-Train cần environment riêng `envs/lightkg` và dữ liệu eval. Lệnh dưới đây dùng **Bash trên Linux/WSL/GPU server**, không phải cú pháp PowerShell. Hướng dẫn chi tiết theo server ở `docs/TRAINING.md`; mẫu tổng quát:
+Train cần environment riêng `envs/lightkg` và dữ liệu eval. Lệnh dưới đây dùng **Bash trên Linux/WSL/GPU server**, không phải cú pháp PowerShell. Hướng dẫn chi tiết theo server ở `docs/ops/TRAINING.md`; mẫu tổng quát:
 
 ```bash
 cd envs/lightkg && uv sync --frozen
@@ -261,18 +267,18 @@ Chỉ làm sau khi đã chọn model/config/epoch bằng eval. `--full-data --ma
 
 ## 6. Cách đọc kết quả và những điều không nên làm
 
-- `EXPERIMENT_RESULTS.md` là bảng tóm tắt; `EXPERIMENT_LOG.md` cho biết từng hàng được tạo thế nào và hạn chế ra sao.
+- `docs/results/EXPERIMENT_RESULTS.md` là bảng tóm tắt; `docs/results/EXPERIMENT_LOG.md` cho biết từng hàng được tạo thế nào và hạn chế ra sao.
 - Valid là tập chọn checkpoint, nên có thiên lệch chọn checkpoint; test là đánh giá cuối, không dùng chọn config.
 - Các kết quả hiện tại là full-ranking trên temporal split của Last.fm-1K, không thể so trực tiếp với con số bài báo dùng split/dataset khác.
 - LightGCN và LightKG khác điều chuẩn/loss; chênh lệch không thể gán tuyệt đối cho riêng KG.
 - Pop chính thức là script `experiments/pop_baselines.py`; RecBole Pop có sai khác đếm batch đã ghi trong log.
-- Cold-item: LightKG hơn random nhưng kém heuristic user-artist affinity hiện có. Đây là vấn đề nghiên cứu còn đáng làm.
-- Cold-user: chưa có holdout user-disjoint trong dữ liệu hiện tại. Model không thể cá nhân hóa user mới hoàn toàn không có tương tác; cần fallback hoặc thiết kế đánh giá riêng.
+- Cold-item: hai tình huống. (A) bài cold có cạnh KG lúc train: LightKG hơn random nhưng kém heuristic user-artist affinity. (B) bài hoàn toàn mới sau khi deploy (item-fold, D37, 3 seed): dao động mạnh theo seed, 2/3 seed tốt hơn cả (A) nhưng 1/3 seed gần như vô dụng do một lần train hỏng trọng số `performed_by` — xem `docs/cold_start/COLD_ITEM_GUIDE.md`.
+- Cold-user: có holdout user-disjoint (`scripts/prepare_cold_user_fold.py`) và kết quả LightKG BPR fold-in hơn Pop/artist affinity **nhất quán trên 3 seed** của một fold (`docs/results/EXPERIMENT_RESULTS.md` mục 4, `docs/cold_start/COLD_USER_GUIDE.md` mục 10). Chưa đủ fold để kết luận chắc; chưa có chính sách serving đã triển khai.
 - Không đẩy dữ liệu raw/processed, checkpoint, W&B key, Last.fm key, SSH private key hoặc log chứa thông tin nhạy cảm lên Git.
 
 ## 7. Trạng thái dự án tại lần lập hướng dẫn
 
-Theo `EXPERIMENT_RESULTS.md` và phần trạng thái mới trong `TASKS.md`: đã có 3-seed LightKG base, LightGCN, Pop; cold-item evaluation của LightKG base; 12 run ablation KG/độ sâu; và run full `full_base_s2020` 3 epoch. Base hiện là cấu hình triển khai. Một số tham số tune chỉ mới thử một seed, nên không gọi đây là tối ưu siêu tham số toàn diện.
+Theo `docs/results/EXPERIMENT_RESULTS.md` và phần trạng thái mới trong `docs/planning/TASKS.md`: đã có 3-seed LightKG base, LightGCN, Pop; cold-item evaluation của LightKG base; 12 run ablation KG/độ sâu; và run full `full_base_s2020` 3 epoch. Base hiện là cấu hình triển khai. Một số tham số tune chỉ mới thử một seed, nên không gọi đây là tối ưu siêu tham số toàn diện.
 
-Các hướng công việc còn lại được ghi trong `TASKS.md`: thử hybrid cold-item trên valid rồi test một lần; nếu cần kết luận LightKG giải quyết cold-user, train/evaluate một fold-specific LightKG inductive; và backend nếu nhóm muốn biến pipeline nghiên cứu thành dịch vụ. Backend không có trong repo hiện tại.
+Các hướng công việc còn lại được ghi trong `docs/planning/TASKS.md`: thử hybrid cold-item trên valid rồi test một lần; cold-user đã có lượt chạy fold-specific LightKG inductive đầu tiên (một fold/một seed, hơn baseline — mục 4 `docs/results/EXPERIMENT_RESULTS.md`), cần thêm seed/fold nếu muốn kết luận chắc; và backend nếu nhóm muốn biến pipeline nghiên cứu thành dịch vụ. Backend không có trong repo hiện tại.
 

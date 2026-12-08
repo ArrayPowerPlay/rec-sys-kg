@@ -28,17 +28,17 @@ không được push lên repo; máy khác cần chạy lại pipeline để t�
 
 ## Trạng thái và việc tiếp theo
 
-Theo kết quả hiện có, pipeline 1–7 đã chạy trên dữ liệu thật; LightKG, LightGCN, Pop, thí nghiệm ablation KG, cold-item cơ bản và mô hình full cũng đã có kết quả. Xem [`docs/EXPERIMENT_RESULTS.md`](docs/EXPERIMENT_RESULTS.md) và [`docs/TASKS.md`](docs/TASKS.md) thay vì các checklist cũ trong những tài liệu hướng dẫn khác.
+Theo kết quả hiện có, pipeline 1–7 đã chạy trên dữ liệu thật; LightKG, LightGCN, Pop, thí nghiệm ablation KG, cold-item cơ bản và mô hình full cũng đã có kết quả. Xem [`docs/results/EXPERIMENT_RESULTS.md`](docs/results/EXPERIMENT_RESULTS.md) và [`docs/planning/TASKS.md`](docs/planning/TASKS.md) thay vì các checklist cũ trong những tài liệu hướng dẫn khác.
 
-- Cold-item: chạy thí nghiệm joint warm+cold bằng `eval_joint.py` trên GPU server với checkpoint LightKG eval; chọn trọng số trên valid rồi đánh giá test một lần. Hướng dẫn ở [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
-- Cold-user: đã có đánh giá baseline user-disjoint tại `docs/COLD_START.md`; chưa có đánh giá LightKG inductive trên user holdout.
+- Cold-item: hai tình huống (bài cold có cạnh KG lúc train vs. bài hoàn toàn mới sau khi deploy) đều đã có kết quả 3 seed. Chi tiết: [`docs/cold_start/COLD_ITEM_GUIDE.md`](docs/cold_start/COLD_ITEM_GUIDE.md), `docs/results/EXPERIMENT_RESULTS.md` mục 3, 3b. Thí nghiệm joint warm+cold (`eval_joint.py`, chọn trọng số trên valid rồi đánh giá test một lần) vẫn còn phải chạy — hướng dẫn ở [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+- Cold-user: có đánh giá baseline user-disjoint (lịch sử, `docs/cold_start/COLD_USER_BASELINE_LEGACY.md`) và LightKG fold-in (BPR trên user holdout, 3 seed) — fold-in hơn baseline nhất quán trên một fold, chưa đủ fold để kết luận chắc. Chi tiết: `docs/cold_start/COLD_USER_GUIDE.md`, `docs/results/EXPERIMENT_RESULTS.md` mục 4.
 - Backend phục vụ gợi ý chưa có trong repo này.
 - Nếu clone repo sang máy khác, dữ liệu trong `data/` không được push nên phải tạo lại theo bảy bước ở trên.
 - Trước khi công khai dịch vụ, kiểm tra quyền sử dụng dataset và điều khoản Last.fm API.
 
 ## Tài liệu
 
-- `docs/DECISION_LOG.md`: các quyết định đã chốt và còn mở
+- `docs/planning/DECISION_LOG.md`: các quyết định đã chốt và còn mở
 - `docs/dataset/DATASET.md`: mô tả bộ dữ liệu và các trường
 - `docs/dataset/data_processing/stage_1.md` … `stage_7.md`: chi tiết từng bước xử lý
 - `src/rec_sys_kg/lightkg/README.md`: cách kiểm tra và train hai phiên bản LightKG
