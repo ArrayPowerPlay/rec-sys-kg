@@ -276,6 +276,7 @@ So với base seed 2020: valid NDCG@10 **0,0915** (base ba seed: 0,0905 ± 0,001
 - **Số epoch N:** `best_epoch + 1` của cấu hình chốt (D35), vì `best_epoch` đếm từ 0. Base: 3 / 2 / 2 → 4 / 3 / 3 epoch, trung bình 3,3. Bản full có 1,31 lần số dòng nên mỗi epoch nhiều bước hơn; **N = 3** (≈ 3 × 1,31 = 3,9 epoch-tương-đương của bản eval) nằm trong khoảng 3–4 của D35.
 - **Ước lượng (chưa đo):** ma trận dày ~12,5 GiB (cần GPU trống ≥ 21 GiB), ~21 phút/epoch → ~1 giờ cho N = 3.
 - **Lệnh dự kiến:** `CUDA_VISIBLE_DEVICES=<gpu trống> python -m rec_sys_kg.lightkg.train --implementation gpu --full-data --max-epochs 3 --seed 2020 --run-name full_base_s2020 --wandb`. Chạy sau khi 4 run ablation xong; nếu cấu hình chốt khác base thì hỏi chủ dự án trước.
+- **Chạy lại trên GPU thật (2026-12-08):** checkpoint gốc không còn trên máy (`.gitignore`), train lại đúng lệnh trên (GPU0, đợt 1 của `TASKS.md`). Loss 3 epoch khớp **từng chữ số** với số đã ghi ở `EXPERIMENT_RESULTS.md` mục 6 (BPR 0,5298 → 0,2373 → 0,1543; tổng ~1.450 giây/epoch), xác nhận lần chạy GPU thật đầu tiên tái lập đúng kết quả đã dự kiến. Checkpoint + `id_mappings.json` đã có lại ở `runs/lightkg/gpu/full_base_s2020/checkpoints/`.
 
 ## 9. Kế hoạch chạy cuối đã chốt với chủ dự án (2026-11-25, 23:55 giờ Việt Nam)
 
@@ -340,9 +341,22 @@ Chọn K=20, L2=1e-4 (valid NDCG@10 0,0826, cao nhất trong lưới). Test (134
 
 ### 10.4 Giới hạn
 
-- Một fold (`split_seed=2026`), một train seed (2020) cho checkpoint fold-in. Kế hoạch đã ghi ở `COLD_USER_GUIDE.md` mục 10.3/10.4: thêm `train_seed` 2021/2022 trên cùng fold, và fold khác (`split_seed` 2027/2028) để tách nhiễu seed khỏi hiệu ứng thật — **chưa chạy**.
+- Một fold (`split_seed=2026`) cho mọi mô hình; LightGCN mới một seed (xem mục 12). Fold khác (`split_seed` 2027/2028) để tách "hiệu ứng thật" khỏi "fold này tình cờ dễ/khó" — **chưa chạy**.
 - Không có log chi tiết theo epoch được lưu lại cho run `colduser_f2026_s2020` (chỉ còn `result.json`); không ảnh hưởng số liệu, chỉ thiếu đường học để debug thêm nếu cần.
 - `data/processed/cold_user/fold_2026/` không nằm trong Git (dữ liệu); ai muốn chấm lại cần tạo lại fold bằng đúng lệnh ở mục 10.1 hoặc nhận bản copy.
+
+### 10.6 Thêm seed 2021/2022 cho LightKG fold-in (2026-12-08) — xong phần "tách nhiễu seed"
+
+Train thêm hai checkpoint fold-specific trên cùng `fold_2026`, cùng lệnh mục 10.2, chỉ đổi `--seed`: `colduser_f2026_s2021`, `colduser_f2026_s2022`. Cả hai train bình thường (best epoch 2 cho cả hai, valid NDCG@10 warm 0,0876 / 0,0882 — khớp seed 2020 (0,0903) trong khoảng nhiễu seed đã biết). Chạy `eval_cold_user_lightkg.py` quét valid + chấm test một lần cho mỗi seed (cùng quy trình mục 10.3):
+
+| Seed | Chọn (valid) | Valid NDCG@10 | Test NDCG@10 (fold-in) | Test NDCG@10 (trung bình embedding) |
+|---|---|---|---|---|
+| 2020 | K=20, L2=1e-4 | 0,0826 | 0,0479 | 0,0399 |
+| 2021 | K=20, L2=1e-4 | 0,0775 | 0,0444 | 0,0469 |
+| 2022 | K=20, L2=0,1 | 0,0787 | 0,0460 | 0,0435 |
+| **Trung bình ± std** | — | **0,0796 ± 0,0027** | **0,0461 ± 0,0018** | 0,0434 ± 0,0035 |
+
+Cả 3 seed chọn K=20 (L2 dao động, không đơn điệu — đúng quan sát đã ghi ở mục 10.3), và cả 3 xếp đúng thứ tự fold-in > trung bình embedding > Pop (0,0336) > artist affinity (0,0280) ở test — không seed nào đảo thứ tự. Đây là phần còn thiếu mà `TASKS.md` nêu để "tuyên bố chắc LightKG xử lý cold-user" **trên fold này**; phần còn thiếu để tổng quát hóa ra ngoài fold `fold_2026` là chạy thêm `split_seed` khác (2027/2028), chưa làm. Bảng cô đọng: `EXPERIMENT_RESULTS.md` mục 4. File: `runs/lightkg/gpu/colduser_f2026_s{2021,2022}/cold_user_lightkg_{valid,test}.json`.
 
 ### 10.5 Ghi chú: train lại `base_s2020` (2026-12-02) để có checkpoint tham chiếu "warm"
 

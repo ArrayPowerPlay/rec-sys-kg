@@ -77,35 +77,35 @@ Bài cold là bài ngoài danh mục huấn luyện nhưng có nghệ sĩ trong 
 
 Hỏi "cold-item nghe thế nào" đã có mục 3; mục này là cho **cold-user**: user hoàn toàn không có tương tác trong dữ liệu train của mô hình. Fold `fold_2026` (`scripts/prepare_cold_user_fold.py --split-seed 2026 --holdout-frac 0.2`): từ 884 user của cohort eval (sau K-core), giữ ngẫu nhiên-phân tầng 177 user làm holdout, 707 user còn lại dùng để train một checkpoint LightKG **riêng** (`train_seed=2020`, cấu hình base không đổi, không dùng checkpoint `base_s2020` vì checkpoint đó đã học toàn bộ 884 user — xem `EXPERIMENT_LOG.md` mục 10). Catalog warm giữ đủ 64.662 item, coverage 100%. Vector của user holdout được tạo từ đúng K track đầu lộ ra (K ∈ {5,10,20}) bằng hai cách: trung bình embedding LightKG của K track (không tối ưu gì thêm), hoặc **BPR fold-in** (tối ưu riêng vector user bằng BPR trên K track, giữ cố định embedding LightKG đã train, hệ số L2 quét cùng K). So với Pop (từ 707 user còn lại) và artist affinity. Chọn K/L2 bằng valid, chấm test đúng một lần: **K=20, L2=1e-4**.
 
-**Valid** (133 user có target):
+**Valid** (133 user có target; LightKG và LightGCN nay có 3 seed train (2020/2021/2022) trên cùng fold `fold_2026`, báo trung bình ± độ lệch chuẩn mẫu; K/L2 chọn riêng theo valid của từng seed, LightKG cả 3 seed chọn K=20):
 
 | Phương pháp | NDCG@10 | Recall@10 | NDCG@20 | Recall@20 | MRR@10 |
 |---|---|---|---|---|---|
 | Pop, K=0 | 0,0450 | 0,0023 | 0,0428 | 0,0035 | 0,0863 |
 | Artist affinity, K=20 | 0,0386 | 0,0017 | 0,0382 | 0,0032 | 0,0821 |
-| LightKG, trung bình embedding, K=20 | 0,0687 | 0,0035 | 0,0629 | 0,0075 | 0,1290 |
-| **LightKG, BPR fold-in, K=20, L2=1e-4 (chọn)** | **0,0826** | 0,0046 | 0,0701 | 0,0067 | 0,1516 |
-| LightGCN, trung bình embedding, K=20 | 0,0156 | 0,0005 | 0,0165 | 0,0013 | 0,0336 |
-| **LightGCN, BPR fold-in, K=20, L2=1 (chọn)** | **0,0677** | 0,0024 | 0,0617 | 0,0041 | 0,1482 |
+| LightKG, trung bình embedding, K=20 (3 seed) | 0,0670 ± 0,0015 | 0,0033 ± 0,0003 | 0,0635 ± 0,0013 | 0,0064 ± 0,0009 | 0,1275 ± 0,0026 |
+| **LightKG, BPR fold-in, K=20 (chọn, 3 seed)** | **0,0796 ± 0,0027** | 0,0042 ± 0,0005 | 0,0697 ± 0,0015 | 0,0063 ± 0,0006 | 0,1516 ± 0,0042 |
+| LightGCN, trung bình embedding, K=20 (1 seed) | 0,0156 | 0,0005 | 0,0165 | 0,0013 | 0,0336 |
+| **LightGCN, BPR fold-in, K=20, L2=1 (chọn, 1 seed)** | **0,0677** | 0,0024 | 0,0617 | 0,0041 | 0,1482 |
 
-**Test** (134 user có target, cấu hình cố định theo valid):
+**Test** (134 user có target, cấu hình cố định theo valid của từng seed, chấm một lần):
 
 | Phương pháp | NDCG@10 | Recall@10 | NDCG@20 | Recall@20 | MRR@10 |
 |---|---|---|---|---|---|
 | Pop, K=0 | 0,0336 | 0,0017 | 0,0288 | 0,0036 | 0,0691 |
 | Artist affinity, K=20 | 0,0280 | 0,0023 | 0,0274 | 0,0045 | 0,0543 |
-| LightKG, trung bình embedding, K=20 | 0,0399 | 0,0035 | 0,0414 | 0,0063 | 0,0918 |
-| **LightKG, BPR fold-in, K=20, L2=1e-4 (chọn)** | **0,0479** | 0,0041 | 0,0490 | 0,0083 | 0,1065 |
-| LightGCN, trung bình embedding, K=20 | 0,0099 | 0,0017 | 0,0093 | 0,0022 | 0,0251 |
-| **LightGCN, BPR fold-in, K=20, L2=1 (chọn)** | **0,0528** | 0,0048 | 0,0460 | 0,0075 | 0,1065 |
+| LightKG, trung bình embedding, K=20 (3 seed) | 0,0434 ± 0,0035 | 0,0038 ± 0,0003 | 0,0426 ± 0,0017 | 0,0063 ± 0,0001 | 0,1015 ± 0,0087 |
+| **LightKG, BPR fold-in, K=20 (chọn, 3 seed)** | **0,0461 ± 0,0018** | 0,0049 ± 0,0009 | 0,0447 ± 0,0038 | 0,0076 ± 0,0008 | 0,0955 ± 0,0097 |
+| LightGCN, trung bình embedding, K=20 (1 seed) | 0,0099 | 0,0017 | 0,0093 | 0,0022 | 0,0251 |
+| **LightGCN, BPR fold-in, K=20, L2=1 (chọn, 1 seed)** | **0,0528** | 0,0048 | 0,0460 | 0,0075 | 0,1065 |
 
 **Cách đọc:**
-- Bốn phương pháp xếp hạng **giống nhau** ở cả valid và test (fold-in > trung bình embedding > Pop > artist affinity); fold-in hơn Pop khoảng 1,4–1,8 lần NDCG@10. Đây là lần đầu bốn phương pháp cho cùng thứ tự ở hai tập — khác bảng baseline cũ (xem gạch đầu dòng dưới).
-- NDCG@10 (fold-in, L2=1e-4) tăng đơn điệu theo K: 0,0604 (K=5) → 0,0716 (K=10) → 0,0826 (K=20) trên valid. L2 ảnh hưởng vừa phải ở K=20: NDCG@10 valid dao động 0,0703–0,0826 tùy L2 trong {1e-4, 1e-3, 1e-2, 1e-1, 1}, không đơn điệu theo L2.
-- **LightGCN fold-in (baseline mới, 2026-12-08, cùng fold/seed, `eval_cold_user_lightkg.py` đã tổng quát hóa để đọc embedding LightGCN — xem `EXPERIMENT_LOG.md` mục 12):** trên valid, LightGCN fold-in (0,0677) thua rõ LightKG fold-in (0,0826, chênh ~22%) — vì đây là cùng fold/evaluator/protocol, chỉ khác mô hình, nên chênh lệch này là bằng chứng cho "KG tự nó đóng góp thêm, không chỉ nhờ có mạng lan truyền GNN nói chung". "Trung bình embedding" (không tối ưu gì) của LightGCN cũng thấp hơn nhiều so với LightKG (0,0156 so với 0,0687) — embedding thô của LightGCN ít hữu ích hơn để fold-in nếu không fit BPR.
-- **Quan sát bất thường (ghi lại, chưa giải thích được, cần thêm seed/fold để kết luận):** trên **test**, thứ tự đảo ngược — LightGCN fold-in (0,0528) nhích hơn LightKG fold-in (0,0479), ngược với valid. Cả hai đều chỉ có **134 user test**, nên đây nhiều khả năng là nhiễu mẫu nhỏ chứ không phải LightGCN thật sự tốt hơn trên dữ liệu mới; không nên dùng con số test này để đảo kết luận "KG giúp" đã rút ra từ valid (đúng quy ước "chọn/so sánh bằng valid, test chỉ để báo cáo"). Cần seed/fold khác để biết đây là nhiễu hay hiệu ứng thật.
+- **Cập nhật 2026-12-08: đã có đủ 3 seed train (2020/2021/2022) cho LightKG trên fold `fold_2026`** (trước đó chỉ có seed 2020). Cả 3 seed đều chọn K=20 trên valid (L2 khác nhau: 1e-4, 1e-4, 0,1 — xem `EXPERIMENT_LOG.md` mục 10.3/10.6), và cả 3 đều xếp theo đúng thứ tự fold-in > trung bình embedding > Pop > artist affinity ở cả valid và test — **không seed nào đảo thứ tự**, nên kết luận "LightKG fold-in hơn Pop" không phải do may một seed. NDCG@10 fold-in valid 0,0796 ± 0,0027 so với Pop 0,0450 (~1,8 lần); test 0,0461 ± 0,0018 so với Pop 0,0336 (~1,4 lần, độ lệch chuẩn giữa seed 0,0018 không nhỏ so với độ chênh 0,0125, nên biên an toàn hẹp hơn ở test).
+- NDCG@10 (fold-in, seed 2020, L2=1e-4) tăng đơn điệu theo K: 0,0604 (K=5) → 0,0716 (K=10) → 0,0826 (K=20) trên valid. L2 ảnh hưởng vừa phải ở K=20: NDCG@10 valid dao động trong khoảng 0,07–0,083 tùy L2 và seed, không đơn điệu theo L2.
+- **LightGCN fold-in (baseline mới, 2026-12-08, cùng fold, seed 2020, `eval_cold_user_lightkg.py` đã tổng quát hóa để đọc embedding LightGCN — xem `EXPERIMENT_LOG.md` mục 12):** trên valid, LightGCN fold-in (0,0677) thua rõ LightKG fold-in cùng seed 2020 (0,0826, chênh ~22%) và cả trung bình 3-seed (0,0796) — vì đây là cùng fold/evaluator/protocol, chỉ khác mô hình, nên chênh lệch này là bằng chứng cho "KG tự nó đóng góp thêm, không chỉ nhờ có mạng lan truyền GNN nói chung". "Trung bình embedding" (không tối ưu gì) của LightGCN cũng thấp hơn nhiều so với LightKG (0,0156 so với 0,0670–0,0687) — embedding thô của LightGCN ít hữu ích hơn để fold-in nếu không fit BPR. LightGCN mới có 1 seed (giới hạn thời gian).
+- **Quan sát bất thường (ghi lại, chưa giải thích được):** trên **test**, LightGCN fold-in seed 2020 (0,0528) nhích hơn LightKG fold-in cùng seed (0,0479) và hơn cả trung bình 3-seed của LightKG (0,0461), ngược với xếp hạng trên valid. Chỉ có 134 user test và LightGCN mới 1 seed, nên đây nhiều khả năng là nhiễu mẫu nhỏ chứ không phải LightGCN thật sự tốt hơn trên dữ liệu mới; không nên dùng con số test này để đảo kết luận "KG giúp" đã rút ra từ valid (đúng quy ước "chọn/so sánh bằng valid, test chỉ để báo cáo"). Cần thêm seed LightGCN hoặc fold khác để biết đây là nhiễu hay hiệu ứng thật.
 - **Không so được với bảng baseline cũ** (`COLD_START.md` mục 2, cùng 177 user holdout và `split_seed=2026` nhưng chấm bằng `eval_cold_user.py`): bảng đó chỉ loại đúng K track trong hồ sơ khỏi candidate (protocol P1); bảng này (`eval_cold_user_lightkg.py`) loại **toàn bộ** lịch sử holdout trước thời điểm target (protocol P2, hệ quả là Pop K=0 test đổi từ 0,0145 ở P1 lên 0,0336 ở P2 dù cùng fold). Baseline Pop/artist affinity trong bảng này được tính lại dưới P2 để so công bằng với LightKG fold-in; không trộn số của hai bảng.
-- **Một fold, một train seed (2020) cho cả hai mô hình.** Chưa đủ để kết luận chênh lệch fold-in so với Pop (hay LightKG so với LightGCN) là hiệu ứng thật hay may seed; cần thêm seed 2021/2022 trên cùng fold và ít nhất một fold khác (`split_seed` 2027/2028) trước khi viết "LightKG xử lý được cold-user" hoặc "KG giúp fold-in" như kết luận chắc. Chi tiết đầy đủ, lệnh chạy và giới hạn: `EXPERIMENT_LOG.md` mục 10, 12, `COLD_USER_GUIDE.md` mục 10.
+- **Còn lại một fold duy nhất (`split_seed=2026`) cho mọi mô hình, và LightGCN mới một seed.** Seed noise cho LightKG đã đo được (xem trên); vẫn chưa tách được "hiệu ứng thật của fold này" khỏi "fold này tình cờ dễ/khó" — cần ít nhất một fold khác (`split_seed` 2027/2028) trước khi viết "LightKG xử lý được cold-user" như kết luận tổng quát (chỉ riêng fold `fold_2026`, qua 3 seed, là kết luận chắc). Chi tiết đầy đủ, lệnh chạy và giới hạn: `EXPERIMENT_LOG.md` mục 10, 12, `COLD_USER_GUIDE.md` mục 10.
 
 ## 5. Kết luận cho các ablation: quy tắc và kết quả
 
