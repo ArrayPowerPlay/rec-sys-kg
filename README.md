@@ -156,4 +156,4 @@ Mở http://127.0.0.1:8000. Vector tạm (`svd`) chỉ học từ lịch sử ng
 - **Lịch sử nghe:** [Last.fm-1K](http://ocelma.net/MusicRecommendationDataset/lastfm-1K.html), Òscar Celma, *Music Recommendation and Discovery*, Springer, 2010. Bộ dữ liệu chỉ cho dùng **phi thương mại**.
 - **Tag và nghệ sĩ giống nhau:** [Last.fm API](https://www.last.fm/api). Cần đọc điều khoản của API trước khi công khai dịch vụ.
 - **Web demo** chỉ nên chạy cục bộ, chưa đủ an toàn để đưa lên Internet.
-- Repo hiện chưa kèm giấy phép mã nguồn mở.
+- **Mã nguồn của nhóm:** giấy phép [MIT](LICENSE). Giấy phép này **không** áp dụng cho dữ liệu Last.fm và phần mã lấy từ repo LightKG gốc: `src/rec_sys_kg/lightkg/on_demand.py` được sửa từ mã gốc, mà repo gốc chưa công bố giấy phép.

@@ -160,7 +160,7 @@ Các JSON hiện có gồm `top_tags_signal.json`, `tag_count_signal.json`, `ins
 
 #### Mã tham khảo
 
-`.gitmodules` trỏ tới mã bài báo gốc trong `docs/references/LightKG`; `docs/references/LightKG.pdf` là PDF tham khảo nếu có trong checkout local. Thư mục mã tham khảo bị ignore khỏi nội dung Git thông thường; nó không phải package mà pipeline dữ liệu import trực tiếp. Mã dự án đang chạy nằm trong `src/rec_sys_kg/lightkg/`.
+`.gitmodules` trỏ tới mã bài báo gốc trong `docs/references/LightKG`; bài báo đọc tại [arXiv:2506.10347](https://arxiv.org/abs/2506.10347). Thư mục mã tham khảo bị ignore khỏi nội dung Git thông thường; nó không phải package mà pipeline dữ liệu import trực tiếp. Mã dự án đang chạy nằm trong `src/rec_sys_kg/lightkg/`.
 
 ### 3.7 Kết quả tổng hợp: `reports/`
 
