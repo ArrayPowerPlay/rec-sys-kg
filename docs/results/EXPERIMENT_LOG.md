@@ -46,7 +46,7 @@ Lấy từ `final_config_dict` của W&B; mặc định trong `docs/ops/TRAINING
 | `eval_batch_size` | 4096 |
 | Seed | 2020, 2021, 2022 (một GPU mỗi seed, 3 run chạy song song) |
 | Môi trường | `envs/lightkg` (torch 2.0.0 cu118, RecBole 1.1.1) |
-| Mã | commit `65b58913fdf714aee8d3904d8444ceb3dcacd712` (W&B ghi commit của run `4udwnvmo`; chủ dự án xác nhận server dùng commit này). Chưa biết có thay đổi chưa commit trên server hay không |
+| Mã | commit `e4986d324502a21d37e3ba4b497913f381b0e104` (W&B ghi commit của run `4udwnvmo`; chủ dự án xác nhận server dùng commit này). Chưa biết có thay đổi chưa commit trên server hay không |
 | GPU | NVIDIA A100-SXM4-40GB (theo W&B) |
 | Lệnh | `python -m rec_sys_kg.lightkg.train --implementation gpu --max-epochs 50 --seed <seed> --evaluate-test --wandb --run-name base_s<seed>` (đã đọc từ W&B cho seed 2022; hai seed còn lại suy ra từ tên run và config, chưa đọc lệnh) |
 | Thời điểm | 2026-11-25, bắt đầu ~10:13 (+07); mỗi run ~3,2–3,5 giờ (khớp ~16 phút/epoch đo ở `TRAINING.md` mục 4) |
@@ -97,7 +97,7 @@ Chỉ số khác, chỉ có cho seed 2022 (chưa lấy cho hai seed còn lại):
 ### Độ tin cậy / lưu ý
 
 - Các số `eval/*` là **kết quả test của checkpoint tốt nhất** (đã kiểm ngày 2026-11-25, không còn là giả định). Bằng chứng:
-  1. W&B ghi lệnh chạy của run `4udwnvmo`: `--implementation gpu --max-epochs 50 --seed 2022 --evaluate-test --wandb --run-name base_s2022`, commit `65b58913fdf714aee8d3904d8444ceb3dcacd712` (chủ dự án cũng xác nhận commit trên server là commit này). Cờ `--evaluate-test` làm `train.py:296-302` gọi `trainer.evaluate(test_data)` sau khi train xong.
+  1. W&B ghi lệnh chạy của run `4udwnvmo`: `--implementation gpu --max-epochs 50 --seed 2022 --evaluate-test --wandb --run-name base_s2022`, commit `e4986d324502a21d37e3ba4b497913f381b0e104` (chủ dự án cũng xác nhận commit trên server là commit này). Cờ `--evaluate-test` làm `train.py:296-302` gọi `trainer.evaluate(test_data)` sau khi train xong.
   2. RecBole 1.1.1 (`recbole/trainer/trainer.py`, `utils/wandblogger.py`): mỗi lần `evaluate()` kết thúc đều ghi đè `summary["eval/..."]` (kể cả lúc đánh giá valid mỗi epoch), nên `eval/*` là kết quả của **lần `evaluate()` cuối cùng**. Lần cuối là test, với `load_best_model=True` mặc định: nạp lại `state_dict` từ file checkpoint, file này chỉ được ghi đè khi NDCG@10 valid cải thiện (`update_flag`). `train.py` còn đặt `model.test = False` trước khi test để mô hình tính lại embedding từ checkpoint đó, thay vì dùng embedding cache của epoch cuối.
   3. Số liệu khớp: seed 2022 có `eval/ndcg@10` 0,0545, khác cả valid epoch cuối (0,0771) lẫn valid tốt nhất (0,0892), nên không phải kết quả valid. Ba seed đều cho `eval/*` khác `valid/*` trong Summary.
   - Chưa chạy lại checkpoint để đo trực tiếp (checkpoint nằm trên server), nên "đúng là checkpoint tốt nhất chứ không phải trọng số epoch cuối" dựa trên đọc mã, không dựa trên đo. Mã đọc là RecBole v1.1.1 tải từ GitHub; chưa so với bản cài trong `envs/lightkg` (cùng số phiên bản và được khóa trong `uv.lock`).
